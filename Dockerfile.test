@@ -56,6 +56,7 @@ COPY Dockerfile Dockerfile.lambda Dockerfile.test compose.yaml compose.signals.y
 
 RUN find tests -type f -name "*.py" -exec chmod 0644 {} + \
     && find infra/runtime -type f -name "*.py" -exec chmod 0644 {} + \
+    && chmod 0644 infra/f1-lab/native-audit/collect_guest.py \
     && find scripts -type f -name "*.py" -exec chmod 0644 {} + \
     && chmod 0755 scripts/local_signal_collector.py
 
