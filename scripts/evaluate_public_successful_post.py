@@ -8,7 +8,7 @@ import json
 import re
 import sqlite3
 from collections import Counter, defaultdict
-from contextlib import closing
+from contextlib import closing, contextmanager
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import perf_counter
@@ -40,22 +40,47 @@ YEAR_START, YEAR_END = 1_577_836_800, 1_609_459_200
 
 
 def file_digests(path):
+    publisher = hashlib.new("md5", usedforsecurity=False)
+    identity = hashlib.sha256()
+    size = 0
     with path.open("rb") as stream:
-        md5 = hashlib.file_digest(stream, "md5").hexdigest()
-        stream.seek(0)
-        sha = hashlib.file_digest(stream, "sha256").hexdigest()
-    if path.stat().st_size != SOURCE_SIZE or md5 != SOURCE_MD5:
+        while chunk := stream.read(1024**2):
+            size += len(chunk)
+            if size > SOURCE_SIZE:
+                raise ValueError("publisher CSV checksum mismatch")
+            publisher.update(chunk)
+            identity.update(chunk)
+    if size != SOURCE_SIZE or publisher.hexdigest() != SOURCE_MD5:
         raise ValueError("publisher CSV checksum mismatch")
-    return sha
+    return identity.hexdigest()
 
 
 def runner_digest():
     return hashlib.sha256(Path(__file__).read_text(encoding="utf-8").encode()).hexdigest()
 
 
-def source_rows(path, *, include_truth=False):
-    with path.open(encoding="utf-8-sig", newline="") as stream:
-        reader = csv.reader(stream)
+@contextmanager
+def csv_source(path, expected_sha=None):
+    if expected_sha is None:
+        with path.open(encoding="utf-8-sig", newline="") as stream:
+            yield csv.reader(stream)
+        return
+
+    digest = hashlib.sha256()
+
+    def physical_lines(stream):
+        for ordinal, line in enumerate(stream):
+            digest.update(line)
+            yield line.decode("utf-8" if ordinal else "utf-8-sig")
+
+    with path.open("rb") as stream:
+        yield csv.reader(physical_lines(stream))
+    if digest.hexdigest() != expected_sha:
+        raise ValueError("publisher CSV changed during evaluation")
+
+
+def source_rows(path, *, include_truth=False, expected_sha=None):
+    with csv_source(path, expected_sha) as reader:
         header = next(reader)
         if len(header) != 38 or len(set(header)) != len(header):
             raise ValueError("unexpected SR-BH header")

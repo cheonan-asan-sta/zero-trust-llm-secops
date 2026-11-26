@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+import hashlib
 import io
 import json
 import math
@@ -26,6 +27,7 @@ from scripts.f1_lab.web_post_refinement import SuccessfulPostRefinement
 from scripts.f1_lab.web_residual import WebResidualRefinement
 
 ARCHIVE_SHA = "9126e43da413bee16cb543a8d0b9187819d312303f83c83e57d8bda3b1ecfd86"
+MAX_ARCHIVE_BYTES = 4 * 1024**2
 MEMBER = "data/corpus/labelled/testbed.parquet"
 OBSERVATIONS = (
     "http_method",
@@ -46,9 +48,11 @@ HEADER_NAMES = {name.casefold(): name for name in HEADER_MAP.values()}
 def source(archive):
     from pyarrow import parquet
 
-    if fingerprint(archive) != ARCHIVE_SHA:
+    with archive.open("rb") as stream:
+        data = stream.read(MAX_ARCHIVE_BYTES + 1)
+    if len(data) > MAX_ARCHIVE_BYTES or hashlib.sha256(data).hexdigest() != ARCHIVE_SHA:
         raise ValueError("publisher testbed checksum mismatch")
-    with tarfile.open(archive, "r:gz") as bundle:
+    with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as bundle:
         members = bundle.getmembers()
         if len(members) != 1 or members[0].name != MEMBER or not members[0].isfile():
             raise ValueError("unexpected testbed archive member")

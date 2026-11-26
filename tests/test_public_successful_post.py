@@ -1,8 +1,12 @@
 import csv
+import hashlib
+
+import pytest
 
 from scripts.evaluate_public_successful_post import (
     FIELDS,
     apache_observation,
+    csv_source,
     published_truth,
     selected,
     source_rows,
@@ -40,3 +44,16 @@ def test_successful_post_capture_does_not_project_publisher_labels(tmp_path):
     assert published_truth(truth) is True
     assert published_truth(["1", *truth[1:]]) is None
     assert published_truth(["0"] * len(truth)) is None
+
+
+def test_verified_csv_retains_multiline_fields_and_rejects_changed_input(tmp_path):
+    source = tmp_path / "rows.csv"
+    raw = b'\xef\xbb\xbfordinal,body\r\n1,"first\r\nsecond"\r\n'
+    source.write_bytes(raw)
+    expected = hashlib.sha256(raw).hexdigest()
+    with csv_source(source, expected) as rows:
+        assert list(rows) == [["ordinal", "body"], ["1", "first\r\nsecond"]]
+
+    source.write_bytes(raw.replace(b"second", b"update"))
+    with pytest.raises(ValueError, match="publisher CSV changed"), csv_source(source, expected) as rows:
+        list(rows)
