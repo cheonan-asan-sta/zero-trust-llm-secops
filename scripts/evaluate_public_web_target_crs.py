@@ -10,7 +10,7 @@ from zipfile import ZipFile
 
 import yaml
 
-from scripts.evaluate_local_remote_holdout import fingerprint, read, write
+from scripts.evaluate_local_remote_holdout import fingerprint, write
 from scripts.evaluate_public_apache_transfer import LABEL_MEMBER, SOURCE_SHA, records
 from scripts.evaluate_public_web_access import (
     FIELDS,
@@ -24,51 +24,54 @@ from scripts.f1_lab.operation_context import canonical
 from scripts.f1_lab.raw_observations import REQUEST
 
 
-def baseline(plan_path, prediction_path, expected_seal):
-    seal_path = plan_path.parent / "seal.json"
-    if fingerprint(seal_path) != expected_seal:
-        raise ValueError("baseline seal does not match")
-    seal = read(seal_path)
-    prediction_key = "prediction_sha256" if prediction_path.suffix == ".jsonl" else "predictions_sha256"
-    if (
-        fingerprint(plan_path) != seal["plan_sha256"]
-        or fingerprint(prediction_path) != seal[prediction_key]
-    ):
-        raise ValueError("baseline data changed")
-    return read(plan_path), seal
-
-
-def access_inputs(reference, expected_seal):
-    plan, _ = baseline(reference / "plan.json", reference / "predictions.json", expected_seal)
+def access_observations(reference, expected_seal):
+    message = "web access baseline seal does not match"
+    seal = read_pinned(reference / "seal.json", expected_seal, message)
+    plan = read_pinned(reference / "plan.json", seal["plan_sha256"], message)
+    if fingerprint(reference / "predictions.json") != seal["predictions_sha256"]:
+        raise ValueError(message)
     observed_path = reference / "observations.json"
-    rows = read(observed_path)
+    rows = read_pinned(observed_path, plan["observations_sha256"], "web access observations changed")
     if (
         plan["source_sha256"] != PUBLISHER_SHA
-        or fingerprint(observed_path) != plan["observations_sha256"]
         or len(rows) != POPULATION or any(set(row) != set(FIELDS) for row in rows)
     ):
         raise ValueError("web access observations changed")
+    return rows
+
+
+def access_inputs(reference, expected_seal):
+    rows = access_observations(reference, expected_seal)
     for index, row in enumerate(rows, 1):
         yield {"ordinal": index, "method": row["method"], "target": row["path"]}
 
 
 def apache_logs(source, reference, expected_seal):
-    plan, seal = baseline(reference / "plan.json", reference / "predictions.jsonl", expected_seal)
+    message = "Apache baseline seal does not match"
+    seal = read_pinned(reference / "seal.json", expected_seal, message)
+    plan = read_pinned(reference / "plan.json", seal["plan_sha256"], message)
     if plan["archive_sha256"] != SOURCE_SHA or fingerprint(source) != SOURCE_SHA:
         raise ValueError("Apache source fingerprint mismatch")
+    consumed = hashlib.sha256()
     with ZipFile(source) as archive, (reference / "predictions.jsonl").open("rb") as predictions:
         for item in seal["media"]:
             rows, digest = records(archive, item["member"])
             if len(rows) != item["rows"] or digest != item["sha256"]:
                 raise ValueError("Apache population differs from the baseline")
             for index, row in enumerate(rows, 1):
-                decision = json.loads(predictions.readline())
+                raw = predictions.readline()
+                if not raw:
+                    raise ValueError("baseline prediction rows are missing")
+                consumed.update(raw)
+                decision = json.loads(raw)
                 key = hashlib.sha256(f"{digest}:{index}".encode()).hexdigest()
                 if key != decision["case_id"]:
                     raise ValueError("Apache baseline case and source row differ")
                 yield row, decision["after"]
         if predictions.read(1):
             raise ValueError("baseline contains extra rows")
+    if consumed.hexdigest() != seal["prediction_sha256"]:
+        raise ValueError("Apache baseline prediction stream changed")
 
 
 def apache_inputs(source, reference, expected_seal):
@@ -133,11 +136,10 @@ def capture(args):
 
 def score(args):
     seal_path = args.output / "seal.json"
-    seal = read(seal_path)
+    seal = read_pinned(seal_path, args.candidate_seal, "target prediction seal does not match")
     decisions = args.output / "target-predictions.jsonl"
     if (
-        fingerprint(seal_path) != args.candidate_seal or seal["baseline_seal"] != args.baseline_seal
-        or seal["kind"] != args.kind or fingerprint(decisions) != seal["predictions_sha256"]
+        seal["baseline_seal"] != args.baseline_seal or seal["kind"] != args.kind
     ):
         raise ValueError("target prediction seal does not match")
     labels = (
@@ -148,7 +150,9 @@ def score(args):
     additional_threats = new_fp = count = 0
     misses = Counter()
     with decisions.open("rb") as stream:
+        consumed = hashlib.sha256()
         for count, (line, (truth, old, group)) in enumerate(zip(stream, labels, strict=True), 1):
+            consumed.update(line)
             row = json.loads(line)
             if row["ordinal"] != count:
                 raise ValueError("target prediction order changed")
@@ -161,7 +165,7 @@ def score(args):
             new_fp += not truth and old is False and after is True
             if truth and after is not True:
                 misses[group] += 1
-    if count != seal["observations"] or fingerprint(decisions) != seal["predictions_sha256"]:
+    if count != seal["observations"] or consumed.hexdigest() != seal["predictions_sha256"]:
         raise ValueError("target prediction population changed")
     write(args.output / "report.json", {
         "capture": seal, "candidate_seal": args.candidate_seal,

@@ -3,6 +3,8 @@ from types import SimpleNamespace
 import pytest
 
 from scripts import evaluate_public_web_access as access
+from scripts import evaluate_public_web_crs_priority as priority
+from scripts import evaluate_public_web_target_crs as target
 from scripts.evaluate_local_remote_holdout import fingerprint, read, write
 from scripts.evaluate_public_web_target_crs import access_labels
 
@@ -111,3 +113,29 @@ def test_evaluator_identity_ignores_checkout_line_endings(tmp_path, monkeypatch)
     assert access.evaluator_sha256() == expected
     evaluator.write_bytes(b"# evaluator\r\nthreshold = 0.96\r\n")
     assert access.evaluator_sha256() != expected
+
+
+def test_crs_scoring_checks_consumed_predictions(tmp_path, monkeypatch):
+    reference = tmp_path / "reference"
+    candidate = tmp_path / "candidate"
+    candidate.mkdir()
+    predictions = candidate / "target-predictions.jsonl"
+    predictions.write_bytes(b'{"ordinal":1,"alert":false}\n')
+    seal = candidate / "seal.json"
+    write(seal, {
+        "observations": 1, "baseline_seal": "baseline", "kind": "access",
+        "predictions_sha256": fingerprint(predictions),
+    })
+    args = SimpleNamespace(source=None, reference=reference, candidate=candidate,
+                           output=candidate, kind="access", baseline_seal="baseline",
+                           candidate_seal=fingerprint(seal))
+    monkeypatch.setattr(target, "access_labels", lambda *_: [(False, False, "benign")])
+    monkeypatch.setattr(priority, "observation_lines", lambda _: ["normal observation"])
+    predictions.write_bytes(b'{"ordinal":1,"alert":false} \n')
+    with pytest.raises(ValueError, match="target prediction population changed"):
+        target.score(args)
+    assert not (candidate / "report.json").exists()
+    args.output = tmp_path / "priority"
+    with pytest.raises(ValueError, match="candidate prediction stream changed"):
+        priority.capture(args)
+    assert not (args.output / "seal.json").exists()
