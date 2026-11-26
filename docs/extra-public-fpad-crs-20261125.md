@@ -47,3 +47,9 @@ python -m scripts.evaluate_public_fpad_crs score <새-출력> <발행자-test.js
 ```
 
 관련 로컬 회귀 152개와 Ruff를 통과했다. AWS와 유료 API 호출은 0회였다. 제품 탐지 및 권한 경로 수정은 이번 평가에 포함하지 않았다. [FPAD 집계](infrastructure-results/public-fpad-target-crs-20261125.json) · [FPAD-OOD 집계](infrastructure-results/public-fpad-ood-target-crs-20261125.json)
+
+### 11월 26일 재현
+
+발행자 파일의 제한된 스냅샷과 봉인된 계획·관측은 검증한 바이트에서 직접 파싱한다. 채점 중에도 실제로 읽은 CRS 판정과 우선 검토 파일의 지문을 계산해 봉인과 대조한다. 읽기 단계에서 값이 달라지면 채점 보고서를 내지 않는다.
+
+원본 FPAD 16,197건과 FPAD-OOD 21,180건을 기존 고정 검사기로 다시 처리했다. 두 집단에서 각각 관측·CRS 판정·우선 검토 파일이 이전 평가와 바이트 단위로 같았고 지표도 모두 같았다. 관련 Windows·WSL 회귀는 각각 10개 통과했다. 이번 재현에서는 AWS와 유료 모델을 호출하지 않았다.

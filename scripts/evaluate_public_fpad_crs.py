@@ -5,9 +5,11 @@ import hashlib
 import json
 import subprocess
 from collections import Counter
+from io import BytesIO
 from pathlib import Path
 
-from scripts.evaluate_local_remote_holdout import fingerprint, read, write
+from scripts.evaluate_local_remote_holdout import fingerprint, write
+from scripts.evaluate_public_web_access import read_pinned
 from scripts.evaluate_public_web_crs_priority import corroborated
 from scripts.f1_lab.native_bayes import counts, metrics, record
 from scripts.f1_lab.operation_context import canonical
@@ -22,10 +24,11 @@ FIELDS = {"ordinal", "method", "target"}
 
 
 def source_rows(source, split):
-    if source.stat().st_size > MAX_SOURCE_BYTES or fingerprint(source) != DATASETS[split][0]:
-        raise ValueError("FPAD file does not match the pinned release")
     with source.open("rb") as stream:
-        yield from map(json.loads, stream)
+        data = stream.read(MAX_SOURCE_BYTES + 1)
+    if len(data) > MAX_SOURCE_BYTES or hashlib.sha256(data).hexdigest() != DATASETS[split][0]:
+        raise ValueError("FPAD file does not match the pinned release")
+    yield from map(json.loads, BytesIO(data))
 
 
 def prepare(source, output, split):
@@ -44,13 +47,14 @@ def prepare(source, output, split):
     })
 
 
-def observations(output):
+def observations(output, plan=None):
     path = output / "observations.json"
-    plan = read(output / "plan.json")
+    if plan is None:
+        plan = json.loads((output / "plan.json").read_bytes())
     source_sha, population = DATASETS[plan["split"]]
-    if plan["source_sha256"] != source_sha or plan["observations_sha256"] != fingerprint(path):
+    if plan["source_sha256"] != source_sha:
         raise ValueError("FPAD observation file changed")
-    rows = read(path)
+    rows = read_pinned(path, plan["observations_sha256"], "FPAD observation file changed")
     if len(rows) != population or any(set(row) != FIELDS or row["ordinal"] != index
                                       for index, row in enumerate(rows, 1)):
         raise ValueError("FPAD observation structure changed")
@@ -58,7 +62,8 @@ def observations(output):
 
 
 def capture(output, executable):
-    rows = observations(output)
+    plan = (output / "plan.json").read_bytes()
+    rows = observations(output, json.loads(plan))
     binary = executable.resolve()
     if fingerprint(binary) != BINARY_SHA:
         raise ValueError("expected the earlier frozen target-only CRS binary")
@@ -73,8 +78,11 @@ def capture(output, executable):
         if scanner.wait():
             raise ValueError("local target inspection failed")
     priority_path = output / "priorities.jsonl"
+    consumed = hashlib.sha256()
     with path.open("rb") as decisions, priority_path.open("xb") as priorities:
-        for observed, decision in zip(rows, map(json.loads, decisions), strict=True):
+        for observed, line in zip(rows, decisions, strict=True):
+            consumed.update(line)
+            decision = json.loads(line)
             if decision["ordinal"] != observed["ordinal"]:
                 raise ValueError("scanner changed row order")
             # Rendering for the existing target-specific helper. No response was observed.
@@ -82,10 +90,12 @@ def capture(output, executable):
             alert = decision["alert"]
             elevated = alert and corroborated(line, decision.get("rule_ids", [])) if alert is not None else None
             priorities.write(canonical({"ordinal": observed["ordinal"], "alert": elevated}) + b"\n")
+    if fingerprint(binary) != BINARY_SHA or fingerprint(path) != consumed.hexdigest():
+        raise ValueError("FPAD scanner or predictions changed during capture")
     write(output / "seal.json", {
-        "binary_sha256": BINARY_SHA, "predictions_sha256": fingerprint(path),
+        "binary_sha256": BINARY_SHA, "predictions_sha256": consumed.hexdigest(),
         "priorities_sha256": fingerprint(priority_path),
-        "plan_sha256": fingerprint(output / "plan.json"), "evaluator_sha256": fingerprint(Path(__file__)),
+        "plan_sha256": hashlib.sha256(plan).hexdigest(), "evaluator_sha256": fingerprint(Path(__file__)),
         "priority_evaluator_sha256": fingerprint(Path(__file__).with_name("evaluate_public_web_crs_priority.py")),
     })
 
@@ -93,24 +103,29 @@ def capture(output, executable):
 def score(source, output, expected_seal):
     seal_path, prediction_path = output / "seal.json", output / "predictions.jsonl"
     priority_path = output / "priorities.jsonl"
-    seal = read(seal_path)
-    if (fingerprint(seal_path) != expected_seal or fingerprint(prediction_path) != seal["predictions_sha256"]
+    message = "FPAD prediction seal does not match"
+    seal = read_pinned(seal_path, expected_seal, message)
+    if (fingerprint(prediction_path) != seal["predictions_sha256"]
             or fingerprint(priority_path) != seal["priorities_sha256"]
-            or fingerprint(output / "plan.json") != seal["plan_sha256"] or seal["binary_sha256"] != BINARY_SHA
+            or seal["binary_sha256"] != BINARY_SHA
             or fingerprint(Path(__file__)) != seal["evaluator_sha256"] or fingerprint(Path(__file__).with_name(
                 "evaluate_public_web_crs_priority.py")) != seal["priority_evaluator_sha256"]):
-        raise ValueError("FPAD prediction seal does not match")
-    split = read(output / "plan.json")["split"]
+        raise ValueError(message)
+    plan = read_pinned(output / "plan.json", seal["plan_sha256"], message)
+    split = plan["split"]
     overall, priority = counts(), counts()
     by_body = {"absent": counts(), "present": counts()}
     labels, misses = Counter(), Counter()
     benign_targets, threat_targets = set(), Counter()
     benign_requests, threat_requests = set(), Counter()
+    prediction_hash, priority_hash = hashlib.sha256(), hashlib.sha256()
     with prediction_path.open("rb") as stream, priority_path.open("rb") as priorities:
-        for observed, row, decision, tier in zip(
-            observations(output), source_rows(source, split), map(json.loads, stream),
-            map(json.loads, priorities), strict=True
+        for observed, row, prediction_line, priority_line in zip(
+            observations(output, plan), source_rows(source, split), stream, priorities, strict=True
         ):
+            prediction_hash.update(prediction_line)
+            priority_hash.update(priority_line)
+            decision, tier = json.loads(prediction_line), json.loads(priority_line)
             if (decision["ordinal"] != observed["ordinal"] or tier["ordinal"] != observed["ordinal"]
                     or type(row["label"]) is not int or row["label"] not in range(5)
                     or (row["method"], row["url"]) != (observed["method"], observed["target"])):
@@ -133,8 +148,8 @@ def score(source, output, expected_seal):
             record(by_body["present" if body else "absent"], truth, alert)
             record(overall, truth, alert)
             record(priority, truth, tier["alert"])
-    if (fingerprint(prediction_path) != seal["predictions_sha256"]
-            or fingerprint(priority_path) != seal["priorities_sha256"]):
+    if (prediction_hash.hexdigest() != seal["predictions_sha256"]
+            or priority_hash.hexdigest() != seal["priorities_sha256"]):
         raise ValueError("FPAD predictions changed during scoring")
     detection, elevated = metrics(overall), metrics(priority)
     if not labels[0]:
