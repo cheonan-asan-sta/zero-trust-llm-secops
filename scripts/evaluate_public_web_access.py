@@ -9,7 +9,7 @@ from collections import defaultdict
 from datetime import UTC, datetime
 from pathlib import Path
 
-from scripts.evaluate_local_remote_holdout import fingerprint, git, read, write
+from scripts.evaluate_local_remote_holdout import fingerprint, git, write
 from scripts.evaluate_public_apache_transfer import THRESHOLD, frozen_model
 from scripts.evaluate_public_successful_post import METHODS, forecast
 from scripts.f1_lab.native_bayes import counts, metrics, record
@@ -111,13 +111,16 @@ def capture(output, revision):
         raise ValueError("clean frozen revision required")
     observation_path = output / "observations.json"
     plan_path = output / "plan.json"
-    plan, rows = read(plan_path), read(observation_path)
+    plan_bytes = plan_path.read_bytes()
+    plan = json.loads(plan_bytes)
+    message = "observation projection does not match the frozen plan"
+    rows = read_pinned(observation_path, plan["observations_sha256"], message)
     if (
         plan["source_sha256"] != PUBLISHER_SHA or plan["threshold"] != THRESHOLD
-        or len(rows) != POPULATION or fingerprint(observation_path) != plan["observations_sha256"]
+        or len(rows) != POPULATION
         or any(set(row) != set(FIELDS) for row in rows)
     ):
-        raise ValueError("observation projection does not match the frozen plan")
+        raise ValueError(message)
 
     model, pins = frozen_model()
     residual = WebResidualRefinement(model)
@@ -139,7 +142,7 @@ def capture(output, revision):
     write(output / "predictions.json", results)
     write(output / "seal.json", {
         "candidate_commit": revision,
-        "plan_sha256": fingerprint(plan_path),
+        "plan_sha256": hashlib.sha256(plan_bytes).hexdigest(),
         "predictions_sha256": fingerprint(output / "predictions.json"),
         "evaluator_sha256": fingerprint(Path(__file__)),
         "model_pins": pins,

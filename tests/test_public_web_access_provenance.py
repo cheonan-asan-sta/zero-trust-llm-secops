@@ -80,3 +80,24 @@ def test_upstream_publication_is_read_only_once(corpus, monkeypatch):
     monkeypatch.setattr(type(corpus.source), "open", track)
     assert access.publisher_rows(corpus.source) == corpus.rows
     assert calls == [corpus.source]
+
+
+def test_capture_seals_the_plan_it_used(corpus, monkeypatch):
+    access.prepare(corpus.source, corpus.output)
+    plan = corpus.output / "plan.json"
+    original_sha = fingerprint(plan)
+    monkeypatch.setattr(access, "git", lambda command, *_: b"candidate" if command == "rev-parse" else b"")
+    monkeypatch.setattr(access, "WebResidualRefinement", lambda _: None)
+    monkeypatch.setattr(access, "SuccessfulPostRefinement", lambda _: None)
+    monkeypatch.setattr(access, "forecast", lambda *_: (False, False))
+
+    def load_model():
+        plan.write_bytes(plan.read_bytes() + b"\n")
+        return SimpleNamespace(web_model=None), {}
+
+    monkeypatch.setattr(access, "frozen_model", load_model)
+    access.capture(corpus.output, "candidate")
+    seal = corpus.output / "seal.json"
+    assert read(seal)["plan_sha256"] == original_sha
+    with pytest.raises(ValueError, match="capture seal mismatch"):
+        access.score(corpus.source, corpus.output, fingerprint(seal))
