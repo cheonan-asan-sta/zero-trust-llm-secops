@@ -1,4 +1,3 @@
-from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -50,7 +49,7 @@ def test_scoring_binds_observations_to_publisher_order(corpus, reordered):
     write(seal, {
         "plan_sha256": fingerprint(plan_path),
         "predictions_sha256": fingerprint(predictions),
-        "evaluator_sha256": fingerprint(Path(access.__file__)),
+        "evaluator_sha256": access.evaluator_sha256(),
     })
     seal_sha = fingerprint(seal)
     if reordered:
@@ -101,3 +100,14 @@ def test_capture_seals_the_plan_it_used(corpus, monkeypatch):
     assert read(seal)["plan_sha256"] == original_sha
     with pytest.raises(ValueError, match="capture seal mismatch"):
         access.score(corpus.source, corpus.output, fingerprint(seal))
+
+
+def test_evaluator_identity_ignores_checkout_line_endings(tmp_path, monkeypatch):
+    evaluator = tmp_path / "evaluator.py"
+    monkeypatch.setattr(access, "__file__", str(evaluator))
+    evaluator.write_bytes(b"# evaluator\nthreshold = 0.95\n")
+    expected = access.evaluator_sha256()
+    evaluator.write_bytes(b"# evaluator\r\nthreshold = 0.95\r\n")
+    assert access.evaluator_sha256() == expected
+    evaluator.write_bytes(b"# evaluator\r\nthreshold = 0.96\r\n")
+    assert access.evaluator_sha256() != expected

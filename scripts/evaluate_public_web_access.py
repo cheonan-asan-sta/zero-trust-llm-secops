@@ -55,6 +55,12 @@ def read_pinned(path, expected, message):
     return json.loads(data)
 
 
+def evaluator_sha256():
+    # Git can check out the same revision with CRLF on Windows and LF on Linux.
+    source = Path(__file__).read_text(encoding="utf-8")
+    return hashlib.sha256(source.encode("utf-8")).hexdigest()
+
+
 def verified_publisher_rows(source, observation_path, plan):
     message = "sealed observations do not match publisher rows in source order"
     observations = read_pinned(observation_path, plan["observations_sha256"], message)
@@ -144,7 +150,7 @@ def capture(output, revision):
         "candidate_commit": revision,
         "plan_sha256": hashlib.sha256(plan_bytes).hexdigest(),
         "predictions_sha256": fingerprint(output / "predictions.json"),
-        "evaluator_sha256": fingerprint(Path(__file__)),
+        "evaluator_sha256": evaluator_sha256(),
         "model_pins": pins,
         "valid_observations": len(timed),
     })
@@ -156,7 +162,7 @@ def score(source, output, expected_seal):
     seal = read_pinned(seal_path, expected_seal, message)
     plan = read_pinned(output / "plan.json", seal["plan_sha256"], message)
     predictions = read_pinned(output / "predictions.json", seal["predictions_sha256"], message)
-    if fingerprint(Path(__file__)) != seal["evaluator_sha256"]:
+    if evaluator_sha256() != seal["evaluator_sha256"]:
         raise ValueError(message)
     rows = verified_publisher_rows(source, output / "observations.json", plan)
     before, after = counts(), counts()
