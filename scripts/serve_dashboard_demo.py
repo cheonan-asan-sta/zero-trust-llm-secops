@@ -9,12 +9,14 @@ import json
 import os
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from uuid import uuid4
 
 SCHEMA = "dashboard-demo-1"
 DEMO_SCENARIOS = (
     "NORMAL-01", "NORMAL-02", "NORMAL-03", "ZT-S01", "ZT-S02", "ZT-S03", "ZT-S04", "ZT-S05",
 )
+DEMO_RESOURCE = "zt-demo-documents"
 
 
 def isolated_app(directory: Path):
@@ -53,6 +55,23 @@ def isolated_app(directory: Path):
     return app
 
 
+def demo_event(client, posture="healthy", mfa="success"):
+    response = client.post("/events/simulate", json={"scenario_id": "NORMAL-01", "count": 1})
+    if response.status_code != 200:
+        raise RuntimeError(f"Could not generate a demo event: HTTP {response.status_code}")
+    event = response.json()[0]
+    event.pop("ground_truth", None)
+    event["event_id"] = "demo-signal-" + uuid4().hex
+    event["timestamp"] = datetime.now(UTC).isoformat()
+    event["user"]["role"] = "employee"
+    event["device"]["security_posture"] = posture
+    event["resource"] = {
+        "resource_id": DEMO_RESOURCE, "resource_type": "document", "sensitivity": "internal",
+    }
+    event["auth_context"].update(authentication_result="success", mfa=mfa)
+    return event
+
+
 def seed(app):
     from fastapi.testclient import TestClient
 
@@ -70,19 +89,7 @@ def seed(app):
                 event["event_id"] = "demo-log-" + uuid4().hex
                 post(client, "/analysis", event)
         for index, posture in enumerate(("healthy", "healthy", "healthy", "compromised")):
-            event = post(client, "/events/simulate", {"scenario_id": "NORMAL-01", "count": 1})[0]
-            event.pop("ground_truth", None)
-            event["event_id"] = "demo-signal-" + uuid4().hex
-            event["timestamp"] = datetime.now(UTC).isoformat()
-            event["user"]["role"] = "employee"
-            event["device"]["security_posture"] = posture
-            event["resource"] = {
-                "resource_id": "zt-demo-documents", "resource_type": "document",
-                "sensitivity": "internal",
-            }
-            event["auth_context"].update(authentication_result="success", mfa="success")
-            if index == 2:
-                event["auth_context"]["mfa"] = "unknown"
+            event = demo_event(client, posture, mfa="unknown" if index == 2 else "success")
             session_id = "demo-session-" + uuid4().hex
             decision = post(client, "/zero-trust/sessions/evaluate", {
                 "session_id": session_id, "expected_version": 0, "event": event,
@@ -98,12 +105,89 @@ def seed(app):
                 }, expected=201)
 
 
+def verify_demo():
+    """Check the dashboard's demonstration routes in a disposable local store."""
+    from copy import deepcopy
+
+    from fastapi.testclient import TestClient
+
+    with (
+        TemporaryDirectory(prefix="secops-dashboard-verify-") as tmp,
+        TestClient(isolated_app(Path(tmp))) as client,
+    ):
+        checks = {}
+
+        def check(name, condition):
+            if not condition:
+                raise RuntimeError(f"Dashboard verification failed: {name}")
+            checks[name] = True
+
+        def evaluate(session_id, event, version=0):
+            result = client.post("/zero-trust/sessions/evaluate", json={
+                "session_id": session_id, "expected_version": version, "event": event,
+            })
+            if result.status_code != 200:
+                raise RuntimeError(f"Session evaluation failed: HTTP {result.status_code}")
+            return result.json()
+
+        def access(session_id, grant):
+            return client.post("/zero-trust/protected-access", json={
+                "session_id": session_id, "resource_id": DEMO_RESOURCE,
+                "action": "READ", "grant_token": grant,
+            })
+
+        dashboard = client.get("/")
+        check("dashboard", dashboard.status_code == 200 and 'id="demoHistory"' in dashboard.text)
+        event = demo_event(client)
+        normal_id = "demo-" + uuid4().hex
+        normal = evaluate(normal_id, event)
+        check("healthy_session", normal["session"]["status"] == "ACTIVE" and normal["grant_token"])
+        allowed = access(normal_id, normal["grant_token"])
+        check("document_delivered", allowed.status_code == 200 and bool(allowed.json()["content"]))
+        repeated = access(normal_id, normal["grant_token"])
+        check("grant_single_use", repeated.status_code == 403 and repeated.json()["content"] is None)
+
+        affected_id = "demo-" + uuid4().hex
+        event["event_id"] = "demo-signal-" + uuid4().hex
+        affected = evaluate(affected_id, event)
+        check("grant_before_revocation", affected["grant_token"] is not None)
+        changed = deepcopy(event)
+        changed["event_id"] = "demo-signal-" + uuid4().hex
+        changed["timestamp"] = datetime.now(UTC).isoformat()
+        changed["device"]["security_posture"] = "compromised"
+        revoked = evaluate(affected_id, changed, affected["session"]["version"])
+        check("session_revoked", revoked["session"]["status"] == "REVOKED" and not revoked["grant_token"])
+        denied = access(affected_id, affected["grant_token"])
+        check(
+            "revoked_grant_denied",
+            denied.status_code == 403 and denied.json()["content"] is None
+            and denied.json()["reason_code"] == "SESSION_NOT_AUTHORIZED",
+        )
+        history = client.get(f"/zero-trust/sessions/{affected_id}")
+        check(
+            "session_history",
+            history.status_code == 200
+            and {item["status"] for item in history.json()} == {"ACTIVE", "REVOKED"},
+        )
+        unaffected = client.get(f"/zero-trust/sessions/{normal_id}")
+        check(
+            "other_session_unaffected",
+            unaffected.status_code == 200 and {item["status"] for item in unaffected.json()} == {"ACTIVE"},
+        )
+    return {"schema": "dashboard-demo-verification-1", "scope": "synthetic-local", "checks": checks}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", type=Path, default=Path("runtime/dashboard-demo"))
     parser.add_argument("--port", type=int, default=8765)
-    parser.add_argument("--seed", action="store_true", help="Seed synthetic records once via actual APIs")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--seed", action="store_true", help="Seed synthetic records once via actual APIs")
+    mode.add_argument("--verify", action="store_true", help="Verify the demo offline and exit")
     args = parser.parse_args()
+    if args.verify:
+        print(json.dumps(verify_demo(), sort_keys=True))
+        return
     if not 1024 <= args.port <= 65535:
         parser.error("port must be between 1024 and 65535")
     directory = args.data_dir.resolve()

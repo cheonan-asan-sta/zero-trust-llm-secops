@@ -48,6 +48,7 @@
 관제 대시보드: [화면 구성과 로컬 시연 안내](docs/dashboard-guide.md).
 `python -m scripts.serve_dashboard_demo --seed`로 기존 평가 기록과 분리된 규칙 기반 시연 환경을
 실행합니다. 새 관제 화면은 `/`, 기존 분석 워크벤치는 `/static/workbench.html`입니다.
+`python -m scripts.serve_dashboard_demo --verify`로 시연에 쓰는 문서 접근과 권한 회수 경로를 무료 로컬 환경에서 확인할 수 있습니다.
 
 2026-11-15 v83 로컬 완료·미병합: [실행 근거 보관·암호화 백업·복원·경보 연결](docs/extra-exec-evidence-retention.md). 집중456개·전체5,712개·실제 systemd/ptrace24조건·관측29조건 통과. 실제 실행3건에서 콜드2건을 byte 동일 복원하고 실제 복원 집계를 경보로 연결했다. 기존1,681,815건 판정 동일·새 FP/TP 손실0, 독립 F1 개선은 아니다. AWS/유료 API0, 8시간 유예. v82의 보관 연결 후속은 이 결과로 갱신한다.
 
