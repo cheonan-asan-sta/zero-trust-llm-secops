@@ -21,7 +21,7 @@ from app.services.audit_review_preconditions import (
     review_identity,
 )
 from app.services.collector_spool import SpoolBindingMismatch, SpoolUnavailable
-from scripts.login_delivery_spool import LoginDeliverySpool, LoginRetryReviewConflict
+from app.services.login_delivery_spool import LoginDeliverySpool, LoginRetryReviewConflict
 
 router = APIRouter(prefix="/dashboard/login-queue", tags=["dashboard-login-queue"])
 Viewer = Annotated[Principal, Depends(require_roles(Role.VIEWER))]
