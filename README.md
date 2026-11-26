@@ -492,6 +492,8 @@ OIDC 토큰은 RS256 서명, 발급자, 대상, 만료시간과 필수 사용자
 
 ## 빠른 시작
 
+합성 이벤트로 권한 제공·회수와 대시보드를 확인하려면 [로컬 MVP 실행과 검증](docs/local-mvp-handoff.md)을 참고합니다.
+
 PowerShell에서 다음 명령을 실행합니다.
 
 ```powershell

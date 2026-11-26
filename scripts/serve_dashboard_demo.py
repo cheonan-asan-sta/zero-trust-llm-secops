@@ -7,6 +7,7 @@ No cloud backend, API key, model call, trusted source or external response is us
 import argparse
 import json
 import os
+from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -17,6 +18,46 @@ DEMO_SCENARIOS = (
     "NORMAL-01", "NORMAL-02", "NORMAL-03", "ZT-S01", "ZT-S02", "ZT-S03", "ZT-S04", "ZT-S05",
 )
 DEMO_RESOURCE = "zt-demo-documents"
+MARKER = "dashboard-demo.json"
+LEASE = ".dashboard-demo.lock"
+
+
+class DemoBusy(RuntimeError):
+    pass
+
+
+@contextmanager
+def reserve_demo(directory):
+    """Keep one launcher in charge of seeding and serving this directory."""
+    with (directory / LEASE).open("a+b") as lease:
+        try:
+            if os.name == "nt":
+                import msvcrt
+
+                lease.seek(0)
+                msvcrt.locking(lease.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(lease.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as exc:
+            raise DemoBusy("demo directory is already in use") from exc
+        try:
+            yield
+        finally:
+            if os.name == "nt":
+                lease.seek(0)
+                msvcrt.locking(lease.fileno(), msvcrt.LK_UNLCK, 1)
+
+
+def save_marker(marker, metadata):
+    with TemporaryDirectory(prefix=".demo-marker-", dir=marker.parent) as temporary:
+        pending = Path(temporary) / MARKER
+        with pending.open("w", encoding="utf-8") as stream:
+            stream.write(json.dumps(metadata, indent=2) + "\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(pending, marker)
 
 
 def isolated_app(directory: Path):
@@ -177,6 +218,36 @@ def verify_demo():
     return {"schema": "dashboard-demo-verification-1", "scope": "synthetic-local", "checks": checks}
 
 
+def serve_demo(args, parser, directory, marker):
+    if not marker.is_file() and any(entry.name != LEASE for entry in directory.iterdir()):
+        parser.error("data directory is not owned by this demo; choose a new empty directory")
+    try:
+        metadata = json.loads(marker.read_text(encoding="utf-8")) if marker.is_file() else {
+            "schema": SCHEMA, "synthetic": True, "seed_state": "empty",
+        }
+    except (ValueError, OSError):
+        parser.error("unexpected demo marker; choose a new empty directory")
+    if (not isinstance(metadata, dict) or metadata.get("schema") != SCHEMA
+            or metadata.get("synthetic") is not True
+            or metadata.get("seed_state") not in ("empty", "started", "complete")):
+        parser.error("unexpected demo marker; choose a new empty directory")
+    if metadata["seed_state"] == "started":
+        parser.error("previous seeding was interrupted; preserve it and choose a new data directory")
+    save_marker(marker, metadata)
+    app = isolated_app(directory)
+    if args.seed and metadata["seed_state"] != "complete":
+        metadata["seed_state"] = "started"
+        save_marker(marker, metadata)
+        seed(app)
+        metadata["seed_state"] = "complete"
+        save_marker(marker, metadata)
+    print(f"Synthetic local dashboard: http://127.0.0.1:{args.port}", flush=True)
+    print(f"Isolated records: {directory}", flush=True)
+    import uvicorn
+
+    uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", type=Path, default=Path("runtime/dashboard-demo"))
@@ -191,30 +262,16 @@ def main():
     if not 1024 <= args.port <= 65535:
         parser.error("port must be between 1024 and 65535")
     directory = args.data_dir.resolve()
-    marker = directory / "dashboard-demo.json"
-    if directory.exists() and any(directory.iterdir()) and not marker.is_file():
+    marker = directory / MARKER
+    if (directory.exists() and not marker.is_file()
+            and any(entry.name != LEASE for entry in directory.iterdir())):
         parser.error("data directory is not owned by this demo; choose a new empty directory")
     directory.mkdir(parents=True, exist_ok=True, mode=0o700)
-    metadata = json.loads(marker.read_text()) if marker.exists() else {
-        "schema": SCHEMA, "synthetic": True, "seed_state": "empty",
-    }
-    if metadata.get("schema") != SCHEMA or metadata.get("synthetic") is not True:
-        parser.error("unexpected demo marker; choose a new empty directory")
-    if metadata["seed_state"] == "started":
-        parser.error("previous seeding was interrupted; preserve it and choose a new data directory")
-    marker.write_text(json.dumps(metadata, indent=2) + "\n")
-    app = isolated_app(directory)
-    if args.seed and metadata["seed_state"] != "complete":
-        metadata["seed_state"] = "started"
-        marker.write_text(json.dumps(metadata, indent=2) + "\n")
-        seed(app)
-        metadata["seed_state"] = "complete"
-        marker.write_text(json.dumps(metadata, indent=2) + "\n")
-    print(f"Synthetic local dashboard: http://127.0.0.1:{args.port}", flush=True)
-    print(f"Isolated records: {directory}", flush=True)
-    import uvicorn
-
-    uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")
+    try:
+        with reserve_demo(directory):
+            serve_demo(args, parser, directory, marker)
+    except DemoBusy as exc:
+        parser.error(str(exc))
 
 
 if __name__ == "__main__":
