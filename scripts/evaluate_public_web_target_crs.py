@@ -12,7 +12,12 @@ import yaml
 
 from scripts.evaluate_local_remote_holdout import fingerprint, read, write
 from scripts.evaluate_public_apache_transfer import LABEL_MEMBER, SOURCE_SHA, records
-from scripts.evaluate_public_web_access import FIELDS, POPULATION, PUBLISHER_SHA, publisher_rows
+from scripts.evaluate_public_web_access import (
+    FIELDS,
+    POPULATION,
+    PUBLISHER_SHA,
+    verified_publisher_rows,
+)
 from scripts.f1_lab.native_bayes import counts, metrics, record
 from scripts.f1_lab.operation_context import canonical
 from scripts.f1_lab.raw_observations import REQUEST
@@ -82,9 +87,10 @@ def apache_labels(source, reference, expected_seal):
 
 
 def access_labels(source, reference, expected_seal):
-    baseline(reference / "plan.json", reference / "predictions.json", expected_seal)
+    plan, _ = baseline(reference / "plan.json", reference / "predictions.json", expected_seal)
+    rows = verified_publisher_rows(source, reference / "observations.json", plan)
     for index, (row, earlier) in enumerate(
-        zip(publisher_rows(source), read(reference / "predictions.json"), strict=True), 1
+        zip(rows, read(reference / "predictions.json"), strict=True), 1
     ):
         if earlier["ordinal"] != index:
             raise ValueError("web access baseline order changed")

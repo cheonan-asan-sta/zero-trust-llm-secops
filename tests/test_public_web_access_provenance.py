@@ -1,0 +1,82 @@
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from scripts import evaluate_public_web_access as access
+from scripts.evaluate_local_remote_holdout import fingerprint, read, write
+from scripts.evaluate_public_web_target_crs import access_labels
+
+
+@pytest.fixture
+def corpus(tmp_path, monkeypatch):
+    source = tmp_path / "publisher.json"
+    common = {
+        "virtual_host_id": 1,
+        "client_ip": "192.0.2.10",
+        "method": "GET",
+        "status": "200",
+        "response_bytes": 100,
+        "requested_at": "2026-11-26 12:00:00",
+    }
+    rows = [
+        {**common, "path": "/first", "annotation": "benign", "id": 1, "route_id": 1},
+        {**common, "path": "/second", "annotation": "flagged", "id": 2, "route_id": 2},
+    ]
+    write(source, {"requests": rows})
+    monkeypatch.setattr(access, "PUBLISHER_SHA", fingerprint(source))
+    monkeypatch.setattr(access, "POPULATION", len(rows))
+    return SimpleNamespace(source=source, rows=rows, output=tmp_path / "evaluation")
+
+
+@pytest.mark.parametrize("reordered", [False, True])
+def test_scoring_binds_observations_to_publisher_order(corpus, reordered):
+    source, output = corpus.source, corpus.output
+    access.prepare(source, output)
+    observations = output / "observations.json"
+    plan_path = output / "plan.json"
+    if reordered:
+        rows, plan = read(observations), read(plan_path)
+        observations.unlink()
+        write(observations, rows[::-1])
+        plan_path.unlink()
+        write(plan_path, {**plan, "observations_sha256": fingerprint(observations)})
+    predictions = output / "predictions.json"
+    write(predictions, [
+        {"ordinal": 1, "before": False, "after": False},
+        {"ordinal": 2, "before": True, "after": True},
+    ])
+    seal = output / "seal.json"
+    write(seal, {
+        "plan_sha256": fingerprint(plan_path),
+        "predictions_sha256": fingerprint(predictions),
+        "evaluator_sha256": fingerprint(Path(access.__file__)),
+    })
+    seal_sha = fingerprint(seal)
+    if reordered:
+        with pytest.raises(ValueError, match="source order"):
+            access.score(source, output, seal_sha)
+        with pytest.raises(ValueError, match="source order"):
+            list(access_labels(source, output, seal_sha))
+        assert not (output / "report.json").exists()
+    else:
+        access.score(source, output, seal_sha)
+        assert read(output / "report.json")["after"]["f1"] == 1
+        assert list(access_labels(source, output, seal_sha)) == [
+            (False, False, "benign"),
+            (True, True, "flagged"),
+        ]
+
+
+def test_upstream_publication_is_read_only_once(corpus, monkeypatch):
+    original_path_open = type(corpus.source).open
+    calls = []
+
+    def track(path, *args, **kwargs):
+        if path == corpus.source:
+            calls.append(path)
+        return original_path_open(path, *args, **kwargs)
+
+    monkeypatch.setattr(type(corpus.source), "open", track)
+    assert access.publisher_rows(corpus.source) == corpus.rows
+    assert calls == [corpus.source]
