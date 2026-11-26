@@ -48,15 +48,22 @@ def project_observations(rows):
     return [{field: row[field] for field in FIELDS} for row in rows]
 
 
+def read_pinned(path, expected, message):
+    data = path.read_bytes()
+    if hashlib.sha256(data).hexdigest() != expected:
+        raise ValueError(message)
+    return json.loads(data)
+
+
 def verified_publisher_rows(source, observation_path, plan):
-    data = observation_path.read_bytes()
+    message = "sealed observations do not match publisher rows in source order"
+    observations = read_pinned(observation_path, plan["observations_sha256"], message)
     source_rows = publisher_rows(source)
     if (
         plan["source_sha256"] != PUBLISHER_SHA
-        or hashlib.sha256(data).hexdigest() != plan["observations_sha256"]
-        or canonical(json.loads(data)) != canonical(project_observations(source_rows))
+        or canonical(observations) != canonical(project_observations(source_rows))
     ):
-        raise ValueError("sealed observations do not match publisher rows in source order")
+        raise ValueError(message)
     return source_rows
 
 
@@ -142,21 +149,18 @@ def capture(output, revision):
 
 def score(source, output, expected_seal):
     seal_path = output / "seal.json"
-    seal = read(seal_path)
-    prediction_path = output / "predictions.json"
-    if (
-        fingerprint(seal_path) != expected_seal
-        or fingerprint(output / "plan.json") != seal["plan_sha256"]
-        or fingerprint(prediction_path) != seal["predictions_sha256"]
-        or fingerprint(Path(__file__)) != seal["evaluator_sha256"]
-    ):
-        raise ValueError("capture seal mismatch")
-    rows = verified_publisher_rows(source, output / "observations.json", read(output / "plan.json"))
+    message = "capture seal mismatch"
+    seal = read_pinned(seal_path, expected_seal, message)
+    plan = read_pinned(output / "plan.json", seal["plan_sha256"], message)
+    predictions = read_pinned(output / "predictions.json", seal["predictions_sha256"], message)
+    if fingerprint(Path(__file__)) != seal["evaluator_sha256"]:
+        raise ValueError(message)
+    rows = verified_publisher_rows(source, output / "observations.json", plan)
     before, after = counts(), counts()
     lost_tp = new_fp = 0
     routes = {False: set(), True: set()}
     for ordinal, (source_row, prediction) in enumerate(
-        zip(rows, read(prediction_path), strict=True), 1
+        zip(rows, predictions, strict=True), 1
     ):
         label = source_row["annotation"]
         if prediction["ordinal"] != ordinal or not isinstance(label, str) or not label:

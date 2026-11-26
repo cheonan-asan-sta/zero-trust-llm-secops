@@ -16,6 +16,7 @@ from scripts.evaluate_public_web_access import (
     FIELDS,
     POPULATION,
     PUBLISHER_SHA,
+    read_pinned,
     verified_publisher_rows,
 )
 from scripts.f1_lab.native_bayes import counts, metrics, record
@@ -87,10 +88,13 @@ def apache_labels(source, reference, expected_seal):
 
 
 def access_labels(source, reference, expected_seal):
-    plan, _ = baseline(reference / "plan.json", reference / "predictions.json", expected_seal)
+    message = "web access baseline seal does not match"
+    seal = read_pinned(reference / "seal.json", expected_seal, message)
+    plan = read_pinned(reference / "plan.json", seal["plan_sha256"], message)
+    predictions = read_pinned(reference / "predictions.json", seal["predictions_sha256"], message)
     rows = verified_publisher_rows(source, reference / "observations.json", plan)
     for index, (row, earlier) in enumerate(
-        zip(rows, read(reference / "predictions.json"), strict=True), 1
+        zip(rows, predictions, strict=True), 1
     ):
         if earlier["ordinal"] != index:
             raise ValueError("web access baseline order changed")
