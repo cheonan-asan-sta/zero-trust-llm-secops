@@ -16,6 +16,24 @@ def test_development_report_keeps_baseline_and_counts_new_false_positives(tmp_pa
     assert report["fresh_provider_requests"] == 0
     assert report["runtime_adoption"] is report["independent_acceptance"] is False
 
+    assert report["target"]["additional_true_positives_for_recall"] == 8
+    assert not report["target"]["review_only_meets_target"]
+    assert report["review_only"]["reference"] == report["review_only"]["candidate"]
+    assert report["review_only"]["new_FP_ids"] == report["review_only"]["lost_TP_ids"] == []
+    assert report["review_scope_counts"]["approval_requires_verification"]["source_misses"] == 10
+    assert (
+        report["review_scope_counts"]["mfa_and_approval_require_verification"]["source_misses"] == 7
+    )
+    controls = report["missing_evidence_controls"]
+    assert controls["cases"] == 4
+    assert len(controls["review_queue"]) == 4
+    assert controls["review_only"]["new_FP_ids"] == []
+    promoted = controls["binary_promotion_simulations"]["excluding_event_supplied_scoped_claims"]
+    assert promoted["new_FP_ids"] == [
+        "approval-requirements-satisfied",
+        "mfa_and_approval-requirements-satisfied",
+    ]
+
     simulations = report["binary_promotion_simulations"]
     unconditional = simulations["all_disagreements"]
     claim_filtered = simulations["excluding_event_supplied_scoped_claims"]
