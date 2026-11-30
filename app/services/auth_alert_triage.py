@@ -7,6 +7,7 @@ from pydantic import Field
 
 from app.models import SecurityEvent, StrictModel
 from app.security import Principal, Role
+from app.services.behavior_context_store import ContextStoreUnavailable
 from app.services.policy_journal import JournalUnavailable
 from app.services.session_analysis_evidence import (
     collect_session_evidence,
@@ -48,6 +49,7 @@ def resolve_auth_alert(
     event: SecurityEvent,
     signal: SignedSessionSignal,
     principal: Principal,
+    *, approval_service=None,
 ) -> AlertDisposition:
     """Read and recheck. A disposition has no effect on grants or policy decisions."""
     try:
@@ -65,10 +67,7 @@ def resolve_auth_alert(
                 (session["decision"] == "STEP_UP" and session["only_generic_remote_logon_rule_matched"])
                 or (session["decision"] == "DENY" and "HIGH_RISK" in session["reason_codes"])
             )
-            and service.has_recent_verified_scope_denial_fanout(
-                signal.session_id, principal, input_digest=session["input_digest_sha256"],
-                version=session["version"], now=datetime.now(UTC),
-            )
+            and _confirm_fanout(service, signal.session_id, session, principal, approval_service)
         ):
             context.for_event(event)
             return "confirmed"
@@ -85,6 +84,23 @@ def resolve_auth_alert(
     if session["approval_currently_usable"]:
         return "cleared"
     return "needs_evidence"
+
+
+def _confirm_fanout(service, session_id, snapshot, principal, approval_service):
+    def check(approvals=()):
+        return service.has_recent_verified_scope_denial_fanout(
+            session_id, principal, input_digest=snapshot["input_digest_sha256"],
+            version=snapshot["version"], now=datetime.now(UTC), operator_approvals=approvals,
+        )
+
+    if approval_service is not None:
+        try:
+            with approval_service.active(principal.tenant_id, service.policy_digest, datetime.now(UTC)) as records:
+                return check(records)
+        except ContextStoreUnavailable:
+            # Unavailable operator records cannot suppress an otherwise confirmed alert.
+            pass
+    return check()
 
 
 def resolve_terminal_auth_alert(

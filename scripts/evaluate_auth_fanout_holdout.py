@@ -3,11 +3,20 @@
 import argparse
 from contextlib import ExitStack
 from datetime import UTC, datetime, timedelta
+from hashlib import sha256
 from pathlib import Path
+from secrets import token_hex
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from app.config import Settings
 from app.models import SecurityEvent
+from app.services.behavior_context_store import BehaviorContextStore
+from app.services.fanout_approvals import FanoutApprovalService
+from app.zero_trust_api import install_zero_trust_error_handlers, zero_trust_router
 from scripts import local_session_analysis_lab as lab_tools
 from scripts.evaluate_auth_alert_triage import open_http_client
 from scripts.evaluate_local_remote_holdout import fingerprint, git, read, write
@@ -267,7 +276,66 @@ def record(lab, case_id, case, index, kind, timestamp):
     return signal, outcome
 
 
-def capture(source, output, plan_sha256):
+def open_operator_client(lab, stack, clock):
+    collector_key, approver_key = token_hex(24), token_hex(24)
+    accounts = lab.directory / "operator-accounts.json"
+    write(
+        accounts,
+        {
+            "schema": "api-key-accounts-1",
+            "accounts": [
+                {
+                    "subject": "drill-responder",
+                    "tenant_id": lab.principal.tenant_id,
+                    "sha256": sha256(approver_key.encode()).hexdigest(),
+                    "roles": ["responder"],
+                }
+            ],
+        },
+    )
+    settings = Settings(
+        _env_file=None,
+        app_environment="test",
+        auth_mode="api_key",
+        api_key_sha256=sha256(collector_key.encode()).hexdigest(),
+        api_key_subject=lab.principal.subject,
+        api_key_tenant_id=lab.principal.tenant_id,
+        api_key_roles="analyst",
+        api_key_accounts_path=accounts,
+    )
+    store = BehaviorContextStore(lab.directory / "drill-approvals.sqlite3")
+    app = FastAPI()
+    app.include_router(
+        zero_trust_router(
+            lab.service,
+            fanout_approvals=FanoutApprovalService(
+                store,
+                lab.service,
+                clock=clock,
+            ),
+        )
+    )
+    install_zero_trust_error_handlers(app)
+    stack.enter_context(patch("app.security.get_settings", return_value=settings))
+    client = stack.enter_context(TestClient(app))
+    return client, {"X-API-Key": collector_key}, {"X-API-Key": approver_key}, store
+
+
+def operator_scope(lab, anchor, targets):
+    return {
+        "tenant_id": lab.principal.tenant_id,
+        "operator_id": lab.principal.subject,
+        "user_id": "local-user",
+        "device_id": "local-device",
+        "source_id": "local-session-collector",
+        "remote_resource_id": "remote-team",
+        "read_resource_ids": targets,
+        "valid_from": (anchor - timedelta(minutes=3)).isoformat(),
+        "valid_until": (anchor + timedelta(minutes=3)).isoformat(),
+    }
+
+
+def capture(source, output, plan_sha256, operator_drills=False):
     if fingerprint(source / "plan.json") != plan_sha256:
         raise ValueError("plan seal mismatch")
     rows, current_decisions = {}, {}
@@ -283,14 +351,38 @@ def capture(source, output, plan_sha256):
                 approval=case.get("approval"),
                 anchor=anchor,
             )
-            for index, (kind, offset) in enumerate(case["history"]):
-                record(lab, case_id, case, index, kind, anchor + timedelta(seconds=offset))
-            signal, outcome = record(lab, case_id, case, "current", "current", anchor)
-            prior = lab.service.path.read_bytes()
             with ExitStack() as stack:
-                client = open_http_client(lab, stack)
+                headers = {}
+                if operator_drills:
+                    client, headers, approval_headers, _ = open_operator_client(
+                        lab,
+                        stack,
+                        lambda anchor=anchor: anchor - timedelta(minutes=4),
+                    )
+                    if case["family"] == "planned_permission_drill":
+                        approved = client.put(
+                            "/zero-trust/auth-alerts/fanout-approvals/fixture-drill",
+                            headers=approval_headers,
+                            json=operator_scope(
+                                lab,
+                                anchor,
+                                [f"observed-target-{i}" for i in range(len(case["history"]))],
+                            ),
+                        )
+                        approved.raise_for_status()
+                        if approved.json()["approved_by"] != "drill-responder":
+                            raise ValueError(
+                                "approval must be issued by the authenticated responder"
+                            )
+                else:
+                    client = open_http_client(lab, stack)
+                for index, (kind, offset) in enumerate(case["history"]):
+                    record(lab, case_id, case, index, kind, anchor + timedelta(seconds=offset))
+                signal, outcome = record(lab, case_id, case, "current", "current", anchor)
+                prior = lab.service.path.read_bytes()
                 response = client.post(
                     "/zero-trust/auth-alerts/triage",
+                    headers=headers,
                     json={
                         "event": signal.event.model_dump(mode="json"),
                         "evidence": signal.model_dump(mode="json"),
@@ -309,6 +401,7 @@ def capture(source, output, plan_sha256):
             "rows": rows,
             "current_decisions": current_decisions,
             "head": git("rev-parse", "HEAD").decode().strip(),
+            **({"approval_source": "authenticated_responder_api"} if operator_drills else {}),
         },
     )
     print(fingerprint(output / "predictions.json"))
@@ -324,5 +417,6 @@ if __name__ == "__main__":
     run.add_argument("source", type=Path)
     run.add_argument("output", type=Path)
     run.add_argument("plan_sha256")
+    run.add_argument("--operator-drills", action="store_true")
     args = vars(parser.parse_args())
     {"freeze": freeze, "capture": capture}[args.pop("phase")](**args)

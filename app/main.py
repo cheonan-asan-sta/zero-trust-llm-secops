@@ -120,6 +120,7 @@ from app.services.detection_quality import get_detection_quality_service
 from app.services.evaluation import run_evaluation
 from app.services.evaluation_runtime import EvaluationRuntimeUnavailable, evaluation_runtime
 from app.services.execution_analysis_evidence import collect_session_execution_evidence
+from app.services.fanout_approvals import FanoutApprovalService
 from app.services.federated_audit import AuditQueryUnavailable
 from app.services.incident_quality import get_incident_quality_service
 from app.services.integration_outbox import (
@@ -249,11 +250,6 @@ continuous_signal_service = (
     else None
 )
 native_analysis_registry = create_native_analysis_registry(zero_trust_operations, settings)
-app.include_router(zero_trust_router(
-    zero_trust_operations, continuous_signal_service,
-    page_service=lambda: collection_pager, page_slot=lambda: _audit_query_slot(),
-))
-install_zero_trust_error_handlers(app)
 behavior_context_service = (
     BehaviorContextService(
         BehaviorContextStore(
@@ -267,6 +263,13 @@ behavior_context_service = (
     if zero_trust_operations
     else None
 )
+app.include_router(zero_trust_router(
+    zero_trust_operations, continuous_signal_service,
+    page_service=lambda: collection_pager, page_slot=lambda: _audit_query_slot(),
+    fanout_approvals=FanoutApprovalService(behavior_context_service.store, zero_trust_operations)
+    if behavior_context_service else None,
+))
+install_zero_trust_error_handlers(app)
 app.include_router(behavior_context_router(behavior_context_service))
 response_service = (
     ResponseService(behavior_context_service.store, zero_trust_operations)

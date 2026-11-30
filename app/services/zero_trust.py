@@ -290,7 +290,7 @@ class ZeroTrustOperations:
 
     def has_recent_verified_scope_denial_fanout(
         self, session_id: str, principal: Principal, *, input_digest: str, version: int,
-        now: datetime,
+        now: datetime, operator_approvals=(),
     ) -> bool:
         """Read distinct resource denials for the same verified subject and device."""
         with self._transaction() as (_, entries, _):
@@ -321,7 +321,7 @@ class ZeroTrustOperations:
             followup_resources = set()
             history_approvals = [
                 (approval, set(approval.read_resource_ids))
-                for approval in self.policy.fanout_drill_approvals
+                for approval in (*self.policy.fanout_drill_approvals, *operator_approvals)
                 if (approval.tenant_id, approval.operator_id, approval.user_id, approval.device_id,
                     approval.source_id, approval.remote_resource_id) == (
                     current.tenant_id, current.operator_id, current.user_id, current.device_id,

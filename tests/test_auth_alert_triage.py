@@ -1,3 +1,4 @@
+from contextlib import ExitStack
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 
@@ -8,9 +9,16 @@ from pydantic import SecretStr
 
 from app.config import Settings
 from app.services.auth_alert_triage import resolve_auth_alert
+from app.services.behavior_context_store import ContextStoreUnavailable
 from app.zero_trust_api import zero_trust_router
 from scripts import local_session_analysis_lab as session_lab
-from scripts.evaluate_auth_fanout_holdout import batch, new_lab, record
+from scripts.evaluate_auth_fanout_holdout import (
+    batch,
+    new_lab,
+    open_operator_client,
+    operator_scope,
+    record,
+)
 from scripts.local_auth_attempt_lab import LocalAuthAttemptLab
 from scripts.local_session_analysis_lab import LocalSessionAnalysisLab
 
@@ -162,6 +170,54 @@ def test_fanout_drill_approval_is_exact_and_read_only(tmp_path, monkeypatch, var
     before = lab.service.path.read_bytes()
     assert resolve_auth_alert(lab.service, signal.event, signal, lab.principal) == disposition
     assert lab.service.path.read_bytes() == before
+
+
+@pytest.mark.parametrize("variant", ["valid", "missing", "expired", "scope-mismatch", "revoked", "late", "unavailable"])
+def test_operator_approval_flows_to_auth_alert_api(tmp_path, monkeypatch, variant):
+    anchor = datetime.now(UTC) - timedelta(seconds=1)
+    history = batch("scope", 9)
+    lab = new_lab(tmp_path, "approval", history)
+    case = {"method": "vpn", "rate": "high"}
+    scope = operator_scope(lab, anchor, [f"observed-target-{i}" for i in range(9)])
+    if variant == "expired":
+        scope["valid_until"] = anchor.isoformat()
+    if variant == "scope-mismatch":
+        scope["read_resource_ids"].pop()
+    approval_at = anchor if variant == "late" else anchor - timedelta(minutes=4)
+    path = "/zero-trust/auth-alerts/fanout-approvals/drill-001"
+    with ExitStack() as stack:
+        client, collector, responder, store = open_operator_client(lab, stack, lambda: approval_at)
+        if variant != "missing":
+            assert client.put(path, headers=collector, json=scope).status_code == 403
+            wrong_tenant = {**scope, "tenant_id": "different-tenant"}
+            assert client.put(path, headers=responder, json=wrong_tenant).status_code == 401
+            approved = client.put(path, headers=responder, json=scope)
+            assert approved.status_code == (422 if variant == "late" else 200), approved.text
+            if variant != "late":
+                assert approved.json()["approved_by"] == "drill-responder"
+                assert client.put(path, headers=responder, json=scope).json()["duplicate"]
+                assert store.read(lab.principal.tenant_id)[0]["actor"] == "drill-responder"
+        for i, (kind, offset) in enumerate(history):
+            record(lab, "approval", case, i, kind, anchor + timedelta(seconds=offset))
+        signal, current = record(lab, "approval", case, "current", "current", anchor)
+        assert current.decision == "DENY"
+        body = {"event": signal.event.model_dump(mode="json"), "evidence": signal.model_dump(mode="json")}
+        before = lab.service.path.read_bytes()
+        if variant == "unavailable":
+            def unavailable():
+                raise ContextStoreUnavailable("fixture store unavailable")
+
+            monkeypatch.setattr(store, "transaction", unavailable)
+        if variant == "revoked":
+            assert client.post("/zero-trust/auth-alerts/triage", headers=collector, json=body).json() == {
+                "disposition": "needs_evidence"
+            }
+            approval_at = datetime.now(UTC)
+            assert client.post(f"{path}/revoke", headers=responder, json={"reason": "Drill cancelled"}).json()["revoked"]
+        response = client.post("/zero-trust/auth-alerts/triage", headers=collector, json=body)
+        assert response.status_code == 200, response.text
+        assert response.json() == {"disposition": "needs_evidence" if variant == "valid" else "confirmed"}
+        assert lab.service.path.read_bytes() == before
 
 
 def test_auth_alert_triage_api_is_read_only_and_uses_current_evidence(tmp_path, monkeypatch):

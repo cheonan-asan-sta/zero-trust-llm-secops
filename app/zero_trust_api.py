@@ -1,7 +1,8 @@
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Response
 
+from app.behavior_context_models import ContextRevocation
 from app.continuous_signal_models import SignedContinuousSignal
 from app.security import Principal, Role, require_roles
 from app.services.auth_alert_triage import (
@@ -10,6 +11,8 @@ from app.services.auth_alert_triage import (
     resolve_auth_alert,
     resolve_terminal_auth_alert,
 )
+from app.services.behavior_context import ContextInvalid, ContextNotFound
+from app.services.behavior_context_store import ContextRecordConflict, ContextStoreUnavailable
 from app.services.collection_paging import CollectionPage, read_collection
 from app.services.continuous_signals import ContinuousSignalService
 from app.services.federated_audit import AuditQueryUnavailable
@@ -27,6 +30,7 @@ from app.services.zero_trust import (
     ZeroTrustOperations,
 )
 from app.zero_trust_models import (
+    FanoutDrillApproval,
     ProtectedAccessRequest,
     ProtectedAccessResult,
     SessionDecision,
@@ -40,11 +44,12 @@ from app.zero_trust_models import (
 Viewer = Annotated[Principal, Depends(require_roles(Role.VIEWER))]
 Analyst = Annotated[Principal, Depends(require_roles(Role.ANALYST))]
 Responder = Annotated[Principal, Depends(require_roles(Role.RESPONDER))]
+ApprovalID = Annotated[str, Path(pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")]
 
 
 def zero_trust_router(service: ZeroTrustOperations | None,
                       inbox_service: ContinuousSignalService | None = None,
-                      *, page_service=None, page_slot=None) -> APIRouter:
+                      *, page_service=None, page_slot=None, fanout_approvals=None) -> APIRouter:
     def available() -> ZeroTrustOperations:
         if service is None:
             raise HTTPException(404, "Local Zero Trust simulation is disabled in production")
@@ -94,11 +99,40 @@ def zero_trust_router(service: ZeroTrustOperations | None,
         check_caller()
         if body.evidence is None:
             return AuthAlertTriageResult(disposition="needs_evidence")
-        resolver = (resolve_auth_alert if isinstance(body.evidence, SignedSessionSignal)
-                    else resolve_terminal_auth_alert)
-        disposition = resolver(operations, body.event, body.evidence, principal)
+        if isinstance(body.evidence, SignedSessionSignal):
+            options = {"approval_service": fanout_approvals} if fanout_approvals is not None else {}
+            disposition = resolve_auth_alert(operations, body.event, body.evidence, principal, **options)
+        else:
+            disposition = resolve_terminal_auth_alert(operations, body.event, body.evidence, principal)
         check_caller()
         return AuthAlertTriageResult(disposition=disposition)
+
+    def approval_operation(method, *arguments):
+        available()
+        if fanout_approvals is None:
+            raise HTTPException(404, "Drill approval storage is not configured")
+        try:
+            return getattr(fanout_approvals, method)(*arguments)
+        except ContextInvalid as exc:
+            raise HTTPException(422, str(exc)) from exc
+        except ContextNotFound as exc:
+            raise HTTPException(404, "Drill approval not found") from exc
+        except ContextRecordConflict as exc:
+            raise HTTPException(409, "Drill approval identifier reused") from exc
+        except ContextStoreUnavailable as exc:
+            raise HTTPException(503, "Drill approval storage unavailable") from exc
+
+    @router.put("/auth-alerts/fanout-approvals/{approval_id}")
+    def approve_fanout_drill(approval_id: ApprovalID, scope: FanoutDrillApproval,
+                             request: Request, principal: Responder):
+        return approval_operation("create", approval_id, scope, principal,
+                                  request.state.authentication_revalidator)
+
+    @router.post("/auth-alerts/fanout-approvals/{approval_id}/revoke")
+    def revoke_fanout_drill(approval_id: ApprovalID, body: ContextRevocation,
+                            request: Request, principal: Responder):
+        return approval_operation("revoke", approval_id, body.reason, principal,
+                                  request.state.authentication_revalidator)
 
     @router.get("/signals/status")
     def signals_status(principal: Viewer, operations: Service):
