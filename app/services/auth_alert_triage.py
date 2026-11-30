@@ -61,8 +61,10 @@ def resolve_auth_alert(
             return "confirmed"
         if (
             event.action == "REMOTE_ACCESS"
-            and session["decision"] == "STEP_UP"
-            and session["only_generic_remote_logon_rule_matched"]
+            and (
+                (session["decision"] == "STEP_UP" and session["only_generic_remote_logon_rule_matched"])
+                or (session["decision"] == "DENY" and "HIGH_RISK" in session["reason_codes"])
+            )
             and service.has_recent_verified_scope_denial_fanout(
                 signal.session_id, principal, input_digest=session["input_digest_sha256"],
                 version=session["version"], now=datetime.now(UTC),

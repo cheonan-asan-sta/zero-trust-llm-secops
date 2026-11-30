@@ -36,6 +36,7 @@ from app.zero_trust_models import (
 
 POLICY_PATH = Path(__file__).parents[1] / "data" / "zero-trust-policies.json"
 _RESTRICTION_RANK = {"ALLOW": 0, "STEP_UP": 1, "HOLD": 2, "DENY": 3}
+_LATERAL_MOVEMENT_RULE_ID = "bd4e5f60-7182-4d9e-bf0a-1b2c3d4e5f60"
 
 
 class SessionConflict(ValueError):
@@ -293,7 +294,12 @@ class ZeroTrustOperations:
                 current.signal_trust != "verified_source"
                 or current.operator_id != principal.subject
                 or current.policy_digest_sha256 != self.policy_digest
-                or current.decision != "STEP_UP"
+                or current.action != "REMOTE_ACCESS"
+                or current.decision not in {"STEP_UP", "DENY"}
+                or (
+                    current.decision == "DENY"
+                    and _LATERAL_MOVEMENT_RULE_ID not in current.matched_rule_ids
+                )
             ):
                 return False
             start = current.observed_at - timedelta(minutes=10)
