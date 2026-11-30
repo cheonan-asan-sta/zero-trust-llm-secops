@@ -12,7 +12,8 @@ import httpx
 from jwt import InvalidTokenError, PyJWKClientError
 
 from app import security
-from app.models import AuthContext, EventAction
+from app.models import AuthContext, EventAction, SecurityEvent
+from app.services.auth_alert_triage import AuthAlertTriageResult
 from app.zero_trust_models import SignedSessionSignal
 from scripts.local_auth_attempt_lab import LocalAuthAttemptLab
 
@@ -52,8 +53,23 @@ class LocalOTPBinding:
 @dataclass(frozen=True)
 class ObservedSignIn:
     response: httpx.Response
+    event: SecurityEvent
     signal: SignedSessionSignal | None
     otp_binding: LocalOTPBinding | None = None
+
+
+def submit_auth_alert_triage(gateway, event, evidence=None, *, headers):
+    body = {"event": event.model_dump(mode="json")}
+    if evidence is not None:
+        body["evidence"] = evidence.model_dump(mode="json")
+    try:
+        response = gateway.post("/zero-trust/auth-alerts/triage", json=body, headers=headers,
+                                follow_redirects=False)
+        if response.status_code == 200:
+            return AuthAlertTriageResult.model_validate_json(response.content).disposition
+    except (ValueError, httpx.RequestError):
+        pass
+    return "needs_evidence"
 
 
 class LocalKeycloakEvidenceCollector:
@@ -92,28 +108,28 @@ class LocalKeycloakEvidenceCollector:
             form["otp"] = otp
         response = self.client.post(self.token_url, data=form, follow_redirects=False)
         if response.status_code not in {200, 400}:
-            return ObservedSignIn(response, None)
+            return ObservedSignIn(response, event, None)
         try:
             body = response.json()
         except ValueError:
-            return ObservedSignIn(response, None)
+            return ObservedSignIn(response, event, None)
         if not isinstance(body, dict):
-            return ObservedSignIn(response, None)
+            return ObservedSignIn(response, event, None)
         binding = None
         if response.status_code == 200:
             token = body.get("id_token")
             if not isinstance(token, str) or not isinstance(body.get("access_token"), str):
-                return ObservedSignIn(response, None)
+                return ObservedSignIn(response, event, None)
             try:
                 claims = security._decode_oidc_token(token, self.settings)
             except (InvalidTokenError, PyJWKClientError):
-                return ObservedSignIn(response, None)
+                return ObservedSignIn(response, event, None)
             if (
                 not otp
                 or claims.get("preferred_username") != username
                 or claims.get(self.settings.oidc_tenant_claim) != self.lab.principal.tenant_id
             ):
-                return ObservedSignIn(response, None)
+                return ObservedSignIn(response, event, None)
             auth = AuthContext(authentication_result="success", mfa="success")
             binding = LocalOTPBinding.from_verified_claims(
                 claims, token, claims[self.settings.oidc_tenant_claim]
@@ -122,9 +138,31 @@ class LocalKeycloakEvidenceCollector:
             # Keycloak reports invalid_grant for multiple causes. Do not infer a factor failure.
             auth = AuthContext(authentication_result="failure", mfa="unknown", failed_attempts=1)
         else:
-            return ObservedSignIn(response, None)
+            return ObservedSignIn(response, event, None)
         event = event.model_copy(update={"auth_context": auth})
-        return ObservedSignIn(response, self.lab.sign(event, key), binding)
+        return ObservedSignIn(response, event, self.lab.sign(event, key), binding)
+
+    def evaluate_sign_in(self, observed, gateway, *, headers):
+        """Submit the original policy evaluation before requesting advisory triage."""
+        evaluation = None
+        evidence = observed.signal
+        if evidence is not None:
+            evaluation = gateway.post("/zero-trust/signals/evaluate", headers=headers,
+                                      json=evidence.model_dump(mode="json"), follow_redirects=False)
+            if evaluation.status_code != 200:
+                evidence = None
+        disposition = submit_auth_alert_triage(gateway, observed.event, evidence, headers=headers)
+        return evaluation, disposition
+
+    def cancel_before_authentication(self, event_id, gateway, *, headers):
+        event = self.attempts.pending[event_id]
+        receipt = self.attempts.cancel(event_id)
+        return receipt, submit_auth_alert_triage(gateway, event, receipt, headers=headers)
+
+    def check_readiness_for_triage(self, event_id, gateway, *, headers):
+        event = self.attempts.pending[event_id]
+        receipt = self.probe_readiness(event_id)
+        return receipt, submit_auth_alert_triage(gateway, event, receipt, headers=headers)
 
     def probe_readiness(self, event_id):
         return self.attempts.check_upstream(

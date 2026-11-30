@@ -11,21 +11,19 @@ import time
 from datetime import UTC, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import Annotated
 from unittest.mock import patch
 from urllib.parse import quote
 from uuid import uuid4
 
 import httpx
-from fastapi import Depends, FastAPI
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app import security
 from app.config import Settings
 from app.services.account_takeover import Factor, Takeover, assess_login
-from app.services.auth_alert_triage import resolve_auth_alert, resolve_terminal_auth_alert
 from app.zero_trust_api import install_zero_trust_error_handlers, zero_trust_router
-from app.zero_trust_models import ProtectedAccessRequest, SignedSessionSignal
+from app.zero_trust_models import ProtectedAccessRequest
 from scripts import (
     local_ato_device_acceptance,
     local_keycloak_detection_acceptance,
@@ -33,7 +31,10 @@ from scripts import (
 )
 from scripts.evaluate_local_remote_holdout import fingerprint, read, write
 from scripts.keycloak_live_authority import KeycloakLiveAuthority
-from scripts.local_keycloak_evidence_collector import LocalKeycloakEvidenceCollector
+from scripts.local_keycloak_evidence_collector import (
+    LocalKeycloakEvidenceCollector,
+    submit_auth_alert_triage,
+)
 from scripts.local_keycloak_login_history import fetch_login_history
 from scripts.local_session_analysis_lab import LocalSessionAnalysisLab
 
@@ -262,29 +263,12 @@ def verify(
         tokens = approved_otp.response.json()
         identity = security._decode_oidc_token(tokens["id_token"], settings)["sub"]
 
-        cancelled_event = collector.attempts.open("cancel-before-auth-" + uuid4().hex)
-        assert collector.probe_readiness(cancelled_event.event_id) is None
-        cancelled_receipt = collector.attempts.cancel(cancelled_event.event_id)
-        cancelled_alert = resolve_terminal_auth_alert(
-            lab.service, cancelled_event, cancelled_receipt, lab.principal
-        )
-        assert cancelled_alert == "cleared"
-
         gateway = FastAPI()
         gateway.state.oidc_live_authority = KeycloakLiveAuthority(
             issuer, AUTHORITY_CLIENT, authority_secret
         )
         gateway.include_router(zero_trust_router(lab.service))
         install_zero_trust_error_handlers(gateway)
-
-        @gateway.post("/fixture/auth-alert")
-        def auth_alert(
-            signal: SignedSessionSignal,
-            principal: Annotated[
-                security.Principal, Depends(security.require_roles(security.Role.ANALYST))
-            ],
-        ):
-            return {"disposition": resolve_auth_alert(lab.service, signal.event, signal, principal)}
 
         security._jwks_client.cache_clear()
 
@@ -300,17 +284,9 @@ def verify(
             def evaluate(authentication):
                 signed = authentication.signal
                 assert signed is not None
-                response = app.post(
-                    "/zero-trust/signals/evaluate",
-                    json=signed.model_dump(mode="json"),
-                    headers=analyst,
-                )
+                response, disposition = collector.evaluate_sign_in(authentication, app, headers=analyst)
                 assert response.status_code == 200, response.status_code
-                triage = app.post(
-                    "/fixture/auth-alert", json=signed.model_dump(mode="json"), headers=analyst
-                )
-                assert triage.status_code == 200, triage.status_code
-                return response.json(), triage.json()["disposition"]
+                return response.json(), disposition
 
             approved, approved_alert = evaluate(approved_otp)
             assert approved_alert == "cleared"
@@ -505,21 +481,33 @@ def verify(
                     dashboard_recovery=dashboard_recovery, dashboard_browser=dashboard_browser,
                 )
         security._jwks_client.cache_clear()
-        stop_provider()
-        unavailable_event = collector.attempts.open("outage-before-auth-" + uuid4().hex)
-        unavailable_receipt = collector.probe_readiness(unavailable_event.event_id)
-        assert unavailable_receipt is not None
-        assert unavailable_receipt.outcome == "upstream_unavailable"
-        unavailable_alert = resolve_terminal_auth_alert(
-            lab.service, unavailable_event, unavailable_receipt, lab.principal
+        collector_key = secrets.token_urlsafe(32)
+        collector_settings = Settings(
+            _env_file=None, app_environment="test", auth_mode="api_key",
+            api_key_sha256=hashlib.sha256(collector_key.encode()).hexdigest(),
+            api_key_subject=lab.principal.subject, api_key_tenant_id=lab.principal.tenant_id,
+            api_key_roles="analyst",
         )
-        assert unavailable_alert == "cleared"
-        assert (
-            resolve_terminal_auth_alert(
-                lab.service, unavailable_event, cancelled_receipt, lab.principal
+        collector_headers = {"X-API-Key": collector_key}
+        with patch.object(security, "get_settings", return_value=collector_settings), TestClient(gateway) as app:
+            cancelled_event = collector.attempts.open("cancel-before-auth-" + uuid4().hex)
+            receipt, disposition = collector.check_readiness_for_triage(
+                cancelled_event.event_id, app, headers=collector_headers,
             )
-            == "needs_evidence"
-        )
+            assert receipt is None and disposition == "needs_evidence"
+            cancelled_receipt, cancelled_alert = collector.cancel_before_authentication(
+                cancelled_event.event_id, app, headers=collector_headers,
+            )
+            assert cancelled_alert == "cleared"
+            stop_provider()
+            unavailable_event = collector.attempts.open("outage-before-auth-" + uuid4().hex)
+            unavailable_receipt, unavailable_alert = collector.check_readiness_for_triage(
+                unavailable_event.event_id, app, headers=collector_headers,
+            )
+            assert unavailable_receipt is not None and unavailable_receipt.outcome == "upstream_unavailable"
+            assert unavailable_alert == "cleared"
+            assert submit_auth_alert_triage(app, unavailable_event, cancelled_receipt,
+                                            headers=collector_headers) == "needs_evidence"
     return {
         "image": IMAGE,
         "alert_triage": {
