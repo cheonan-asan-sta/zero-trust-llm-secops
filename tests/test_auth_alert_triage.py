@@ -1,5 +1,7 @@
+from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 
+import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
@@ -48,6 +50,37 @@ def test_triage_keeps_generic_step_up_for_review(tmp_path):
         ("signed", False, "remote-team", "employee", "success", True, "REMOTE_ACCESS")
     )
     assert resolve_auth_alert(lab.service, signed.event, signed, lab.principal) == "needs_evidence"
+
+
+@pytest.mark.parametrize("bind_challenge", [False, True])
+def test_triage_uses_bound_required_mfa_result(tmp_path, bind_challenge):
+    lab = LocalSessionAnalysisLab(tmp_path / "lab")
+    initial, _ = lab.create(
+        ("required_mfa_unknown", True, "remote-read", "employee", "unknown", True, "READ")
+    )
+    challenge = lab.service.history(initial.session_id, lab.principal)[-1]
+    assert challenge.challenge_id
+    event = initial.event.model_copy(update={
+        "event_id": "required-mfa-follow-up",
+        "timestamp": max(datetime.now(UTC), initial.event.timestamp + timedelta(microseconds=1)),
+        "auth_context": initial.event.auth_context.model_copy(update={"mfa": "success"}),
+    })
+    signed = lab.sign(
+        event, initial.session_id, expected_version=challenge.version,
+        challenge_id=challenge.challenge_id if bind_challenge else None,
+    )
+    lab.service.evaluate_signed(signed, lab.principal)
+    assert resolve_auth_alert(lab.service, event, signed, lab.principal) == (
+        "cleared" if bind_challenge else "confirmed"
+    )
+
+
+def test_triage_confirms_server_rejection_of_unregistered_resource(tmp_path):
+    lab = LocalSessionAnalysisLab(tmp_path / "lab")
+    signed, _ = lab.create(
+        ("unregistered_resource", True, "unregistered", "employee", "success", True, "READ")
+    )
+    assert resolve_auth_alert(lab.service, signed.event, signed, lab.principal) == "confirmed"
 
 
 def test_auth_alert_triage_api_is_read_only_and_uses_current_evidence(tmp_path, monkeypatch):

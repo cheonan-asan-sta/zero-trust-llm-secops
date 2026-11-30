@@ -8,7 +8,10 @@ from pydantic import Field
 from app.models import SecurityEvent, StrictModel
 from app.security import Principal, Role
 from app.services.policy_journal import JournalUnavailable
-from app.services.session_analysis_evidence import collect_session_evidence
+from app.services.session_analysis_evidence import (
+    collect_session_evidence,
+    required_mfa_challenge_unsatisfied,
+)
 from app.services.trusted_signals import SignalRegistryUnavailable, SignalRejected
 from app.services.zero_trust import SessionConflict, SessionMissing, ZeroTrustOperations
 from app.zero_trust_models import SignedAuthAttemptReceipt, SignedSessionSignal
@@ -31,6 +34,7 @@ POLICY_RESTRICTIONS = frozenset(
     {
         "FRESH_MFA_REQUIRED",
         "MANAGED_DEVICE_REQUIRED",
+        "RESOURCE_NOT_REGISTERED",
         "RESOURCE_SCOPE_DENIED",
         "SESSION_ALREADY_REVOKED",
         "DEVICE_COMPROMISED",
@@ -60,8 +64,9 @@ def resolve_auth_alert(
         return "needs_evidence"
 
     session = facts["session"]
-    if session["decision"] in {"DENY", "STEP_UP"} and POLICY_RESTRICTIONS.intersection(
-        session["reason_codes"]
+    if session["decision"] in {"DENY", "STEP_UP"} and (
+        not POLICY_RESTRICTIONS.isdisjoint(session["reason_codes"])
+        or required_mfa_challenge_unsatisfied(facts["policy"], session)
     ):
         return "confirmed"
     if session["approval_currently_usable"]:

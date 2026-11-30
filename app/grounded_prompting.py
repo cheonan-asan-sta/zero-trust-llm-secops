@@ -9,7 +9,11 @@ from pydantic import Field, create_model
 
 from app.models import SecurityAssessment, SecurityEvent
 from app.services.ocsf import get_ocsf_normalizer
-from app.services.session_analysis_evidence import LIVE_SESSION_SCOPE, VerifiedSessionContext
+from app.services.session_analysis_evidence import (
+    LIVE_SESSION_SCOPE,
+    VerifiedSessionContext,
+    required_mfa_challenge_unsatisfied,
+)
 from app.services.sigma import get_sigma_engine
 
 GROUNDED_INSTRUCTIONS = """
@@ -303,11 +307,7 @@ def _remote_mfa_check(event: SecurityEvent, facts: dict) -> dict | None:
             and "RESOURCE_SCOPE_DENIED" in reasons
             and (policy["role_permitted"] is False or policy["action_permitted"] is False)
         ),
-        "required_challenge_unsatisfied": (
-            policy["mfa_required"] is True
-            and session["challenge_pending"] is True
-            and "SIGNED_MFA_CHALLENGE_REQUIRED" in reasons
-        ),
+        "required_challenge_unsatisfied": required_mfa_challenge_unsatisfied(policy, session),
         "generic_remote_step_up_only": (
             session["decision"] == "STEP_UP"
             and reasons == ["ELEVATED_RISK"]
