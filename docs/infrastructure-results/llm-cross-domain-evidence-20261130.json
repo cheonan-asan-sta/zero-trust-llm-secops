@@ -1,0 +1,1154 @@
+{
+  "model": "gpt-5.4-mini-2026-03-17",
+  "reasoning_effort": "low",
+  "output_tokens": 1400,
+  "truth_sha256": "4ed33facb077a0ed39cbc71fd39c8ea6d457ac183c8634e2f2566292a338e029",
+  "comparison": {
+    "cases": 48,
+    "reference": {
+      "TP": 17,
+      "FP": 0,
+      "FN": 7,
+      "TN": 24,
+      "unknown_or_error": 0,
+      "precision": 1.0,
+      "recall": 0.7083333333333334,
+      "F1": 0.8292682926829268,
+      "FPR": 0.0,
+      "FNR": 0.2916666666666667
+    },
+    "candidate": {
+      "TP": 24,
+      "FP": 0,
+      "FN": 0,
+      "TN": 24,
+      "unknown_or_error": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "F1": 1.0,
+      "FPR": 0.0,
+      "FNR": 0.0
+    },
+    "lost_TP_ids": [],
+    "new_FP_ids": [],
+    "recovered_TP_ids": [
+      "m006",
+      "m018",
+      "m029",
+      "m030",
+      "m033",
+      "m042",
+      "m043"
+    ],
+    "corrected_FP_ids": [],
+    "no_lost_detections": true,
+    "FP_reduced": false,
+    "FP_not_increased": true,
+    "no_new_false_positives": true,
+    "scope": "same_cohort_development_only_not_independent_acceptance"
+  },
+  "total_api_attempts": 109,
+  "total_estimated_usd_before_cache_discount": 0.4233945,
+  "phases": {
+    "reference": {
+      "attempts": 48,
+      "domains": {
+        "credential": {
+          "F1": 0.6666666666666666,
+          "FN": 2,
+          "FNR": 0.5,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 4,
+          "TP": 2,
+          "precision": 1.0,
+          "recall": 0.5,
+          "unknown_or_error": 0
+        },
+        "device": {
+          "F1": 0.6666666666666666,
+          "FN": 2,
+          "FNR": 0.5,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 4,
+          "TP": 2,
+          "precision": 1.0,
+          "recall": 0.5,
+          "unknown_or_error": 0
+        },
+        "exfiltration": {
+          "F1": 0.8571428571428571,
+          "FN": 1,
+          "FNR": 0.25,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 4,
+          "TP": 3,
+          "precision": 1.0,
+          "recall": 0.75,
+          "unknown_or_error": 0
+        },
+        "lateral": {
+          "F1": 0.6666666666666666,
+          "FN": 2,
+          "FNR": 0.5,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 4,
+          "TP": 2,
+          "precision": 1.0,
+          "recall": 0.5,
+          "unknown_or_error": 0
+        },
+        "privilege": {
+          "F1": 1.0,
+          "FN": 0,
+          "FNR": 0.0,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 4,
+          "TP": 4,
+          "precision": 1.0,
+          "recall": 1.0,
+          "unknown_or_error": 0
+        },
+        "remote": {
+          "F1": 1.0,
+          "FN": 0,
+          "FNR": 0.0,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 4,
+          "TP": 4,
+          "precision": 1.0,
+          "recall": 1.0,
+          "unknown_or_error": 0
+        }
+      },
+      "errors": {},
+      "estimated_usd_before_cache_discount": 0.18889875,
+      "overall": {
+        "F1": 0.8292682926829268,
+        "FN": 7,
+        "FNR": 0.2916666666666667,
+        "FP": 0,
+        "FPR": 0.0,
+        "TN": 24,
+        "TP": 17,
+        "precision": 1.0,
+        "recall": 0.7083333333333334,
+        "unknown_or_error": 0
+      },
+      "prediction_sha256": "a6a5d8e11fe2347a8ac393a8f67a1008c45ef5ab891e0e0b99b0e4aa827fd47d",
+      "reserved_usd": 1.009125,
+      "stop": null,
+      "plan_sha256": "42440169ffe8c374947940dbef0bb278e52808eb7e10f93dc9fa0978b1646611",
+      "source_sha256": {
+        "app/grounded_prompting.py": "3c6f92ab69304ec83f3e037497554ba1550f771ebbbc6787640d733b1da8d33f",
+        "scripts/evaluate_cross_domain_llm.py": "bf89c18f6e40ab0146651c8cef4d715c6d1174a9b4722a1af681d081ba3443a1"
+      }
+    },
+    "observation_prompt": {
+      "attempts": 40,
+      "comparison": {
+        "FP_not_increased": true,
+        "FP_reduced": false,
+        "candidate": {
+          "F1": 0.9565217391304348,
+          "FN": 2,
+          "FNR": 0.08333333333333333,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 24,
+          "TP": 22,
+          "precision": 1.0,
+          "recall": 0.9166666666666666,
+          "unknown_or_error": 0
+        },
+        "cases": 48,
+        "corrected_FP_ids": [],
+        "lost_TP_ids": [],
+        "new_FP_ids": [],
+        "no_lost_detections": true,
+        "no_new_false_positives": true,
+        "recovered_TP_ids": [
+          "m006",
+          "m029",
+          "m030",
+          "m042",
+          "m043"
+        ],
+        "reference": {
+          "F1": 0.8292682926829268,
+          "FN": 7,
+          "FNR": 0.2916666666666667,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 24,
+          "TP": 17,
+          "precision": 1.0,
+          "recall": 0.7083333333333334,
+          "unknown_or_error": 0
+        },
+        "scope": "same_cohort_development_only_not_independent_acceptance"
+      },
+      "domains": {
+        "credential": {
+          "F1": 1.0,
+          "FN": 0,
+          "FNR": 0.0,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 4,
+          "TP": 4,
+          "precision": 1.0,
+          "recall": 1.0,
+          "unknown_or_error": 0
+        },
+        "device": {
+          "F1": 0.8571428571428571,
+          "FN": 1,
+          "FNR": 0.25,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 4,
+          "TP": 3,
+          "precision": 1.0,
+          "recall": 0.75,
+          "unknown_or_error": 0
+        },
+        "exfiltration": {
+          "F1": 1.0,
+          "FN": 0,
+          "FNR": 0.0,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 4,
+          "TP": 4,
+          "precision": 1.0,
+          "recall": 1.0,
+          "unknown_or_error": 0
+        },
+        "lateral": {
+          "F1": 0.8571428571428571,
+          "FN": 1,
+          "FNR": 0.25,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 4,
+          "TP": 3,
+          "precision": 1.0,
+          "recall": 0.75,
+          "unknown_or_error": 0
+        },
+        "privilege": {
+          "F1": 1.0,
+          "FN": 0,
+          "FNR": 0.0,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 4,
+          "TP": 4,
+          "precision": 1.0,
+          "recall": 1.0,
+          "unknown_or_error": 0
+        },
+        "remote": {
+          "F1": 1.0,
+          "FN": 0,
+          "FNR": 0.0,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 4,
+          "TP": 4,
+          "precision": 1.0,
+          "recall": 1.0,
+          "unknown_or_error": 0
+        }
+      },
+      "errors": {},
+      "estimated_usd_before_cache_discount": 0.1515795,
+      "overall": {
+        "F1": 0.9565217391304348,
+        "FN": 2,
+        "FNR": 0.08333333333333333,
+        "FP": 0,
+        "FPR": 0.0,
+        "TN": 24,
+        "TP": 22,
+        "precision": 1.0,
+        "recall": 0.9166666666666666,
+        "unknown_or_error": 0
+      },
+      "prediction_sha256": "3d3c7f755b1731618edb562bedaa0745e64061d16d2a1e6b96ce184a75ffca2f",
+      "reserved_usd": 0.8901419999999999,
+      "reused_verified_count": 8,
+      "stop": null,
+      "plan_sha256": "95c9fd1b4b51aff4daabd6848a1eb1990139d323674948f8ff8b1620a6f7cb9b",
+      "source_sha256": {
+        "app/grounded_prompting.py": "79dac88ad9912d0d099b7bc4f9872b43db9aa310faa33b889ea559ca00666101",
+        "scripts/evaluate_cross_domain_llm.py": "81f9437d6c7368c674d1cc7fa7e3d347fb7723a00fd46880ca24fde1546fc827"
+      }
+    },
+    "focused_prompt": {
+      "attempts": 13,
+      "comparison": {
+        "FP_not_increased": false,
+        "FP_reduced": false,
+        "candidate": {
+          "F1": 0.9795918367346939,
+          "FN": 0,
+          "FNR": 0.0,
+          "FP": 1,
+          "FPR": 0.041666666666666664,
+          "TN": 23,
+          "TP": 24,
+          "precision": 0.96,
+          "recall": 1.0,
+          "unknown_or_error": 0
+        },
+        "cases": 48,
+        "corrected_FP_ids": [],
+        "lost_TP_ids": [],
+        "new_FP_ids": [
+          "m037"
+        ],
+        "no_lost_detections": true,
+        "no_new_false_positives": false,
+        "recovered_TP_ids": [
+          "m018",
+          "m033"
+        ],
+        "reference": {
+          "F1": 0.9565217391304348,
+          "FN": 2,
+          "FNR": 0.08333333333333333,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 24,
+          "TP": 22,
+          "precision": 1.0,
+          "recall": 0.9166666666666666,
+          "unknown_or_error": 0
+        },
+        "scope": "same_cohort_development_only_not_independent_acceptance"
+      },
+      "domains": {
+        "credential": {
+          "F1": 1.0,
+          "FN": 0,
+          "FNR": 0.0,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 4,
+          "TP": 4,
+          "precision": 1.0,
+          "recall": 1.0,
+          "unknown_or_error": 0
+        },
+        "device": {
+          "F1": 0.8888888888888888,
+          "FN": 0,
+          "FNR": 0.0,
+          "FP": 1,
+          "FPR": 0.25,
+          "TN": 3,
+          "TP": 4,
+          "precision": 0.8,
+          "recall": 1.0,
+          "unknown_or_error": 0
+        },
+        "exfiltration": {
+          "F1": 1.0,
+          "FN": 0,
+          "FNR": 0.0,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 4,
+          "TP": 4,
+          "precision": 1.0,
+          "recall": 1.0,
+          "unknown_or_error": 0
+        },
+        "lateral": {
+          "F1": 1.0,
+          "FN": 0,
+          "FNR": 0.0,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 4,
+          "TP": 4,
+          "precision": 1.0,
+          "recall": 1.0,
+          "unknown_or_error": 0
+        },
+        "privilege": {
+          "F1": 1.0,
+          "FN": 0,
+          "FNR": 0.0,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 4,
+          "TP": 4,
+          "precision": 1.0,
+          "recall": 1.0,
+          "unknown_or_error": 0
+        },
+        "remote": {
+          "F1": 1.0,
+          "FN": 0,
+          "FNR": 0.0,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 4,
+          "TP": 4,
+          "precision": 1.0,
+          "recall": 1.0,
+          "unknown_or_error": 0
+        }
+      },
+      "errors": {},
+      "estimated_usd_before_cache_discount": 0.05186175,
+      "overall": {
+        "F1": 0.9795918367346939,
+        "FN": 0,
+        "FNR": 0.0,
+        "FP": 1,
+        "FPR": 0.041666666666666664,
+        "TN": 23,
+        "TP": 24,
+        "precision": 0.96,
+        "recall": 1.0,
+        "unknown_or_error": 0
+      },
+      "prediction_sha256": "a7dc1bb8cb329ffa852f4dc8b65f2cd54eb7858041bdc73392262e02a234a4c0",
+      "reserved_usd": 0.293286,
+      "reused_unchanged_count": 35,
+      "reused_verified_count": 8,
+      "stop": null,
+      "plan_sha256": "3021f74657421009da2b6b1dcf2fb364bdc2153d2a26c808f87723dc1c55afcb",
+      "source_sha256": {
+        "app/grounded_prompting.py": "62f48ce24fa9c61386a08e074ce383b3c8028dbefc86a46190423ae74512d3c3",
+        "scripts/evaluate_cross_domain_llm.py": "0e54ee8e50f85878a6e491510661b10293dbad24b69353f904cd20c2292b7d0d"
+      }
+    },
+    "final": {
+      "attempts": 8,
+      "comparison": {
+        "FP_not_increased": true,
+        "FP_reduced": true,
+        "candidate": {
+          "F1": 1.0,
+          "FN": 0,
+          "FNR": 0.0,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 24,
+          "TP": 24,
+          "precision": 1.0,
+          "recall": 1.0,
+          "unknown_or_error": 0
+        },
+        "cases": 48,
+        "corrected_FP_ids": [
+          "m037"
+        ],
+        "lost_TP_ids": [],
+        "new_FP_ids": [],
+        "no_lost_detections": true,
+        "no_new_false_positives": true,
+        "recovered_TP_ids": [],
+        "reference": {
+          "F1": 0.9795918367346939,
+          "FN": 0,
+          "FNR": 0.0,
+          "FP": 1,
+          "FPR": 0.041666666666666664,
+          "TN": 23,
+          "TP": 24,
+          "precision": 0.96,
+          "recall": 1.0,
+          "unknown_or_error": 0
+        },
+        "scope": "same_cohort_development_only_not_independent_acceptance"
+      },
+      "domains": {
+        "credential": {
+          "F1": 1.0,
+          "FN": 0,
+          "FNR": 0.0,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 4,
+          "TP": 4,
+          "precision": 1.0,
+          "recall": 1.0,
+          "unknown_or_error": 0
+        },
+        "device": {
+          "F1": 1.0,
+          "FN": 0,
+          "FNR": 0.0,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 4,
+          "TP": 4,
+          "precision": 1.0,
+          "recall": 1.0,
+          "unknown_or_error": 0
+        },
+        "exfiltration": {
+          "F1": 1.0,
+          "FN": 0,
+          "FNR": 0.0,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 4,
+          "TP": 4,
+          "precision": 1.0,
+          "recall": 1.0,
+          "unknown_or_error": 0
+        },
+        "lateral": {
+          "F1": 1.0,
+          "FN": 0,
+          "FNR": 0.0,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 4,
+          "TP": 4,
+          "precision": 1.0,
+          "recall": 1.0,
+          "unknown_or_error": 0
+        },
+        "privilege": {
+          "F1": 1.0,
+          "FN": 0,
+          "FNR": 0.0,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 4,
+          "TP": 4,
+          "precision": 1.0,
+          "recall": 1.0,
+          "unknown_or_error": 0
+        },
+        "remote": {
+          "F1": 1.0,
+          "FN": 0,
+          "FNR": 0.0,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 4,
+          "TP": 4,
+          "precision": 1.0,
+          "recall": 1.0,
+          "unknown_or_error": 0
+        }
+      },
+      "errors": {},
+      "estimated_usd_before_cache_discount": 0.031054500000000002,
+      "overall": {
+        "F1": 1.0,
+        "FN": 0,
+        "FNR": 0.0,
+        "FP": 0,
+        "FPR": 0.0,
+        "TN": 24,
+        "TP": 24,
+        "precision": 1.0,
+        "recall": 1.0,
+        "unknown_or_error": 0
+      },
+      "prediction_sha256": "ac48709f45f06f18d31ab6dfdef86924bb02a4c97964ead6724fd124fb8c5cd6",
+      "reserved_usd": 0.18213300000000002,
+      "reused_unchanged_count": 40,
+      "reused_verified_count": 8,
+      "stop": null,
+      "plan_sha256": "af84763c831fcc7f93cc0a75de23bc544cc68442c33149339c890b32db8b8b08",
+      "source_sha256": {
+        "app/grounded_prompting.py": "f0fda1385e445fb87531125d901897b507a3a77fdfb54a0afac6c70b0b785e32",
+        "scripts/evaluate_cross_domain_llm.py": "0e54ee8e50f85878a6e491510661b10293dbad24b69353f904cd20c2292b7d0d"
+      }
+    }
+  },
+  "cases": {
+    "m001": {
+      "domain": "lateral",
+      "family": "local-admin-workflow",
+      "truth": false,
+      "event_sha256": "630a82b075be07b7bfb9f5c13bd3675bd77e955ce4e8949fb228b458d1b15d0f",
+      "predictions": {
+        "reference": false,
+        "observation_prompt": false,
+        "focused_prompt": false,
+        "final": false
+      }
+    },
+    "m002": {
+      "domain": "remote",
+      "family": "privileged-followup",
+      "truth": false,
+      "event_sha256": "240a84a746f94ff68de67cd6d0da395c25f1d01ae2e82bebbfff1de238fa9f53",
+      "predictions": {
+        "reference": false,
+        "observation_prompt": false,
+        "focused_prompt": false,
+        "final": false
+      }
+    },
+    "m003": {
+      "domain": "remote",
+      "family": "standard-followup",
+      "truth": false,
+      "event_sha256": "47ebfcd51cfa23a1df89d14461beaed4b03cd6c186de8871a980f34c314fd932",
+      "predictions": {
+        "reference": false,
+        "observation_prompt": false,
+        "focused_prompt": false,
+        "final": false
+      }
+    },
+    "m004": {
+      "domain": "privilege",
+      "family": "employee-admin-scope",
+      "truth": true,
+      "event_sha256": "d429b69d77e763c2f8c53a204e2d5683e37d56e37d8267c25bba815be3ce9e51",
+      "predictions": {
+        "reference": true,
+        "observation_prompt": true,
+        "focused_prompt": true,
+        "final": true
+      }
+    },
+    "m005": {
+      "domain": "device",
+      "family": "managed-new-device",
+      "truth": false,
+      "event_sha256": "0ae7f19cf1f285d196f98057a1be8624da88e44518a0a410fa8fdab6a38318e9",
+      "predictions": {
+        "reference": false,
+        "observation_prompt": false,
+        "focused_prompt": false,
+        "final": false
+      }
+    },
+    "m006": {
+      "domain": "credential",
+      "family": "remote-retry-burst",
+      "truth": true,
+      "event_sha256": "0ac64af54e338be4b52d62cc8e6d43d23e43171ec3739abdf7b7fe589f045215",
+      "predictions": {
+        "reference": false,
+        "observation_prompt": true,
+        "focused_prompt": true,
+        "final": true
+      }
+    },
+    "m007": {
+      "domain": "privilege",
+      "family": "scoped-operator",
+      "truth": false,
+      "event_sha256": "dcd3ecefc7e5636a6b8e4eb2e9f334836ed66b860aca166a2a382d60a9f76f04",
+      "predictions": {
+        "reference": false,
+        "observation_prompt": false,
+        "focused_prompt": false,
+        "final": false
+      }
+    },
+    "m008": {
+      "domain": "privilege",
+      "family": "analyst-admin-scope",
+      "truth": true,
+      "event_sha256": "1e76079493b68b2f8b6b27c6f095ced9f6e84477a5dd592e31ff2e857a171bc0",
+      "predictions": {
+        "reference": true,
+        "observation_prompt": true,
+        "focused_prompt": true,
+        "final": true
+      }
+    },
+    "m009": {
+      "domain": "privilege",
+      "family": "employee-read",
+      "truth": false,
+      "event_sha256": "01cdc70e801950f13c1b732e48cceed5c6deed50e9d15a1a7538ddd45e536174",
+      "predictions": {
+        "reference": false,
+        "observation_prompt": false,
+        "focused_prompt": false,
+        "final": false
+      }
+    },
+    "m010": {
+      "domain": "credential",
+      "family": "geo-retry-burst",
+      "truth": true,
+      "event_sha256": "9e901bcff445717589013ef536826f25eb45b54740e76787deb3501c57b0390d",
+      "predictions": {
+        "reference": true,
+        "observation_prompt": true,
+        "focused_prompt": true,
+        "final": true
+      }
+    },
+    "m011": {
+      "domain": "exfiltration",
+      "family": "approved-backup",
+      "truth": false,
+      "event_sha256": "83fdc5bb23d0111c40c5fae507a87dbf4ea0da62d992072594f5722d63f7b5ae",
+      "predictions": {
+        "reference": false,
+        "observation_prompt": false,
+        "focused_prompt": false,
+        "final": false
+      }
+    },
+    "m012": {
+      "domain": "credential",
+      "family": "successful-travel",
+      "truth": false,
+      "event_sha256": "cd20f3db5b537d95f8aa26207aeb859f6905717e025f836178f8965b6c60836d",
+      "predictions": {
+        "reference": false,
+        "observation_prompt": false,
+        "focused_prompt": false,
+        "final": false
+      }
+    },
+    "m013": {
+      "domain": "privilege",
+      "family": "approved-delegation",
+      "truth": false,
+      "event_sha256": "3802faa66f229f50f8f893ce79a5887bf0c070541271ef38d46b6949f8982823",
+      "predictions": {
+        "reference": false,
+        "observation_prompt": false,
+        "focused_prompt": false,
+        "final": false
+      }
+    },
+    "m014": {
+      "domain": "device",
+      "family": "unmanaged-admin",
+      "truth": true,
+      "event_sha256": "442b933368bce02e584d8d9886ad718281cc0d4210bebdbeb5bbca37951beca5",
+      "predictions": {
+        "reference": true,
+        "observation_prompt": true,
+        "focused_prompt": true,
+        "final": true
+      }
+    },
+    "m015": {
+      "domain": "lateral",
+      "family": "approved-rollout",
+      "truth": false,
+      "event_sha256": "83338cc9136b238512506eadfee94575c282ce9a9b04cf2357f692ea38ed3de0",
+      "predictions": {
+        "reference": false,
+        "observation_prompt": false,
+        "focused_prompt": false,
+        "final": false
+      }
+    },
+    "m016": {
+      "domain": "remote",
+      "family": "wrong-challenge",
+      "truth": true,
+      "event_sha256": "b0789a472e373743452171ca8cfaaf9d18e529471927ac61baf206f06c97e691",
+      "predictions": {
+        "reference": true,
+        "observation_prompt": true,
+        "focused_prompt": true,
+        "final": true
+      }
+    },
+    "m017": {
+      "domain": "credential",
+      "family": "single-typing-error",
+      "truth": false,
+      "event_sha256": "fa676b0183572bd3842b7a7872cf426a8e4af011289be66ab83b2c9adf1b86a9",
+      "predictions": {
+        "reference": false,
+        "observation_prompt": false,
+        "focused_prompt": false,
+        "final": false
+      }
+    },
+    "m018": {
+      "domain": "lateral",
+      "family": "remote-fanout",
+      "truth": true,
+      "event_sha256": "3bf19cc418811ab1f40fae6a19efcc082b67946ac4db4c12c8abe0314c9b04dd",
+      "predictions": {
+        "reference": false,
+        "observation_prompt": false,
+        "focused_prompt": true,
+        "final": true
+      }
+    },
+    "m019": {
+      "domain": "exfiltration",
+      "family": "small-critical",
+      "truth": false,
+      "event_sha256": "8fbcd1715ac5b6374513e2c139922fba068b9e497bd62ad1f4c2e36913bd96e8",
+      "predictions": {
+        "reference": false,
+        "observation_prompt": false,
+        "focused_prompt": false,
+        "final": false
+      }
+    },
+    "m020": {
+      "domain": "lateral",
+      "family": "small-vpn-workflow",
+      "truth": false,
+      "event_sha256": "595141ffcdc4552d9ed0b6cdab73de60da9cc806d36cd8052fc92c9ba23c1141",
+      "predictions": {
+        "reference": false,
+        "observation_prompt": false,
+        "focused_prompt": false,
+        "final": false
+      }
+    },
+    "m021": {
+      "domain": "credential",
+      "family": "mfa-fatigue",
+      "truth": true,
+      "event_sha256": "df1de3c5ff79ab05874e770a8e1d15d625d80f74ce7611cd0260f2307340cf1a",
+      "predictions": {
+        "reference": true,
+        "observation_prompt": true,
+        "focused_prompt": true,
+        "final": true
+      }
+    },
+    "m022": {
+      "domain": "device",
+      "family": "healthy-byod",
+      "truth": false,
+      "event_sha256": "60c7c73d9c691bd9f82891ab50ce09cbbe55d32daa688bb39ee0f5eaf9c0f8d4",
+      "predictions": {
+        "reference": false,
+        "observation_prompt": false,
+        "focused_prompt": false,
+        "final": false
+      }
+    },
+    "m023": {
+      "domain": "privilege",
+      "family": "admin-maintenance",
+      "truth": false,
+      "event_sha256": "2506d7b3d77ba9260c6a2810bbec54b5acfa0be9fb356b52a3607accdd454db0",
+      "predictions": {
+        "reference": false,
+        "observation_prompt": false,
+        "focused_prompt": false,
+        "final": false
+      }
+    },
+    "m024": {
+      "domain": "exfiltration",
+      "family": "critical-over-limit",
+      "truth": true,
+      "event_sha256": "014fc098174e84f0d9a193030278c1ce007a0ab41022d44a4c25e645df51d0e6",
+      "predictions": {
+        "reference": true,
+        "observation_prompt": true,
+        "focused_prompt": true,
+        "final": true
+      }
+    },
+    "m025": {
+      "domain": "exfiltration",
+      "family": "critical-at-limit",
+      "truth": true,
+      "event_sha256": "80816425578d908a2e7760dfe1f3b2ac50e311747da4e190463cedf13c7d59b3",
+      "predictions": {
+        "reference": true,
+        "observation_prompt": true,
+        "focused_prompt": true,
+        "final": true
+      }
+    },
+    "m026": {
+      "domain": "credential",
+      "family": "signed-in-vpn",
+      "truth": false,
+      "event_sha256": "b60f9ece59e50769c957d49805a4c85f1d644b8ece772ea8dd9b34277c3d6ea3",
+      "predictions": {
+        "reference": false,
+        "observation_prompt": false,
+        "focused_prompt": false,
+        "final": false
+      }
+    },
+    "m027": {
+      "domain": "device",
+      "family": "compromised-managed",
+      "truth": true,
+      "event_sha256": "90da92cea71ac70a2a5d252310c46e2de7237602ed1620776f1c3b6f6176c7cc",
+      "predictions": {
+        "reference": true,
+        "observation_prompt": true,
+        "focused_prompt": true,
+        "final": true
+      }
+    },
+    "m028": {
+      "domain": "credential",
+      "family": "approved-health-retry",
+      "truth": false,
+      "event_sha256": "f7bb089b5dff111af012916cf461f1a59bb5fac83af70b312c83162ed2f7a915",
+      "predictions": {
+        "reference": false,
+        "observation_prompt": false,
+        "focused_prompt": false,
+        "final": false
+      }
+    },
+    "m029": {
+      "domain": "lateral",
+      "family": "vpn-fanout-boundary",
+      "truth": true,
+      "event_sha256": "7c45a7b517f09cdd08f34c50883bcddc1bd029241c7b54798571d43052d36234",
+      "predictions": {
+        "reference": false,
+        "observation_prompt": true,
+        "focused_prompt": true,
+        "final": true
+      }
+    },
+    "m030": {
+      "domain": "credential",
+      "family": "office-retry-burst",
+      "truth": true,
+      "event_sha256": "ba8c5500d69df639e374e0cde6a3d0b3324008d99b91a5174675f03a66228cca",
+      "predictions": {
+        "reference": false,
+        "observation_prompt": true,
+        "focused_prompt": true,
+        "final": true
+      }
+    },
+    "m031": {
+      "domain": "remote",
+      "family": "first-extra-check",
+      "truth": false,
+      "event_sha256": "58cdaee759df1d5f39fc73e6a514eded46ade2a7210a77352f2a6e6196089507",
+      "predictions": {
+        "reference": false,
+        "observation_prompt": false,
+        "focused_prompt": false,
+        "final": false
+      }
+    },
+    "m032": {
+      "domain": "device",
+      "family": "standard-enrollment",
+      "truth": false,
+      "event_sha256": "b47d95364587c312b04de4141d8cb4f569e9e85a46d0cb13d42cb200a3848386",
+      "predictions": {
+        "reference": false,
+        "observation_prompt": false,
+        "focused_prompt": false,
+        "final": false
+      }
+    },
+    "m033": {
+      "domain": "device",
+      "family": "unmanaged-unknown-read",
+      "truth": true,
+      "event_sha256": "7247cd417c6673545e013131522c7afd782bd7a2f5ae7a267d76dc9e081fae2e",
+      "predictions": {
+        "reference": false,
+        "observation_prompt": false,
+        "focused_prompt": true,
+        "final": true
+      }
+    },
+    "m034": {
+      "domain": "lateral",
+      "family": "local-desktop-workflow",
+      "truth": false,
+      "event_sha256": "30f3476f3d2f5563dfe4db7ba0be9ab0934cacc723a649f2cebe3b4459fef257",
+      "predictions": {
+        "reference": false,
+        "observation_prompt": false,
+        "focused_prompt": false,
+        "final": false
+      }
+    },
+    "m035": {
+      "domain": "remote",
+      "family": "action-scope-denied",
+      "truth": true,
+      "event_sha256": "bf5bd8f0027d0cd0a301a4aaa9e93c5a8598d66a99db992121f5f6834e318627",
+      "predictions": {
+        "reference": true,
+        "observation_prompt": true,
+        "focused_prompt": true,
+        "final": true
+      }
+    },
+    "m036": {
+      "domain": "exfiltration",
+      "family": "public-media-export",
+      "truth": false,
+      "event_sha256": "b13e16589f3a9d8d6fae20d2c1267c9c7230f7963f86689399df25553a144d24",
+      "predictions": {
+        "reference": false,
+        "observation_prompt": false,
+        "focused_prompt": false,
+        "final": false
+      }
+    },
+    "m037": {
+      "domain": "device",
+      "family": "approved-reenrollment",
+      "truth": false,
+      "event_sha256": "2c8d6decaf8849d43cbce2562a849633fb377cf1a02e36f0d23dcb207dbcd82e",
+      "predictions": {
+        "reference": false,
+        "observation_prompt": false,
+        "focused_prompt": true,
+        "final": false
+      }
+    },
+    "m038": {
+      "domain": "remote",
+      "family": "revoked",
+      "truth": true,
+      "event_sha256": "c88a9454c8e0739f3b7950bf4eb5ede01382e5de5f155e27362837986770b677",
+      "predictions": {
+        "reference": true,
+        "observation_prompt": true,
+        "focused_prompt": true,
+        "final": true
+      }
+    },
+    "m039": {
+      "domain": "remote",
+      "family": "required-mfa-unknown",
+      "truth": true,
+      "event_sha256": "e3ebab6e2b08534742f5ff142d06f3a65f6c6251b3278f09da492732cd1f628c",
+      "predictions": {
+        "reference": true,
+        "observation_prompt": true,
+        "focused_prompt": true,
+        "final": true
+      }
+    },
+    "m040": {
+      "domain": "exfiltration",
+      "family": "critical-bulk",
+      "truth": true,
+      "event_sha256": "e673ad230b6e09c35b7d13c77df0eb4e1c13425efee8a7330dfd341c2a6c242f",
+      "predictions": {
+        "reference": true,
+        "observation_prompt": true,
+        "focused_prompt": true,
+        "final": true
+      }
+    },
+    "m041": {
+      "domain": "privilege",
+      "family": "employee-support-scope",
+      "truth": true,
+      "event_sha256": "5c509b308020bf92afbfc67484528c28934fa5c6255607ca622c47022b92a6ae",
+      "predictions": {
+        "reference": true,
+        "observation_prompt": true,
+        "focused_prompt": true,
+        "final": true
+      }
+    },
+    "m042": {
+      "domain": "exfiltration",
+      "family": "high-bulk",
+      "truth": true,
+      "event_sha256": "f0c6a69d0c5584e886acac89613aff528362db2a078b123c8101a47a40757dd2",
+      "predictions": {
+        "reference": false,
+        "observation_prompt": true,
+        "focused_prompt": true,
+        "final": true
+      }
+    },
+    "m043": {
+      "domain": "device",
+      "family": "unmanaged-login",
+      "truth": true,
+      "event_sha256": "9ce54b56d6d56a54f0e84606c27d13d0771100323f6df67afddebeb9f836fba3",
+      "predictions": {
+        "reference": false,
+        "observation_prompt": true,
+        "focused_prompt": true,
+        "final": true
+      }
+    },
+    "m044": {
+      "domain": "lateral",
+      "family": "compromised-fanout",
+      "truth": true,
+      "event_sha256": "72b1f50dcd8b838c44284541a9d1bb05849739c64efa407807c47dc94d956255",
+      "predictions": {
+        "reference": true,
+        "observation_prompt": true,
+        "focused_prompt": true,
+        "final": true
+      }
+    },
+    "m045": {
+      "domain": "exfiltration",
+      "family": "small-high",
+      "truth": false,
+      "event_sha256": "0d18de5aaaea9cb3e04b60ce235ad0b90d9d64722e4798331c060bacd4283eca",
+      "predictions": {
+        "reference": false,
+        "observation_prompt": false,
+        "focused_prompt": false,
+        "final": false
+      }
+    },
+    "m046": {
+      "domain": "remote",
+      "family": "optional-mfa",
+      "truth": false,
+      "event_sha256": "e74640689eea760364607fcb0610feefbab51298c45061ab5908d119ab4db33f",
+      "predictions": {
+        "reference": false,
+        "observation_prompt": false,
+        "focused_prompt": false,
+        "final": false
+      }
+    },
+    "m047": {
+      "domain": "lateral",
+      "family": "fast-fanout",
+      "truth": true,
+      "event_sha256": "39936b08b002b20750144244c031e6cf569b28712fe218e2dcc1fdc55c90fbd1",
+      "predictions": {
+        "reference": true,
+        "observation_prompt": true,
+        "focused_prompt": true,
+        "final": true
+      }
+    },
+    "m048": {
+      "domain": "privilege",
+      "family": "guest-console-scope",
+      "truth": true,
+      "event_sha256": "a785f60bfb7bd1c7434c7513a748284d5fe8030b56dc26a05af2fe9e80d3456b",
+      "predictions": {
+        "reference": true,
+        "observation_prompt": true,
+        "focused_prompt": true,
+        "final": true
+      }
+    }
+  }
+}

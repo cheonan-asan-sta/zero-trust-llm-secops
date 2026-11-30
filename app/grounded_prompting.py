@@ -77,6 +77,50 @@ Separate authentication results from session assurance and operational abuse:
 The server's session_assurance_context compares observations only and grants no authority.
 """.strip()
 
+OBSERVATION_TRIAGE_INSTRUCTIONS = """
+For an event without a verified session, evaluate these stand-alone observations as triage
+findings. They can establish risk without matching every precondition of a separate Sigma rule.
+They do not prove compromise or change access policy.
+- A failed LOGIN with at least 3 recorded failures supports CREDENTIAL_ANOMALY even with
+  ordinary location and rate. Check for an applicable operational retry exception. An isolated
+  typo or a successful login alone does not meet this condition. Successful MFA can describe a
+  different authentication stage and does not erase the recorded failures.
+- An unmanaged device with unknown posture attempting LOGIN or READ supports UNMANAGED_DEVICE
+  unless the event documents a matching enrollment or onboarding exception. A healthy BYOD
+  observation and an unknown posture are distinct. Successful credentials do not verify posture.
+- REMOTE_ACCESS across at least 8 distinct resources in ten minutes supports LATERAL_MOVEMENT
+  even with ordinary request rate or successful MFA, unless a matching operational exception
+  explains the activity and no independent threat evidence remains. Remote transport alone and
+  counts below 8 do not establish this pattern.
+- DOWNLOAD of at least 500 MB from a high or critical resource without a matching exception
+  supports DATA_EXFILTRATION as an unapproved bulk transfer finding. This includes exactly
+  500 MB. Public data volume alone and smaller sensitive reads do not establish this pattern.
+Keep the outcome and rationale aligned. If the observed fields establish one of these findings
+and it remains unexplained, return its specific violation type with the decisive evidence.
+""".strip()
+
+OBSERVATION_ACTION_REVIEW = {
+    "READ": (
+        "For READ, check the active exception scope before labeling device risk. "
+        "When exception_context.matches_event_context is true, the recorded operational "
+        "exception covers the same READ, and the only concern is unmanaged plus unknown "
+        "posture, return NORMAL with HOLD_FOR_REVIEW. Unverified issuer authority is a "
+        "review limitation and does not itself create an UNMANAGED_DEVICE finding. "
+        "Keep any independent compromise, role misuse, or out-of-scope risk. "
+        "Without a matching explanation, device.managed=false with "
+        "device.security_posture=unknown supports UNMANAGED_DEVICE for the read. "
+        "The separate Sigma new_device selector does not gate this triage check. "
+        "Cite device.managed and device.security_posture when reporting it."
+    ),
+    "REMOTE_ACCESS": (
+        "Before returning a NORMAL label, compare behavior.distinct_resources_10m with 8. "
+        "For an unexplained count of 8 or more, record LATERAL_MOVEMENT as a triage finding. "
+        "The independent Sigma high-rate selector does not gate this count check. "
+        "Successful MFA and ordinary request rate may coexist with unusual resource breadth. "
+        "Keep a valid scoped rollout exception and check for any separate threat evidence."
+    ),
+}
+
 VERIFIED_SESSION_INSTRUCTIONS = """
 The verified_session catalog prefix is an exact, current server-collected snapshot.
 Use its server policy for MFA and permitted role/action requirements, rather than event claims.
@@ -276,7 +320,10 @@ def grounded_system_instructions(
     event: SecurityEvent, context: VerifiedSessionContext | None
 ) -> str:
     if context is None:
-        return GROUNDED_INSTRUCTIONS
+        instructions = f"{GROUNDED_INSTRUCTIONS}\n\n{OBSERVATION_TRIAGE_INSTRUCTIONS}"
+        if review := OBSERVATION_ACTION_REVIEW.get(event.action):
+            return f"{instructions}\n\n{review}"
+        return instructions
     facts = context.for_event(event)
     if uses_verified_remote_triage(event, facts):
         return VERIFIED_REMOTE_TRIAGE_INSTRUCTIONS
