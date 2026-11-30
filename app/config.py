@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     openai_few_shot_count: int = Field(default=1, ge=0, le=10)
     openai_compact_legacy_output: bool = False
     openai_reasoning_effort: Literal["none", "low", "medium", "high"] = "none"
+    openai_verified_remote_low_enabled: bool = False
     openai_temperature: float | None = Field(default=None, ge=0, le=2)
     openai_max_output_tokens: int = Field(default=800, ge=300, le=4000)
     openai_incomplete_retries: int = Field(default=0, ge=0, le=1)
@@ -110,6 +111,8 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_enterprise_security(self) -> "Settings":
+        if self.openai_verified_remote_low_enabled and self.openai_prompt_mode != "grounded":
+            raise ValueError("the verified remote low profile requires grounded prompt mode")
         if (
             self.audit_review_require_if_match or self.audit_review_require_identity
         ) and self.audit_backend != "sqlite":

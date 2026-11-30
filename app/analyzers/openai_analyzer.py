@@ -14,6 +14,7 @@ from app.grounded_prompting import (
     grounded_input,
     grounded_output_type,
     grounded_system_instructions,
+    uses_verified_remote_triage,
     validate_grounded,
 )
 from app.models import SecurityAssessment, SecurityEvent
@@ -22,6 +23,8 @@ from app.services.analysis_authority import current_analysis_authority
 from app.services.session_analysis_evidence import VerifiedSessionContext
 
 logger = logging.getLogger(__name__)
+VERIFIED_REMOTE_MODEL = "gpt-5.4-mini-2026-03-17"
+VERIFIED_REMOTE_OUTPUT_LIMIT = 1400
 
 SYSTEM_INSTRUCTIONS = """
 You are a Zero Trust security event analysis assistant.
@@ -60,6 +63,7 @@ class OpenAIAnalyzer:
         if self._compact_legacy:
             self._legacy_instructions += "\n" + COMPACT_OUTPUT_INSTRUCTIONS
         self._reasoning_effort = settings.openai_reasoning_effort
+        self._verified_remote_low_enabled = settings.openai_verified_remote_low_enabled
         self._temperature = settings.openai_temperature
         if self._temperature is not None and self._reasoning_effort != "none":
             raise ValueError("OPENAI_TEMPERATURE requires OPENAI_REASONING_EFFORT=none")
@@ -89,15 +93,23 @@ class OpenAIAnalyzer:
     async def _analyze(
         self, event: SecurityEvent, context: VerifiedSessionContext | None = None
     ) -> SecurityAssessment:
-        output_limit = self._max_output_tokens
-        for attempt in range(self._incomplete_retries + 1):
+        verified_remote_low = (
+            self._verified_remote_low_enabled
+            and context is not None
+            and uses_verified_remote_triage(event, context.for_event(event))
+        )
+        output_limit = VERIFIED_REMOTE_OUTPUT_LIMIT if verified_remote_low else self._max_output_tokens
+        incomplete_retries = 0 if verified_remote_low else self._incomplete_retries
+        for attempt in range(incomplete_retries + 1):
             if context:
                 await context.revalidate(event)
             try:
-                return await self._request_assessment(event, context, output_limit)
+                return await self._request_assessment(
+                    event, context, output_limit, verified_remote_low=verified_remote_low
+                )
             except StructuredResponseFailure as error:
                 retry = (
-                    attempt < self._incomplete_retries
+                    attempt < incomplete_retries
                     and error.code == "response_not_completed"
                     and error.diagnostics.status == "incomplete"
                     and error.diagnostics.incomplete_reason == "max_output_tokens"
@@ -114,7 +126,12 @@ class OpenAIAnalyzer:
                 output_limit = self._retry_max_output_tokens
 
     async def _request_assessment(
-        self, event: SecurityEvent, context: VerifiedSessionContext | None, output_limit: int
+        self,
+        event: SecurityEvent,
+        context: VerifiedSessionContext | None,
+        output_limit: int,
+        *,
+        verified_remote_low: bool,
     ) -> SecurityAssessment:
         authority = current_analysis_authority()
         if authority is not None:
@@ -130,7 +147,9 @@ class OpenAIAnalyzer:
             else self._client
         )
         try:
-            assessment = await self._parse_assessment(client, event, context, output_limit)
+            assessment = await self._parse_assessment(
+                client, event, context, output_limit, verified_remote_low=verified_remote_low
+            )
         except Exception:
             if authority is not None:
                 await authority.revalidate()
@@ -139,18 +158,20 @@ class OpenAIAnalyzer:
             await authority.revalidate()
         return validate_grounded(assessment, event, context) if self._prompt_mode == "grounded" else assessment
 
-    async def _parse_assessment(self, client, event, context, output_limit):
+    async def _parse_assessment(
+        self, client, event, context, output_limit, *, verified_remote_low=False
+    ):
         options = {}
         if self._service_tier != "auto":
             options["service_tier"] = self._service_tier
-        if self._temperature is not None:
+        if self._temperature is not None and not verified_remote_low:
             options["temperature"] = self._temperature
         parser = parse_single_structured_response if self._compact_legacy else parse_structured_response
         response, _ = await parser(
             client,
-            model=self._model,
+            model=VERIFIED_REMOTE_MODEL if verified_remote_low else self._model,
             store=False,
-            reasoning={"effort": self._reasoning_effort},
+            reasoning={"effort": "low" if verified_remote_low else self._reasoning_effort},
             text={"verbosity": "low"},
             max_output_tokens=output_limit,
             input=[

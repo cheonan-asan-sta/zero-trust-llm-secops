@@ -256,9 +256,11 @@ or DENY prevented access. A false bound-challenge check does not clear a failed 
 """.strip()
 
 
-def _uses_remote_triage(event: SecurityEvent, facts: dict) -> bool:
+def uses_verified_remote_triage(event: SecurityEvent, facts: dict) -> bool:
     return (
         facts.get("scope") == LIVE_SESSION_SCOPE
+        and facts["policy"]["origin"] == "server_owned_configuration"
+        and facts["signal"]["signature_verified"] is True
         and event.action in {"READ", "REMOTE_ACCESS"}
         and event.network.access_method in {"vpn", "remote"}
         and "execution" not in facts
@@ -272,7 +274,7 @@ def grounded_system_instructions(
     if context is None:
         return GROUNDED_INSTRUCTIONS
     facts = context.for_event(event)
-    if _uses_remote_triage(event, facts):
+    if uses_verified_remote_triage(event, facts):
         return VERIFIED_REMOTE_TRIAGE_INSTRUCTIONS
     parts = [GROUNDED_INSTRUCTIONS, VERIFIED_SESSION_INSTRUCTIONS]
     if "execution" in facts:
@@ -416,7 +418,7 @@ def grounded_input(
                     "exception_context": exception_context(event),
                     **(
                         {}
-                        if _uses_remote_triage(event, facts)
+                        if uses_verified_remote_triage(event, facts)
                         else {"session_assurance_context": session_assurance_context(event)}
                     ),
                     "role_comparison": {
