@@ -53,6 +53,7 @@ OPERATIONS = [
     ("signals", "서명 신호 접수", "POST", "/zero-trust/signals/inbox", "analyst"),
     ("signals", "신호 접수 영수증", "GET", "/zero-trust/signals/inbox/{event_id}", "viewer"),
     ("signals", "서명 신호 즉시 평가", "POST", "/zero-trust/signals/evaluate", "analyst"),
+    ("signals", "인증 경보 근거 조회", "POST", "/zero-trust/auth-alerts/triage", "analyst"),
     ("signals", "세션 평가", "POST", "/zero-trust/sessions/evaluate", "analyst"),
     ("signals", "세션 회수", "POST", "/zero-trust/sessions/{session_id}/revoke", "responder"),
     ("signals", "보호 자원 접근", "POST", "/zero-trust/protected-access", "analyst"),

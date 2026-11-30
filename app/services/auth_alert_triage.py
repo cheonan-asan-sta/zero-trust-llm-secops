@@ -1,9 +1,11 @@
 """Resolve a shadow authentication alert using current, server-verified session evidence."""
 
 from datetime import UTC, datetime
-from typing import Literal
+from typing import Annotated, Literal
 
-from app.models import SecurityEvent
+from pydantic import Field
+
+from app.models import SecurityEvent, StrictModel
 from app.security import Principal, Role
 from app.services.policy_journal import JournalUnavailable
 from app.services.session_analysis_evidence import collect_session_evidence
@@ -12,6 +14,19 @@ from app.services.zero_trust import SessionConflict, SessionMissing, ZeroTrustOp
 from app.zero_trust_models import SignedAuthAttemptReceipt, SignedSessionSignal
 
 AlertDisposition = Literal["confirmed", "cleared", "needs_evidence"]
+
+
+class AuthAlertTriageRequest(StrictModel):
+    event: SecurityEvent
+    evidence: Annotated[
+        SignedSessionSignal | SignedAuthAttemptReceipt, Field(discriminator="schema_version")
+    ] | None = None
+
+
+class AuthAlertTriageResult(StrictModel):
+    disposition: AlertDisposition
+
+
 POLICY_RESTRICTIONS = frozenset(
     {
         "FRESH_MFA_REQUIRED",

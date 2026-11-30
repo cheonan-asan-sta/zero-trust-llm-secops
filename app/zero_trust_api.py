@@ -4,6 +4,12 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 
 from app.continuous_signal_models import SignedContinuousSignal
 from app.security import Principal, Role, require_roles
+from app.services.auth_alert_triage import (
+    AuthAlertTriageRequest,
+    AuthAlertTriageResult,
+    resolve_auth_alert,
+    resolve_terminal_auth_alert,
+)
 from app.services.collection_paging import CollectionPage, read_collection
 from app.services.continuous_signals import ContinuousSignalService
 from app.services.federated_audit import AuditQueryUnavailable
@@ -77,6 +83,22 @@ def zero_trust_router(service: ZeroTrustOperations | None,
     @router.post("/signals/evaluate", response_model=SessionEvaluationResult)
     def evaluate_signed(request: SignedSessionSignal, principal: Analyst, operations: Service):
         return operations.evaluate_signed(request, principal)
+
+    @router.post("/auth-alerts/triage", response_model=AuthAlertTriageResult)
+    def triage_auth_alert(
+        body: AuthAlertTriageRequest, request: Request, principal: Analyst, operations: Service,
+    ):
+        if principal.auth_method not in {"api_key", "oidc"}:
+            raise HTTPException(401, "Authenticated analyst required for alert triage")
+        check_caller = request.state.authentication_revalidator
+        check_caller()
+        if body.evidence is None:
+            return AuthAlertTriageResult(disposition="needs_evidence")
+        resolver = (resolve_auth_alert if isinstance(body.evidence, SignedSessionSignal)
+                    else resolve_terminal_auth_alert)
+        disposition = resolver(operations, body.event, body.evidence, principal)
+        check_caller()
+        return AuthAlertTriageResult(disposition=disposition)
 
     @router.get("/signals/status")
     def signals_status(principal: Viewer, operations: Service):

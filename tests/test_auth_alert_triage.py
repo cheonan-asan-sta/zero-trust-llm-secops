@@ -1,4 +1,13 @@
+from hashlib import sha256
+
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from pydantic import SecretStr
+
+from app.config import Settings
 from app.services.auth_alert_triage import resolve_auth_alert
+from app.zero_trust_api import zero_trust_router
+from scripts.local_auth_attempt_lab import LocalAuthAttemptLab
 from scripts.local_session_analysis_lab import LocalSessionAnalysisLab
 
 
@@ -39,3 +48,60 @@ def test_triage_keeps_generic_step_up_for_review(tmp_path):
         ("signed", False, "remote-team", "employee", "success", True, "REMOTE_ACCESS")
     )
     assert resolve_auth_alert(lab.service, signed.event, signed, lab.principal) == "needs_evidence"
+
+
+def test_auth_alert_triage_api_is_read_only_and_uses_current_evidence(tmp_path, monkeypatch):
+    lab = LocalSessionAnalysisLab(tmp_path / "api")
+    attempts = LocalAuthAttemptLab(lab)
+    key = "local-alert-triage-fixture"
+    settings = Settings(
+        _env_file=None, app_environment="test", auth_mode="api_key",
+        api_key_sha256=sha256(key.encode()).hexdigest(), api_key_subject=lab.principal.subject,
+        api_key_tenant_id=lab.principal.tenant_id, api_key_roles="analyst",
+    )
+    monkeypatch.setattr("app.security.get_settings", lambda: settings)
+    app = FastAPI()
+    app.include_router(zero_trust_router(lab.service))
+    path = "/zero-trust/auth-alerts/triage"
+    headers = {"X-API-Key": key}
+    with TestClient(app) as client:
+        approved, _ = lab.create(("permitted", False, "remote-read", "employee", "success", True, "READ"))
+        restricted, _ = lab.create(("factor", True, "remote-read", "employee", "unknown", True, "READ"))
+        cancelled = attempts.open("api-cancelled")
+        receipt = attempts.cancel(cancelled.event_id)
+        history = lab.service.history(approved.session_id, lab.principal)
+
+        def post(event, evidence=None):
+            body = {"event": event.model_dump(mode="json")}
+            if evidence is not None:
+                body["evidence"] = evidence.model_dump(mode="json")
+            response = client.post(path, headers=headers, json=body)
+            assert response.status_code == 200, response.text
+            return response.json()
+
+        assert client.post(path, json={"event": cancelled.model_dump(mode="json")}).status_code == 401
+        assert post(approved.event, approved) == {"disposition": "cleared"}
+        assert post(restricted.event, restricted) == {"disposition": "confirmed"}
+        assert post(cancelled, receipt) == {"disposition": "cleared"}
+        assert post(cancelled) == {"disposition": "needs_evidence"}
+        assert post(approved.event, receipt) == {"disposition": "needs_evidence"}
+        assert lab.service.history(approved.session_id, lab.principal) == history
+
+        lab.registry["sources"][-1]["enabled"] = False
+        lab.save_registry()
+        assert post(cancelled, receipt) == {"disposition": "needs_evidence"}
+        settings.api_key_roles = "viewer"
+        assert client.post(path, headers=headers, json={"event": cancelled.model_dump(mode="json")}).status_code == 403
+
+        settings.api_key_roles = "analyst"
+
+        def resolve_after_caller_withdrawal(*args):
+            result = resolve_auth_alert(*args)
+            settings.api_key_sha256 = SecretStr(sha256(b"rotated-local-fixture").hexdigest())
+            return result
+
+        monkeypatch.setattr("app.zero_trust_api.resolve_auth_alert", resolve_after_caller_withdrawal)
+        response = client.post(path, headers=headers, json={
+            "event": approved.event.model_dump(mode="json"), "evidence": approved.model_dump(mode="json"),
+        })
+        assert response.status_code == 401
