@@ -1,3 +1,22 @@
+## 2026-11-30 운영자 승인 연동의 새 로컬 평가
+
+`main`의 `14a87b1`을 기준으로 운영자 승인 검증에 사용하지 않았던 정상 20건과 위협 20건을 고정했다. VPN과 원격 게이트웨이에서 시작·만료 경계, 철회, 다른 기기·수집원, 개별 승인의 합집합만 맞는 경우, 누락 자원과 시간 범위 불일치를 포함했다. 정상 20건 중 12건은 사전 승인된 권한 점검이다. 승인 계획과 라벨을 분리하고 승인 기록의 존재 여부만 다르게 한 두 실행을 동일한 로컬 API로 처리했다. 수집기와 승인자는 서로 다른 인증 계정을 사용했다.
+
+| 같은 새 40건 | TP / FP / FN / TN | 정밀도 | 재현율 | F1 | 오탐률 |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 승인 기록 없이 재실행 | 20 / 12 / 0 / 8 | 62.50% | 100% | 76.92% | 60% |
+| 인증된 운영자가 승인 등록·철회 | 20 / 0 / 0 / 20 | 100% | 100% | 100% | 0% |
+
+새 오탐과 기존 탐지 손실은 0건이었고 모든 접근 정책 결정이 일치했다. Windows와 WSL의 승인 연동 예측은 SHA-256까지 일치했다. 새 사례에서 네 지표 목표를 충족했다. 승인 점검을 많이 포함한 로컬 통제 평가이며 서비스 운영 로그나 전체 LLM 모델 성능에 일반화하지 않는다. AWS와 유료 API 호출은 0회였다.
+
+`scripts.evaluate_fanout_operator_holdout`의 `freeze`와 `capture`로 재현한다. `capture` 마지막 인수는 `without-records` 또는 `operator`다. 저장한 두 예측의 SHA-256을 `scripts.evaluate_auth_alert_fanout score`에 전달한다. 원본은 `runtime/fanout-operator-independent-{plan,without-records,operator,wsl}-20261130/`에 있다.
+
+### 로컬 Keycloak 수집기 통합
+
+실제 로컬 Keycloak 26.8.0의 OTP 로그인과 JWKS 검증을 거친 뒤 수집기가 서명한 동일 사건을 평가와 인증 경보 API에 자동 전달했다. 자원별 거절 이력 9건은 로컬 정책 엔진으로 생성한 통제 기록이다. 사전 승인 중에는 검토 대기였고, 승인자가 철회한 뒤 수집기가 같은 사건을 다시 보내자 확인 경보로 바뀌었다. 접근 결정은 두 번 모두 `STEP_UP`이었고 재전송은 중복으로 인식돼 정책 저널은 그대로였다. 시험용 컨테이너를 종료했다.
+
+`python -m scripts.run_keycloak_remote_acceptance runtime/keycloak-operator-fanout-combined-20261130.json --operator-fanout`으로 재현한다. Windows 관련 회귀는 32개 통과·12개 제외, WSL 회귀는 52개 통과였다.
+
 ## 2026-11-30 운영자 승인 기록을 다중 자원 탐지에 자동 연결
 
 `RESPONDER` 권한으로 인증한 운영자가 `PUT /zero-trust/auth-alerts/fanout-approvals/{approval_id}`에 점검 범위와 유효 시간을 등록한다. `POST /zero-trust/auth-alerts/fanout-approvals/{approval_id}/revoke`는 취소 사유와 호출자를 추가 기록한다. 등록은 시작 시각 전에 해야 한다. 승인 발행자는 HTTP 인증 신원에서 기록한다. 같은 승인 ID의 동일한 재시도는 한 건으로 유지한다.

@@ -8,7 +8,8 @@ import re
 import secrets
 import subprocess
 import time
-from datetime import UTC, datetime
+from contextlib import ExitStack
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -28,6 +29,13 @@ from scripts import (
     local_ato_device_acceptance,
     local_keycloak_detection_acceptance,
     local_oidc_redirect_lab,
+    local_session_analysis_lab,
+)
+from scripts.evaluate_auth_fanout_holdout import (
+    new_lab,
+    open_operator_client,
+    operator_scope,
+    record,
 )
 from scripts.evaluate_local_remote_holdout import fingerprint, read, write
 from scripts.keycloak_live_authority import KeycloakLiveAuthority
@@ -194,14 +202,62 @@ def provision_authority_reader(client, base, admin_password):
     assigned.raise_for_status()
 
 
+def verify_operator_fanout(root, settings, provider_client, password, fresh_sign_in):
+    """Re-read a real OTP observation after withdrawing the exact operator approval."""
+    history = [("scope", index) for index in range(9)]
+    bundle = local_session_analysis_lab.remote_policy_bundle()
+    resource = next(item for item in bundle["resources"] if item["resource_id"] == "remote-read")
+    resource["actions"] = ["READ", "REMOTE_ACCESS"]
+    with patch.object(local_session_analysis_lab, "remote_policy_bundle", return_value=bundle):
+        lab = new_lab(root, "operator-fanout", history)
+    collector = LocalKeycloakEvidenceCollector(lab, settings, provider_client)
+    case = {"method": "vpn", "rate": "normal"}
+    start = datetime.now(UTC) + timedelta(seconds=2)
+    approval = operator_scope(lab, start, [f"observed-target-{i}" for i in range(len(history))])
+    approval.update(remote_resource_id="remote-read", valid_from=start.isoformat())
+    route = "/zero-trust/auth-alerts/fanout-approvals/permission-check"
+    with ExitStack() as stack:
+        app, collector_headers, approver_headers, _ = open_operator_client(
+            lab, stack, lambda: datetime.now(UTC),
+        )
+        response = app.put(route, headers=approver_headers, json=approval)
+        response.raise_for_status()
+        assert response.json()["approved_by"] == "drill-responder"
+        time.sleep(max(0, (start - datetime.now(UTC)).total_seconds()))
+        for index, (kind, _) in enumerate(history):
+            record(lab, "operator-fanout", case, index, kind, datetime.now(UTC))
+        observed = fresh_sign_in(
+            provider_sign_in=lambda **fields: collector.sign_in(username=TEST_USER, password=password, **fields),
+            action="REMOTE_ACCESS",
+        )
+        assert observed.otp_binding is not None and observed.signal is not None
+        evaluation, with_approval = collector.evaluate_sign_in(observed, app, headers=collector_headers)
+        assert evaluation is not None and evaluation.status_code == 200
+        assert evaluation.json()["session"]["decision"] == "STEP_UP"
+        assert with_approval == "needs_evidence"
+        journal = lab.service.path.read_bytes()
+        revoked = app.post(f"{route}/revoke", headers=approver_headers, json={"reason": "Fixture drill ended"})
+        revoked.raise_for_status()
+        replay, after_revocation = collector.evaluate_sign_in(observed, app, headers=collector_headers)
+        assert replay is not None and replay.status_code == 200 and replay.json()["duplicate"]
+        assert after_revocation == "confirmed"
+        assert lab.service.path.read_bytes() == journal
+    return {"keycloak_otp_verified": True, "prior_scope_denials": len(history),
+            "with_operator_approval": with_approval, "after_revocation": after_revocation,
+            "access_decision": "STEP_UP", "collector_replay_duplicate": True,
+            "policy_journal_changed": False}
+
+
 def verify(
     base, root, password, otp_seed, admin_password, authority_secret, *, stop_provider,
     ato_residual=None, device_lifecycle=False, login_detection=False, dashboard_recovery=False, dashboard_browser=None,
+    operator_fanout=False,
 ):
     issuer = f"{base}/realms/{REALM}"
     metadata_url = issuer + "/.well-known/openid-configuration"
     device_review = None
     login_review = None
+    operator_fanout_result = None
     with httpx.Client(trust_env=False, timeout=8) as client:
         for _ in range(210):
             try:
@@ -236,14 +292,14 @@ def verify(
 
         previous_otp = None
 
-        def fresh_sign_in(**fields):
+        def fresh_sign_in(*, provider_sign_in=sign_in, **fields):
             nonlocal previous_otp
             deadline = time.monotonic() + 35
             while time.monotonic() < deadline:
                 instant = time.time()
                 otp = fixture_otp(otp_seed, unix_time=instant)
                 if otp != previous_otp and 1 <= instant % 30 <= 27:
-                    observed = sign_in(otp=otp, **fields)
+                    observed = provider_sign_in(otp=otp, **fields)
                     assert observed.response.status_code == 200, observed.response.status_code
                     previous_otp = otp
                     return observed
@@ -365,6 +421,8 @@ def verify(
             scope_denial, scope_alert = evaluate(out_of_scope)
             assert scope_alert == "confirmed"
             assert scope_denial["session"]["decision"] == "DENY" and not scope_denial["grant_token"]
+            if operator_fanout:
+                operator_fanout_result = verify_operator_fanout(root, settings, client, password, fresh_sign_in)
             if ato_residual is not None:
                 review_binding = otp_binding
                 review_token = redirect_tokens["id_token"]
@@ -555,6 +613,7 @@ def verify(
         },
         "ato_device_review": device_review,
         **({"verified_login_holdout": login_review} if login_review is not None else {}),
+        **({"operator_fanout_approval": operator_fanout_result} if operator_fanout_result is not None else {}),
         "manual_revocation_file": False,
         "finished_at": datetime.now(UTC).isoformat(),
         "paid_api_calls": 0,
@@ -563,7 +622,7 @@ def verify(
 
 def run(
     output, *, ato_residual=None, device_lifecycle=False, login_detection=False,
-    dashboard_recovery=False, dashboard_browser=None,
+    dashboard_recovery=False, dashboard_browser=None, operator_fanout=False,
 ):
     if device_lifecycle and ato_residual is None:
         raise ValueError("device lifecycle requires an ATO residual report")
@@ -627,6 +686,7 @@ def run(
                 login_detection=login_detection,
                 dashboard_recovery=dashboard_recovery,
                 dashboard_browser=dashboard_browser,
+                operator_fanout=operator_fanout,
             )
         finally:
             try:
@@ -646,6 +706,8 @@ if __name__ == "__main__":
     parser.add_argument("--login-detection", action="store_true", help="run the independent verified-login application holdout")
     parser.add_argument("--dashboard-recovery", action="store_true", help="verify held login replay through live dashboard and Prometheus")
     parser.add_argument("--dashboard-browser", type=Path, help="also approve in a headless browser at this Chrome/Chromium path")
+    parser.add_argument("--operator-fanout", action="store_true", help="verify operator approval and withdrawal with a real OTP observation")
     args = parser.parse_args()
     run(args.output, ato_residual=args.ato_residual, device_lifecycle=args.device_lifecycle,
-        login_detection=args.login_detection, dashboard_recovery=args.dashboard_recovery, dashboard_browser=args.dashboard_browser)
+        login_detection=args.login_detection, dashboard_recovery=args.dashboard_recovery, dashboard_browser=args.dashboard_browser,
+        operator_fanout=args.operator_fanout)
