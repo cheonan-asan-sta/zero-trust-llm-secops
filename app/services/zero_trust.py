@@ -304,6 +304,17 @@ class ZeroTrustOperations:
                 return False
             start = current.observed_at - timedelta(minutes=10)
             resources = set()
+            drill_approvals = [
+                (approval, set(approval.read_resource_ids))
+                for approval in self.policy.fanout_drill_approvals
+                if (approval.tenant_id, approval.operator_id, approval.user_id, approval.device_id,
+                    approval.source_id, approval.remote_resource_id) == (
+                    current.tenant_id, current.operator_id, current.user_id, current.device_id,
+                    current.signal_source_id, current.resource_id,
+                )
+                and approval.valid_from <= current.observed_at <= now < approval.valid_until
+                and set(current.evidence) <= {"behavior.distinct_resources_10m", "behavior.request_rate"}
+            ]
             for entry in entries:
                 if entry["kind"] != "decision":
                     continue
@@ -326,7 +337,14 @@ class ZeroTrustOperations:
                     and historical.evaluated_at <= current.evaluated_at <= now
                 ):
                     resources.add(historical.resource_id)
-                    if len(resources) >= 8:
+                    drill_approvals = [
+                        (approval, targets) for approval, targets in drill_approvals
+                        if historical.action == "READ"
+                        and historical.resource_id in targets
+                        and approval.valid_from <= historical.observed_at
+                        and historical.evaluated_at < approval.valid_until
+                    ]
+                    if len(resources) >= 8 and not drill_approvals:
                         return True
             return False
 

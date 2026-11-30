@@ -10,6 +10,7 @@ from app.config import Settings
 from app.services.auth_alert_triage import resolve_auth_alert
 from app.zero_trust_api import zero_trust_router
 from scripts import local_session_analysis_lab as session_lab
+from scripts.evaluate_auth_fanout_holdout import batch, new_lab, record
 from scripts.local_auth_attempt_lab import LocalAuthAttemptLab
 from scripts.local_session_analysis_lab import LocalSessionAnalysisLab
 
@@ -123,6 +124,44 @@ def test_triage_uses_prior_distinct_verified_scope_denials(tmp_path, monkeypatch
     history = lab.service.history(signal.session_id, lab.principal)
     assert resolve_auth_alert(lab.service, signal.event, signal, lab.principal) == expected
     assert lab.service.history(signal.session_id, lab.principal) == history
+
+
+@pytest.mark.parametrize(
+    ("variant", "disposition"),
+    [
+        ("no-approval", "confirmed"),
+        ("exact-drill", "needs_evidence"),
+        ("expired", "confirmed"),
+        ("different-device", "confirmed"),
+        ("outside-resource", "confirmed"),
+        ("outside-window", "confirmed"),
+    ],
+)
+@pytest.mark.parametrize("rate", ["normal", "high"])
+def test_fanout_drill_approval_is_exact_and_read_only(tmp_path, monkeypatch, variant, disposition, rate):
+    anchor = datetime.now(UTC) - timedelta(seconds=1)
+    policy = session_lab.remote_policy_bundle()
+    approval = {
+        "tenant_id": "local-lab", "operator_id": "local-operator", "user_id": "local-user",
+        "device_id": "alternate-device" if variant == "different-device" else "local-device",
+        "source_id": "local-session-collector", "remote_resource_id": "remote-team",
+        "read_resource_ids": [f"observed-target-{i}" for i in range(8 if variant == "outside-resource" else 9)],
+        "valid_from": (anchor - timedelta(seconds=85 if variant == "outside-window" else 120)).isoformat(),
+        "valid_until": (anchor if variant == "expired" else anchor + timedelta(minutes=5)).isoformat(),
+    }
+    if variant != "no-approval":
+        policy["fanout_drill_approvals"] = [approval]
+    monkeypatch.setattr(session_lab, "remote_policy_bundle", lambda: policy)
+    history = batch("scope", 9)
+    lab = new_lab(tmp_path, "drill", history)
+    case = {"method": "vpn", "rate": rate}
+    for index, (kind, offset) in enumerate(history):
+        record(lab, "drill", case, index, kind, anchor + timedelta(seconds=offset))
+    signal, decision = record(lab, "drill", case, "current", "current", anchor)
+    assert decision.decision == ("DENY" if rate == "high" else "STEP_UP")
+    before = lab.service.path.read_bytes()
+    assert resolve_auth_alert(lab.service, signal.event, signal, lab.principal) == disposition
+    assert lab.service.path.read_bytes() == before
 
 
 def test_auth_alert_triage_api_is_read_only_and_uses_current_evidence(tmp_path, monkeypatch):

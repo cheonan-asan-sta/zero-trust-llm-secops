@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Literal
 
 from pydantic import Field, field_validator, model_serializer, model_validator
@@ -23,9 +23,41 @@ class ResourcePolicy(StrictModel):
     grant_ttl_seconds: int = Field(default=60, ge=1, le=300)
 
 
+class FanoutDrillApproval(StrictModel):
+    """Server-owned approval for expected policy denials in one read-only drill."""
+
+    tenant_id: str = Field(min_length=1, max_length=64)
+    operator_id: str = Field(min_length=1, max_length=128)
+    user_id: str = Field(min_length=1, max_length=64)
+    device_id: str = Field(min_length=1, max_length=64)
+    source_id: str = Field(min_length=1, max_length=64)
+    remote_resource_id: ResourceIdentifier
+    read_resource_ids: list[ResourceIdentifier] = Field(min_length=8, max_length=64)
+    valid_from: datetime
+    valid_until: datetime
+
+    @model_validator(mode="after")
+    def validate_scope(self):
+        if self.valid_from.utcoffset() is None or self.valid_until.utcoffset() is None:
+            raise ValueError("drill window requires timezone-aware timestamps")
+        if not timedelta(0) < self.valid_until - self.valid_from <= timedelta(minutes=30):
+            raise ValueError("drill window must be positive and at most 30 minutes")
+        if len(set(self.read_resource_ids)) != len(self.read_resource_ids):
+            raise ValueError("drill read resource identifiers must be distinct")
+        return self
+
+
 class ZeroTrustPolicyBundle(StrictModel):
     version: str
     resources: list[ResourcePolicy] = Field(min_length=1)
+    fanout_drill_approvals: list[FanoutDrillApproval] = Field(default_factory=list, max_length=32)
+
+    @model_serializer(mode="wrap")
+    def serialize_compatible_policy(self, handler):
+        result = handler(self)
+        if not self.fanout_drill_approvals:
+            result.pop("fanout_drill_approvals", None)
+        return result
 
 
 class SessionEvaluationRequest(StrictModel):
