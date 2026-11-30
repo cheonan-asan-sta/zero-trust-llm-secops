@@ -248,6 +248,46 @@ def verify_operator_fanout(root, settings, provider_client, password, fresh_sign
             "policy_journal_changed": False}
 
 
+def verify_remote_analysis(root, lab, settings, collector, observed, policy_client, headers):
+    from app import main
+    from app.analyzers import RuleBasedAnalyzer
+    from app.services.audit import AuditStore
+
+    audit = AuditStore(root / "verified-remote-analysis.jsonl")
+    with (
+        patch.object(main, "get_settings", return_value=settings),
+        patch.object(main, "get_analyzer", RuleBasedAnalyzer),
+        patch.object(main, "zero_trust_operations", lab.service),
+        patch.object(main, "audit_store", audit),
+        TestClient(main.app) as analysis_client,
+    ):
+        def dispatch(request):
+            client = policy_client if request.url.path.startswith("/zero-trust/") else analysis_client
+            return client.request(
+                request.method,
+                request.url.path,
+                content=request.content,
+                headers={key: val for key, val in request.headers.items() if key != "host"},
+            )
+
+        with httpx.Client(
+            base_url="http://testserver", transport=httpx.MockTransport(dispatch)
+        ) as gateway:
+            policy, result = collector.analyze_remote_sign_in(observed, gateway, headers=headers)
+
+    snapshot = result.verification_context
+    assert policy.session.decision == snapshot["session"]["decision"] == "DENY"
+    assert not policy.grant_token and not policy.duplicate
+    assert snapshot["signal"]["mfa_observation"] == "success"
+    assert "RESOURCE_SCOPE_DENIED" in snapshot["session"]["reason_codes"]
+    assert result.assessment.requires_human_review
+    assert result.assessment.violation_type == "ACCESS_POLICY_VIOLATION"
+    saved = audit.get(observed.event.event_id, lab.principal.tenant_id)
+    assert saved is not None and saved.verification_context == snapshot
+    return {"policy_decision": snapshot["session"]["decision"], "mfa_observation": "success",
+            "classification": result.assessment.violation_type.value, "audit_verified": True}
+
+
 def verify(
     base, root, password, otp_seed, admin_password, authority_secret, *, stop_provider,
     ato_residual=None, device_lifecycle=False, login_detection=False, dashboard_recovery=False, dashboard_browser=None,
@@ -418,9 +458,13 @@ def verify(
             assert reused_redirect.status_code == 403
             assert "redirect" not in local_oidc_redirect_lab.receipt(redirect_lab, reused_redirect)
             out_of_scope = fresh_sign_in(action="REMOTE_ACCESS")
-            scope_denial, scope_alert = evaluate(out_of_scope)
+            verified_remote_analysis = verify_remote_analysis(
+                root, lab, settings, collector, out_of_scope, app, analyst,
+            )
+            scope_alert = submit_auth_alert_triage(
+                app, out_of_scope.event, out_of_scope.signal, headers=analyst,
+            )
             assert scope_alert == "confirmed"
-            assert scope_denial["session"]["decision"] == "DENY" and not scope_denial["grant_token"]
             if operator_fanout:
                 operator_fanout_result = verify_operator_fanout(root, settings, client, password, fresh_sign_in)
             if ato_residual is not None:
@@ -568,6 +612,7 @@ def verify(
                                             headers=collector_headers) == "needs_evidence"
     return {
         "image": IMAGE,
+        "verified_remote_analysis": verified_remote_analysis,
         "alert_triage": {
             "approved_mfa_and_scope": approved_alert,
             "denied_scope": scope_alert,

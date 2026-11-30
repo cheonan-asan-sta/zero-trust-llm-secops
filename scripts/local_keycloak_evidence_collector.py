@@ -12,9 +12,9 @@ import httpx
 from jwt import InvalidTokenError, PyJWKClientError
 
 from app import security
-from app.models import AuthContext, EventAction, SecurityEvent
+from app.models import AnalysisResult, AuthContext, EventAction, SecurityEvent
 from app.services.auth_alert_triage import AuthAlertTriageResult
-from app.zero_trust_models import SignedSessionSignal
+from app.zero_trust_models import SessionEvaluationResult, SignedSessionSignal
 from scripts.local_auth_attempt_lab import LocalAuthAttemptLab
 
 
@@ -93,9 +93,9 @@ class LocalKeycloakEvidenceCollector:
         self.token_url = settings.oidc_issuer + "/protocol/openid-connect/token"
         self.metadata_url = settings.oidc_issuer + "/.well-known/openid-configuration"
 
-    def sign_in(self, *, username, password, otp=None, action=EventAction.READ):
+    def sign_in(self, *, username, password, otp=None, action=EventAction.READ, resource_id=None):
         key = "keycloak-" + uuid4().hex
-        self.attempts.open(key, action=action)
+        self.attempts.open(key, action=action, resource_id=resource_id or "remote-read")
         event = self.attempts.begin_authentication(key)
         form = {
             "grant_type": "password",
@@ -153,6 +153,36 @@ class LocalKeycloakEvidenceCollector:
                 evidence = None
         disposition = submit_auth_alert_triage(gateway, observed.event, evidence, headers=headers)
         return evaluation, disposition
+
+    def analyze_remote_sign_in(
+        self, observed: ObservedSignIn, gateway, *, headers
+    ) -> tuple[SessionEvaluationResult | None, AnalysisResult]:
+        """Evaluate the signed observation and forward it for advisory detection."""
+        if observed.event.action != EventAction.REMOTE_ACCESS:
+            raise ValueError("remote sign-in analysis requires a remote access event")
+        signal = observed.signal
+        if signal is None:
+            response = gateway.post(
+                "/analysis", json=observed.event.analysis_payload(), headers=headers,
+                follow_redirects=False,
+            )
+            response.raise_for_status()
+            return None, AnalysisResult.model_validate_json(response.content)
+        if signal.event.analysis_payload() != observed.event.analysis_payload():
+            raise ValueError("remote sign-in event does not match the signed observation")
+        body = signal.model_dump(mode="json")
+        result = gateway.post(
+            "/zero-trust/signals/evaluate", json=body, headers=headers, follow_redirects=False,
+        )
+        result.raise_for_status()
+        evaluation = SessionEvaluationResult.model_validate_json(result.content)
+        # A transport or verification failure must not silently generate another
+        # analysis for a request that may already have an audit record.
+        response = gateway.post(
+            "/analysis/verified-session", json=body, headers=headers, follow_redirects=False,
+        )
+        response.raise_for_status()
+        return evaluation, AnalysisResult.model_validate_json(response.content)
 
     def cancel_before_authentication(self, event_id, gateway, *, headers):
         event = self.attempts.pending[event_id]
