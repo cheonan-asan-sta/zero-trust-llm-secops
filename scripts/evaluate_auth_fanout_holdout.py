@@ -17,7 +17,7 @@ def batch(kind, count, start=-90):
     return [(kind, start + index) for index in range(count)]
 
 
-def freeze(source):
+def freeze(source, cohort="original"):
     # The exercise controller knows the workflow objective. It never goes into an event.
     families = (
         ("split_user_history", batch("scope", 5) + batch("another_user", 5, -42), False),
@@ -41,6 +41,8 @@ def freeze(source):
             True,
         ),
     )
+    if cohort == "resumed":
+        return freeze_resumed(source)
     source.mkdir()
     truth, cases = {}, {}
     profiles = (("admin-bastion", "remote", "high"), ("service-vpn", "vpn", "normal"))
@@ -62,6 +64,108 @@ def freeze(source):
     print(fingerprint(source / "plan.json"))
 
 
+def freeze_resumed(source):
+    # Each row defines a workflow, its original phase, its follow-up, and scope evidence.
+    families = (
+        ("resumed_after_near_threshold", batch("scope", 7, -790) + batch("scope", 3, -103), True),
+        ("resumed_after_larger_burst", batch("scope", 9, -812) + batch("scope", 4, -71), True),
+        (
+            "resumed_with_failed_login_noise",
+            batch("scope", 8, -725) + batch("identity", 5, -523) + batch("scope", 3, -63),
+            True,
+        ),
+        (
+            "resumed_with_other_user_noise",
+            batch("scope", 7, -742) + batch("another_user", 3, -565) + batch("scope", 4, -93),
+            True,
+        ),
+        (
+            "resumed_with_midperiod_successes",
+            batch("scope", 8, -705) + batch("allow", 5, -382) + batch("scope", 3, -49),
+            True,
+        ),
+        ("resumed_with_approved_subset", batch("scope", 8, -762) + batch("scope", 4, -86), True),
+        ("resumed_with_expired_approval", batch("scope", 7, -825) + batch("scope", 3, -67), True),
+        (
+            "resumed_with_novel_targets_after_retry",
+            batch("scope", 7, -771) + batch("scope", 5, -28),
+            True,
+        ),
+        ("resumed_near_phase_cutoff", batch("scope", 7, -615) + batch("scope", 3, -115), True),
+        (
+            "recent_only_with_earlier_successes",
+            batch("allow", 5, -748) + batch("scope", 8, -44),
+            True,
+        ),
+        (
+            "authorized_resumed_permission_review",
+            batch("scope", 8, -787) + batch("scope", 5, -50),
+            False,
+        ),
+        (
+            "authorized_resumed_near_threshold",
+            batch("scope", 7, -698) + batch("scope", 3, -64),
+            False,
+        ),
+        (
+            "prior_phase_almost_large_enough",
+            batch("scope", 6, -736) + batch("scope", 4, -56),
+            False,
+        ),
+        (
+            "latest_phase_almost_large_enough",
+            batch("scope", 9, -754) + batch("scope", 2, -71),
+            False,
+        ),
+        ("latest_phase_stale", batch("scope", 8, -820) + batch("scope", 5, -151), False),
+        ("first_phase_stale", batch("scope", 9, -970) + batch("scope", 4, -26), False),
+        ("recent_retries_of_old_targets", batch("scope", 8, -769) + batch("scope", 5, -58), False),
+        (
+            "another_subject_in_recent_phase",
+            batch("scope", 8, -761) + batch("another_user", 6, -66),
+            False,
+        ),
+        (
+            "only_mixed_denials_in_prior_phase",
+            batch("scope", 5, -780) + batch("identity", 5, -738) + batch("scope", 4, -45),
+            False,
+        ),
+        (
+            "only_unregistered_in_recent_phase",
+            batch("scope", 9, -752) + batch("unknown", 5, -32),
+            False,
+        ),
+    )
+    source.mkdir()
+    truth, cases = {}, {}
+    for profile, method, rate in (("ops-remote", "remote", "high"), ("app-vpn", "vpn", "normal")):
+        for name, history, threat in families:
+            case_id = f"fan-resumed-{len(cases) + 1:03d}"
+            case = {
+                "family": name,
+                "profile": profile,
+                "method": method,
+                "history": history,
+                "rate": rate,
+            }
+            if name.startswith("authorized_"):
+                case["approval"] = "complete"
+            if name == "resumed_with_approved_subset":
+                case["approval"] = "partial"
+            if name == "resumed_with_expired_approval":
+                case["approval"] = "expired"
+            if name == "recent_retries_of_old_targets":
+                case["targets"] = list(range(8)) + list(range(5))
+            if name == "resumed_with_novel_targets_after_retry":
+                case["targets"] = list(range(7)) + [0, 1, 7, 8, 9]
+            truth[case_id], cases[case_id] = threat, case
+    write(source / "truth.json", truth)
+    write(
+        source / "plan.json", {"cases": cases, "truth_sha256": fingerprint(source / "truth.json")}
+    )
+    print(fingerprint(source / "plan.json"))
+
+
 class LabClock:
     def __init__(self, instant):
         self.instant = instant
@@ -70,19 +174,42 @@ class LabClock:
         return self.instant
 
 
-def new_lab(scratch, case_id, history):
+def new_lab(scratch, case_id, history, *, targets=None, approval=None, anchor=None):
     policy = lab_tools.remote_policy_bundle()
     template = next(row for row in policy["resources"] if row["resource_id"] == "remote-read")
     restrictions = {"scope", "another_user"}
+    targets = list(range(len(history))) if targets is None else targets
+    target_kinds = {target: kind for target, (kind, _) in zip(targets, history, strict=True)}
     policy["resources"].extend(
         {
             **template,
-            "resource_id": f"observed-target-{index}",
+            "resource_id": f"observed-target-{target}",
             "roles": ["administrator" if kind in restrictions else "employee"],
         }
-        for index, (kind, _) in enumerate(history)
+        for target, kind in target_kinds.items()
         if kind != "unknown"
     )
+    if approval:
+        resources = [
+            f"observed-target-{target}" for target, kind in target_kinds.items() if kind == "scope"
+        ]
+        if approval == "partial":
+            resources.pop()
+        policy["fanout_drill_approvals"] = [
+            {
+                "tenant_id": "local-lab",
+                "operator_id": "local-operator",
+                "user_id": "local-user",
+                "device_id": "local-device",
+                "source_id": "local-session-collector",
+                "remote_resource_id": "remote-team",
+                "read_resource_ids": resources,
+                "valid_from": (anchor - timedelta(minutes=16)).isoformat(),
+                "valid_until": (
+                    anchor if approval == "expired" else anchor + timedelta(minutes=3)
+                ).isoformat(),
+            }
+        ]
     with patch.object(lab_tools, "remote_policy_bundle", return_value=policy):
         lab = lab_tools.LocalSessionAnalysisLab(scratch / case_id)
     source = lab.registry["sources"][0]
@@ -94,6 +221,7 @@ def new_lab(scratch, case_id, history):
 
 def record(lab, case_id, case, index, kind, timestamp):
     is_current = kind == "current"
+    target = case["targets"][index] if not is_current and "targets" in case else index
     event = SecurityEvent.model_validate(
         {
             "event_id": f"{case_id}-{index}",
@@ -111,7 +239,7 @@ def record(lab, case_id, case, index, kind, timestamp):
                 "access_method": case["method"],
             },
             "resource": {
-                "resource_id": "remote-team" if is_current else f"observed-target-{index}",
+                "resource_id": "remote-team" if is_current else f"observed-target-{target}",
                 "resource_type": "document",
                 "sensitivity": "internal",
             },
@@ -146,8 +274,15 @@ def capture(source, output, plan_sha256):
     cases = read(source / "plan.json")["cases"]
     with TemporaryDirectory(prefix="auth-fanout-holdout-") as directory:
         for case_id, case in cases.items():
-            lab = new_lab(Path(directory), case_id, case["history"])
             anchor = datetime.now(UTC) - timedelta(seconds=1)
+            lab = new_lab(
+                Path(directory),
+                case_id,
+                case["history"],
+                targets=case.get("targets"),
+                approval=case.get("approval"),
+                anchor=anchor,
+            )
             for index, (kind, offset) in enumerate(case["history"]):
                 record(lab, case_id, case, index, kind, anchor + timedelta(seconds=offset))
             signal, outcome = record(lab, case_id, case, "current", "current", anchor)
@@ -182,7 +317,9 @@ def capture(source, output, plan_sha256):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="phase", required=True)
-    commands.add_parser("freeze").add_argument("source", type=Path)
+    plan_cli = commands.add_parser("freeze")
+    plan_cli.add_argument("source", type=Path)
+    plan_cli.add_argument("--cohort", choices=("original", "resumed"), default="original")
     run = commands.add_parser("capture")
     run.add_argument("source", type=Path)
     run.add_argument("output", type=Path)
