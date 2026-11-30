@@ -1,6 +1,7 @@
 """Diagnose publisher-label sensitivity without changing labels or alerts."""
 
 import argparse
+import hashlib
 import json
 from collections import Counter
 from pathlib import Path
@@ -9,8 +10,9 @@ from zipfile import ZipFile
 
 import yaml
 
-from scripts.evaluate_local_remote_holdout import fingerprint, read, write
+from scripts.evaluate_local_remote_holdout import fingerprint, write
 from scripts.evaluate_public_apache_transfer import LABEL_MEMBER, SOURCE_SHA
+from scripts.evaluate_public_web_access import read_pinned
 from scripts.evaluate_public_web_target_crs import apache_logs
 
 
@@ -28,13 +30,10 @@ MATCHERS = {
 def analyze(source, reference, priority, baseline_sha, priority_sha):
     seal_path = priority / "seal.json"
     priorities = priority / "priorities.jsonl"
-    seal = read(seal_path)
-    if (
-        fingerprint(seal_path) != priority_sha or seal["kind"] != "apache"
-        or seal["baseline_seal"] != baseline_sha
-        or fingerprint(priorities) != seal["priorities_sha256"]
-    ):
-        raise ValueError("priority evidence does not match the expected seal")
+    message = "priority evidence does not match the expected seal"
+    seal = read_pinned(seal_path, priority_sha, message)
+    if seal["kind"] != "apache" or seal["baseline_seal"] != baseline_sha:
+        raise ValueError(message)
     if fingerprint(source) != SOURCE_SHA:
         raise ValueError("Apache source fingerprint mismatch")
     with ZipFile(source) as archive:
@@ -52,10 +51,13 @@ def analyze(source, reference, priority, baseline_sha, priority_sha):
     totals = {name: Counter() for name in MATCHERS}
     population = {name: Counter() for name in MATCHERS}
     count = 0
+    consumed = hashlib.sha256()
     with priorities.open("rb") as stream:
-        for count, ((line, earlier), observation) in enumerate(
-            zip(apache_logs(source, reference, baseline_sha), map(json.loads, stream), strict=True), 1
+        for count, ((line, earlier), raw) in enumerate(
+            zip(apache_logs(source, reference, baseline_sha), stream, strict=True), 1
         ):
+            consumed.update(raw)
+            observation = json.loads(raw)
             if observation["ordinal"] != count:
                 raise ValueError("priority and source row order differ")
             matches = {}
@@ -67,7 +69,7 @@ def analyze(source, reference, priority, baseline_sha, priority_sha):
                 population[name][category] += 1
                 if earlier is False and observation["priority"] is True:
                     totals[name][category] += 1
-    if count != seal["observations"] or fingerprint(priorities) != seal["priorities_sha256"]:
+    if count != seal["observations"] or consumed.hexdigest() != seal["priorities_sha256"]:
         raise ValueError("priority population changed")
     return {
         "baseline_seal": baseline_sha,

@@ -36,6 +36,17 @@ from app.zero_trust_models import (
 
 POLICY_PATH = Path(__file__).parents[1] / "data" / "zero-trust-policies.json"
 _RESTRICTION_RANK = {"ALLOW": 0, "STEP_UP": 1, "HOLD": 2, "DENY": 3}
+_LATERAL_MOVEMENT_RULE_ID = "bd4e5f60-7182-4d9e-bf0a-1b2c3d4e5f60"
+
+
+def _approvals_covering_denial(approvals, decision):
+    return [
+        (approval, targets) for approval, targets in approvals
+        if decision.action == "READ"
+        and decision.resource_id in targets
+        and approval.valid_from <= decision.observed_at
+        and decision.evaluated_at < approval.valid_until
+    ]
 
 
 class SessionConflict(ValueError):
@@ -276,6 +287,91 @@ class ZeroTrustOperations:
                 e["kind"] == "access" and e.get("allowed") and e.get("grant_hash") == grant_hash
                 for e in entries))
             return history, consumed
+
+    def has_recent_verified_scope_denial_fanout(
+        self, session_id: str, principal: Principal, *, input_digest: str, version: int,
+        now: datetime, operator_approvals=(),
+    ) -> bool:
+        """Read distinct resource denials for the same verified subject and device."""
+        with self._transaction() as (_, entries, _):
+            latest = self._latest(entries, principal.tenant_id, session_id)
+            if latest is None or (
+                latest["session"]["input_digest_sha256"], latest["session"]["version"]
+            ) != (input_digest, version):
+                raise SessionConflict("session changed during alert review")
+            current = SessionDecision.model_validate(latest["session"])
+            if (
+                current.signal_trust != "verified_source"
+                or current.operator_id != principal.subject
+                or current.policy_digest_sha256 != self.policy_digest
+                or current.action != "REMOTE_ACCESS"
+                or current.decision not in {"STEP_UP", "DENY"}
+                or (
+                    current.decision == "DENY"
+                    and _LATERAL_MOVEMENT_RULE_ID not in current.matched_rule_ids
+                )
+            ):
+                return False
+            short_start = current.observed_at - timedelta(minutes=10)
+            history_start = current.observed_at - timedelta(minutes=15)
+            followup_start = current.observed_at - timedelta(minutes=2)
+            recent_resources = set()
+            older_burst_resources = set()
+            known_before_followup = set()
+            followup_resources = set()
+            history_approvals = [
+                (approval, set(approval.read_resource_ids))
+                for approval in (*self.policy.fanout_drill_approvals, *operator_approvals)
+                if (approval.tenant_id, approval.operator_id, approval.user_id, approval.device_id,
+                    approval.source_id, approval.remote_resource_id) == (
+                    current.tenant_id, current.operator_id, current.user_id, current.device_id,
+                    current.signal_source_id, current.resource_id,
+                )
+                and approval.valid_from <= current.observed_at <= now < approval.valid_until
+                and set(current.evidence) <= {"behavior.distinct_resources_10m", "behavior.request_rate"}
+            ]
+            recent_approvals = history_approvals
+            for entry in entries:
+                if entry["kind"] != "decision":
+                    continue
+                item = entry["session"]
+                if (
+                    item["tenant_id"] != current.tenant_id
+                    or item["operator_id"] != current.operator_id
+                    or item["user_id"] != current.user_id
+                    or item["device_id"] != current.device_id
+                    or item["signal_trust"] != "verified_source"
+                    or item.get("signal_source_digest") != current.signal_source_digest
+                    or item["policy_digest_sha256"] != current.policy_digest_sha256
+                    or item["decision"] != "DENY"
+                    or "RESOURCE_SCOPE_DENIED" not in item["reason_codes"]
+                ):
+                    continue
+                historical = SessionDecision.model_validate(item)
+                if not (
+                    history_start < historical.observed_at <= current.observed_at
+                    and historical.evaluated_at <= current.evaluated_at <= now
+                ):
+                    continue
+                resource = historical.resource_id
+                history_approvals = _approvals_covering_denial(history_approvals, historical)
+                if historical.observed_at <= short_start:
+                    older_burst_resources.add(resource)
+                else:
+                    recent_resources.add(resource)
+                    recent_approvals = _approvals_covering_denial(recent_approvals, historical)
+                    if len(recent_resources) >= 8 and not recent_approvals:
+                        return True
+                if historical.observed_at <= followup_start:
+                    known_before_followup.add(resource)
+                else:
+                    followup_resources.add(resource)
+            # A near-threshold earlier burst must be followed by new targets, not retries.
+            return (
+                len(older_burst_resources) >= 7
+                and len(followup_resources - known_before_followup) >= 3
+                and not history_approvals
+            )
 
     def analysis_execution_access(self, session_id: str, principal: Principal,
                                   request_sha256: str, *, expected_version: int) -> dict:

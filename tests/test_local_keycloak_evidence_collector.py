@@ -1,3 +1,5 @@
+import json
+
 import httpx
 import pytest
 from jwt import InvalidTokenError
@@ -98,6 +100,41 @@ def test_collector_will_not_issue_terminal_receipt_after_exchange_starts(lab_set
             collector.attempts.cancel(event_id)
         with pytest.raises(KeyError):
             collector.probe_readiness(event_id)
+
+
+def test_triage_forwarding_preserves_existing_evaluation_and_uses_only_observed_evidence(lab_settings):
+    lab, settings = lab_settings
+    sent = []
+
+    def gateway(request):
+        body = json.loads(request.content)
+        sent.append((request.url.path, body))
+        if request.url.path.endswith("/signals/evaluate"):
+            return httpx.Response(200, json={"decision": "DENY", "grant_token": None})
+        if body.get("evidence", {}).get("schema_version") == "zt-signal-1":
+            raise httpx.ReadTimeout("triage unavailable")
+        return httpx.Response(200, json={"disposition": "cleared" if "evidence" in body else "needs_evidence"})
+
+    responses = iter([httpx.Response(400, json={"error": "invalid_grant"}), httpx.Response(503)])
+    with (
+        httpx.Client(transport=httpx.MockTransport(lambda _: next(responses))) as keycloak,
+        httpx.Client(base_url="http://testserver", transport=httpx.MockTransport(gateway)) as review,
+    ):
+        collector = LocalKeycloakEvidenceCollector(lab, settings, keycloak)
+        rejected = collector.sign_in(username="local", password="fixture-password", otp="fixture-otp")
+        evaluation, disposition = collector.evaluate_sign_in(rejected, review, headers={})
+        assert evaluation.json()["decision"] == "DENY" and disposition == "needs_evidence"
+        assert [path for path, _ in sent] == ["/zero-trust/signals/evaluate", "/zero-trust/auth-alerts/triage"]
+        assert sent[1][1]["event"] == sent[0][1]["event"]
+        assert sent[1][1]["evidence"] == sent[0][1]
+        unknown = collector.sign_in(username="local", password="fixture-password")
+        assert collector.evaluate_sign_in(unknown, review, headers={}) == (None, "needs_evidence")
+        assert set(sent[-1][1]) == {"event"}
+        event = collector.attempts.open("pre-auth-fixture")
+        receipt, disposition = collector.cancel_before_authentication(event.event_id, review, headers={})
+        assert disposition == "cleared" and sent[-1][1]["evidence"] == receipt.model_dump(mode="json")
+    assert all("fixture-password" not in json.dumps(body) and "fixture-otp" not in json.dumps(body)
+               for _, body in sent)
 
 
 def test_otp_binding_matches_verified_identity_and_the_exact_token(lab_settings):

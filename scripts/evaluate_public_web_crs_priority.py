@@ -1,14 +1,15 @@
 """Prioritize corroborated request-target observations while preserving all alerts."""
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
-from scripts.evaluate_local_remote_holdout import fingerprint, read, write
-from scripts.evaluate_public_web_access import access_record
+from scripts.evaluate_local_remote_holdout import fingerprint, write
+from scripts.evaluate_public_web_access import access_record, read_pinned
 from scripts.evaluate_public_web_target_crs import (
-    access_inputs,
     access_labels,
+    access_observations,
     apache_labels,
     apache_logs,
 )
@@ -43,14 +44,13 @@ def corroborated(line, rule_ids):
 
 def candidate_seal(args):
     seal_path = args.candidate / "seal.json"
-    seal = read(seal_path)
+    message = "candidate capture differs from the pinned prediction seal"
+    seal = read_pinned(seal_path, args.candidate_seal, message)
     predictions = args.candidate / "target-predictions.jsonl"
     if (
-        fingerprint(seal_path) != args.candidate_seal or seal["kind"] != args.kind
-        or seal["baseline_seal"] != args.baseline_seal
-        or fingerprint(predictions) != seal["predictions_sha256"]
+        seal["kind"] != args.kind or seal["baseline_seal"] != args.baseline_seal
     ):
-        raise ValueError("candidate capture differs from the pinned prediction seal")
+        raise ValueError(message)
     return seal, predictions
 
 
@@ -59,9 +59,7 @@ def observation_lines(args):
         for line, _ in apache_logs(args.source, args.reference, args.baseline_seal):
             yield line
         return
-    # Validate the original observation projection before using it.
-    list(access_inputs(args.reference, args.baseline_seal))
-    for row in read(args.reference / "observations.json"):
+    for row in access_observations(args.reference, args.baseline_seal):
         converted = access_record(row)
         yield converted[1] if converted is not None else None
 
@@ -71,15 +69,17 @@ def capture(args):
     args.output.mkdir()
     path = args.output / "priorities.jsonl"
     count = 0
+    consumed = hashlib.sha256()
     with predictions.open("rb") as source, path.open("xb") as out:
         for count, (record_line, line) in enumerate(zip(source, observation_lines(args), strict=True), 1):
+            consumed.update(record_line)
             row = json.loads(record_line)
             if row["ordinal"] != count:
                 raise ValueError("candidate and observation order differs")
             priority = row["alert"] is True and corroborated(line, row.get("rule_ids", []))
             out.write(canonical({"ordinal": count, "priority": priority}) + b"\n")
-    if count != seal["observations"]:
-        raise ValueError("observation count changed")
+    if count != seal["observations"] or consumed.hexdigest() != seal["predictions_sha256"]:
+        raise ValueError("candidate prediction stream changed")
     write(args.output / "seal.json", {
         "kind": args.kind, "observations": count,
         "candidate_seal": args.candidate_seal, "baseline_seal": args.baseline_seal,
@@ -88,17 +88,17 @@ def capture(args):
 
 
 def score(args):
-    _, predictions = candidate_seal(args)
+    candidate_capture, predictions = candidate_seal(args)
     seal_path = args.output / "seal.json"
-    seal = read(seal_path)
+    message = "priority capture differs from the pinned seal"
+    seal = read_pinned(seal_path, args.priority_seal, message)
     path = args.output / "priorities.jsonl"
     if (
-        fingerprint(seal_path) != args.priority_seal
-        or seal["candidate_seal"] != args.candidate_seal or seal["baseline_seal"] != args.baseline_seal
-        or seal["kind"] != args.kind or fingerprint(path) != seal["priorities_sha256"]
+        seal["candidate_seal"] != args.candidate_seal or seal["baseline_seal"] != args.baseline_seal
+        or seal["kind"] != args.kind
         or fingerprint(Path(__file__)) != seal["evaluator_sha256"]
     ):
-        raise ValueError("priority capture differs from the pinned seal")
+        raise ValueError(message)
     labels = (
         access_labels(args.source, args.reference, args.baseline_seal) if args.kind == "access"
         else apache_labels(args.source, args.reference, args.baseline_seal)
@@ -106,10 +106,13 @@ def score(args):
     previous, all_crs, prioritized = counts(), counts(), counts()
     regular = {"threat": 0, "normal": 0}
     count = existing_losses = 0
+    consumed_priorities, consumed_predictions = hashlib.sha256(), hashlib.sha256()
     with path.open("rb") as priority_stream, predictions.open("rb") as candidate_stream:
         for count, (line, candidate, (truth, old, _)) in enumerate(
             zip(priority_stream, candidate_stream, labels, strict=True), 1
         ):
+            consumed_priorities.update(line)
+            consumed_predictions.update(candidate)
             priority, added = json.loads(line), json.loads(candidate)
             if priority["ordinal"] != added["ordinal"] or priority["ordinal"] != count:
                 raise ValueError("priority, candidate and label rows differ")
@@ -124,7 +127,11 @@ def score(args):
             existing_losses += truth and old is True and priority_outcome is not True
             if old is False and detected and not elevated:
                 regular["threat" if truth else "normal"] += 1
-    if count != seal["observations"] or fingerprint(path) != seal["priorities_sha256"]:
+    if (
+        count != seal["observations"] or count != candidate_capture["observations"]
+        or consumed_priorities.hexdigest() != seal["priorities_sha256"]
+        or consumed_predictions.hexdigest() != candidate_capture["predictions_sha256"]
+    ):
         raise ValueError("priority prediction population changed")
     write(args.output / "report.json", {
         "capture": seal, "priority_seal": args.priority_seal,

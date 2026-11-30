@@ -1,7 +1,7 @@
 import asyncio
 import json
 from datetime import UTC, datetime, timedelta
-from unittest.mock import AsyncMock, Mock
+from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
 from fastapi.testclient import TestClient
@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 import scripts.local_session_analysis_lab as session_lab
 from app import main
 from app.analyzers.hybrid import HybridAnalyzer
+from app.analyzers.openai_analyzer import OpenAIAnalyzer
 from app.config import Settings
 from app.grounded_prompting import grounded_input, grounded_system_instructions
 from app.models import SecurityAssessment, ViolationType
@@ -94,6 +95,57 @@ def test_verified_denial_survives_model_unavailability(lab):
     assert result.violation_type == ViolationType.ACCESS_POLICY_VIOLATION
     assert "verified_session.policy.mfa_required" in result.evidence
     assert result.recommended_action == "HOLD_FOR_REVIEW"
+
+
+@pytest.mark.parametrize(
+    ("enabled", "scenario_name", "send_context", "expect_scoped_profile"),
+    [
+        (True, "permitted_team", True, True),
+        (True, "required_mfa_unknown", True, True),
+        (True, "permitted_team", False, False),
+        (False, "permitted_team", True, False),
+    ],
+)
+def test_openai_low_profile_is_scoped_to_verified_sessions(
+    lab, enabled, scenario_name, send_context, expect_scoped_profile
+):
+    signed, context = lab.create(next(row for row in SCENARIOS if row[0] == scenario_name))
+    settings = Settings(
+        _env_file=None,
+        openai_api_key="test-placeholder",
+        openai_prompt_mode="grounded",
+        openai_model="test-configured-model",
+        openai_temperature=0,
+        openai_verified_remote_low_enabled=enabled,
+    )
+
+    async def run():
+        llm = OpenAIAnalyzer(settings)
+        try:
+            if send_context:
+                await llm.analyze_with_evidence(signed.event, context)
+            else:
+                await llm.analyze(signed.event)
+        finally:
+            await llm.close()
+
+    with patch(
+        "app.analyzers.openai_analyzer.parse_structured_response", new_callable=AsyncMock
+    ) as parse:
+        parse.return_value = (Mock(output_parsed=assessment()), None)
+        asyncio.run(run())
+    parse.assert_awaited_once()
+    request = parse.await_args.kwargs
+    if expect_scoped_profile:
+        assert request["model"] == "gpt-5.4-mini-2026-03-17"
+        assert request["reasoning"] == {"effort": "low"}
+        assert request["max_output_tokens"] == 1400
+        assert "temperature" not in request
+    else:
+        assert request["model"] == "test-configured-model"
+        assert request["reasoning"] == {"effort": "none"}
+        assert request["max_output_tokens"] == 800
+        assert request["temperature"] == 0
 
 
 def test_outstanding_signed_challenge_does_not_clear_generic_rule(lab):

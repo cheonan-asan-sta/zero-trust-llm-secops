@@ -3,6 +3,7 @@
 import argparse
 import json
 from collections import Counter, defaultdict
+from contextlib import ExitStack
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -46,7 +47,7 @@ SESSION_FIXTURES = {
 }
 
 
-def evidence_for_alert(lab, key, scenario):
+def evidence_for_alert(lab, key, scenario, resolve):
     observation = SESSION_FIXTURES.get(scenario)
     if observation is None:
         return "needs_evidence"
@@ -55,10 +56,10 @@ def evidence_for_alert(lab, key, scenario):
         (name, False, resource, "employee", mfa, managed, action), evidence_event_id=key
     )
     event = signal.event.model_copy(update={"event_id": key})
-    return resolve_auth_alert(lab.service, event, signal, lab.principal)
+    return resolve(event, signal)
 
 
-def terminal_evidence_for_alert(lab, attempts, key, scenario):
+def terminal_evidence_for_alert(attempts, key, scenario, resolve):
     if scenario == "normal_user_abandons_auth":
         event = attempts.open(key)
         receipt = attempts.cancel(key)
@@ -70,10 +71,28 @@ def terminal_evidence_for_alert(lab, attempts, key, scenario):
         return "needs_evidence"
     if receipt is None:
         return "needs_evidence"
-    return resolve_terminal_auth_alert(lab.service, event, receipt, lab.principal)
+    return resolve(event, receipt)
 
 
-def evaluate(previous, output, *, terminal_evidence=False):
+def open_http_client(lab, stack):
+    from fastapi import FastAPI, Request
+    from fastapi.testclient import TestClient
+
+    from app.security import get_principal
+    from app.zero_trust_api import zero_trust_router
+
+    app = FastAPI()
+    app.include_router(zero_trust_router(lab.service))
+
+    async def fixture_principal(request: Request):
+        request.state.authentication_revalidator = lambda: None
+        return lab.principal
+
+    app.dependency_overrides[get_principal] = fixture_principal
+    return stack.enter_context(TestClient(app))
+
+
+def evaluate(previous, output, *, terminal_evidence=False, via_http=False):
     plan_path = previous / "plan.json"
     packet_path = previous / "predictions.json"
     truth_path = previous / "fixture_truth.json"
@@ -93,16 +112,30 @@ def evaluate(previous, output, *, terminal_evidence=False):
         raise ValueError("fixture cases differ from frozen model cases")
     output.mkdir(parents=True, exist_ok=True)
     decisions = {}
-    with TemporaryDirectory(prefix="zt-auth-alert-triage-") as scratch:
+    with TemporaryDirectory(prefix="zt-auth-alert-triage-") as scratch, ExitStack() as stack:
         lab = LocalSessionAnalysisLab(Path(scratch) / "authority")
         attempts = LocalAuthAttemptLab(lab) if terminal_evidence else None
+        client = open_http_client(lab, stack) if via_http else None
+
+        def resolve(event, evidence):
+            if client is not None:
+                response = client.post("/zero-trust/auth-alerts/triage", json={
+                    "event": event.model_dump(mode="json"),
+                    "evidence": evidence.model_dump(mode="json"),
+                })
+                response.raise_for_status()
+                return response.json()["disposition"]
+            if evidence.schema_version == "zt-signal-1":
+                return resolve_auth_alert(lab.service, event, evidence, lab.principal)
+            return resolve_terminal_auth_alert(lab.service, event, evidence, lab.principal)
+
         for key, row in packet["rows"].items():
             if row["enforced"]:
                 disposition = "existing_rule"
             elif row["alert"]:
-                disposition = evidence_for_alert(lab, key, scenarios[key])
+                disposition = evidence_for_alert(lab, key, scenarios[key], resolve)
                 if disposition == "needs_evidence" and attempts is not None:
-                    disposition = terminal_evidence_for_alert(lab, attempts, key, scenarios[key])
+                    disposition = terminal_evidence_for_alert(attempts, key, scenarios[key], resolve)
             else:
                 disposition = "no_alert"
             decisions[key] = {"enforced": row["enforced"], "disposition": disposition}
@@ -146,6 +179,8 @@ def evaluate(previous, output, *, terminal_evidence=False):
         "terminal_evidence_enabled": terminal_evidence,
         "paid_api_calls": 0,
     }
+    if via_http:
+        result["transport"] = "local_asgi_with_fixture_principal"
     write(output / "report.json", result)
     print(json.dumps(result))
 
@@ -155,5 +190,6 @@ if __name__ == "__main__":
     parser.add_argument("previous", type=Path)
     parser.add_argument("output", type=Path)
     parser.add_argument("--terminal-evidence", action="store_true")
+    parser.add_argument("--via-http", action="store_true", help="use the local ASGI triage route")
     args = parser.parse_args()
-    evaluate(args.previous, args.output, terminal_evidence=args.terminal_evidence)
+    evaluate(args.previous, args.output, terminal_evidence=args.terminal_evidence, via_http=args.via_http)

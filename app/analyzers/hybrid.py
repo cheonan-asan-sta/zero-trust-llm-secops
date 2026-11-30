@@ -13,7 +13,11 @@ from app.models import (
     SecurityEvent,
     ViolationType,
 )
-from app.services.session_analysis_evidence import LIVE_SESSION_SCOPE, VerifiedSessionContext
+from app.services.session_analysis_evidence import (
+    LIVE_SESSION_SCOPE,
+    VerifiedSessionContext,
+    required_mfa_challenge_unsatisfied,
+)
 
 _RISK_ORDER = {
     RiskLevel.LOW: 0,
@@ -121,9 +125,7 @@ def _verified_session_baseline(event, facts, baseline):
             ("policy.mfa_required", "signal.mfa_observation"),
         ),
         (
-            policy["mfa_required"] is True
-            and session["challenge_pending"] is True
-            and "SIGNED_MFA_CHALLENGE_REQUIRED" in session["reason_codes"],
+            required_mfa_challenge_unsatisfied(policy, session),
             ("policy.mfa_required", "session.challenge_pending", "session.reason_codes"),
         ),
         (

@@ -27,6 +27,14 @@ _TIMESTAMP_TYPE = datetime
 _REMOTE_LOGON_RULE_ID = "d1e2f3a4-b5c6-4d7e-8f90-a1b2c3d4e5f6"
 
 
+def required_mfa_challenge_unsatisfied(policy: dict, session: dict) -> bool:
+    return (
+        policy["mfa_required"] is True
+        and session["challenge_pending"] is True
+        and "SIGNED_MFA_CHALLENGE_REQUIRED" in session["reason_codes"]
+    )
+
+
 def event_digest(event: SecurityEvent) -> str:
     return hashlib.sha256(
         json.dumps(

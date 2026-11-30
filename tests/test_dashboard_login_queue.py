@@ -13,8 +13,8 @@ from app import login_queue_api, main, security
 from app.config import Settings
 from app.models import SecurityEvent
 from app.scenarios import synthetic_events
+from app.services import login_delivery_spool
 from app.services.sqlite_audit import SQLiteAuditStore
-from scripts import login_delivery_spool
 from scripts.keycloak_login_evidence import KeycloakLoginAnalysisCollector
 from scripts.login_delivery_spool import LoginDeliverySpool, LoginRetryPolicy
 

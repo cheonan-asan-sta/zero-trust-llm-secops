@@ -9,6 +9,7 @@ from pathlib import Path
 
 from scripts.evaluate_local_remote_holdout import fingerprint, read, write
 from scripts.evaluate_public_successful_post import (
+    csv_source,
     file_digests,
     published_truth,
     selected,
@@ -39,9 +40,8 @@ def safe_address(value):
         return ""
 
 
-def request_events(source):
-    with source.open(encoding="utf-8-sig", newline="") as stream:
-        reader = csv.reader(stream)
+def request_events(source, *, expected_sha=None):
+    with csv_source(source, expected_sha) as reader:
         fields = next(reader)
         for ordinal, cells in enumerate(reader, 1):
             if len(cells) != len(fields):
