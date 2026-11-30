@@ -53,6 +53,23 @@ def resolve_auth_alert(
     try:
         context = collect_session_evidence(service, signal, principal)
         facts = context.for_event(event)
+        session = facts["session"]
+        if session["decision"] in {"DENY", "STEP_UP"} and (
+            not POLICY_RESTRICTIONS.isdisjoint(session["reason_codes"])
+            or required_mfa_challenge_unsatisfied(facts["policy"], session)
+        ):
+            return "confirmed"
+        if (
+            event.action == "REMOTE_ACCESS"
+            and session["decision"] == "STEP_UP"
+            and session["only_generic_remote_logon_rule_matched"]
+            and service.has_recent_verified_scope_denial_fanout(
+                signal.session_id, principal, input_digest=session["input_digest_sha256"],
+                version=session["version"], now=datetime.now(UTC),
+            )
+        ):
+            context.for_event(event)
+            return "confirmed"
     except (
         SignalRejected,
         SignalRegistryUnavailable,
@@ -63,12 +80,6 @@ def resolve_auth_alert(
     ):
         return "needs_evidence"
 
-    session = facts["session"]
-    if session["decision"] in {"DENY", "STEP_UP"} and (
-        not POLICY_RESTRICTIONS.isdisjoint(session["reason_codes"])
-        or required_mfa_challenge_unsatisfied(facts["policy"], session)
-    ):
-        return "confirmed"
     if session["approval_currently_usable"]:
         return "cleared"
     return "needs_evidence"

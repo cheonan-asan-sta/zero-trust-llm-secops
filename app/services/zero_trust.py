@@ -277,6 +277,53 @@ class ZeroTrustOperations:
                 for e in entries))
             return history, consumed
 
+    def has_recent_verified_scope_denial_fanout(
+        self, session_id: str, principal: Principal, *, input_digest: str, version: int,
+        now: datetime,
+    ) -> bool:
+        """Read distinct resource denials for the same verified subject and device."""
+        with self._transaction() as (_, entries, _):
+            latest = self._latest(entries, principal.tenant_id, session_id)
+            if latest is None or (
+                latest["session"]["input_digest_sha256"], latest["session"]["version"]
+            ) != (input_digest, version):
+                raise SessionConflict("session changed during alert review")
+            current = SessionDecision.model_validate(latest["session"])
+            if (
+                current.signal_trust != "verified_source"
+                or current.operator_id != principal.subject
+                or current.policy_digest_sha256 != self.policy_digest
+                or current.decision != "STEP_UP"
+            ):
+                return False
+            start = current.observed_at - timedelta(minutes=10)
+            resources = set()
+            for entry in entries:
+                if entry["kind"] != "decision":
+                    continue
+                item = entry["session"]
+                if (
+                    item["tenant_id"] != current.tenant_id
+                    or item["operator_id"] != current.operator_id
+                    or item["user_id"] != current.user_id
+                    or item["device_id"] != current.device_id
+                    or item["signal_trust"] != "verified_source"
+                    or item.get("signal_source_digest") != current.signal_source_digest
+                    or item["policy_digest_sha256"] != current.policy_digest_sha256
+                    or item["decision"] != "DENY"
+                    or "RESOURCE_SCOPE_DENIED" not in item["reason_codes"]
+                ):
+                    continue
+                historical = SessionDecision.model_validate(item)
+                if (
+                    start < historical.observed_at <= current.observed_at
+                    and historical.evaluated_at <= current.evaluated_at <= now
+                ):
+                    resources.add(historical.resource_id)
+                    if len(resources) >= 8:
+                        return True
+            return False
+
     def analysis_execution_access(self, session_id: str, principal: Principal,
                                   request_sha256: str, *, expected_version: int) -> dict:
         """Read the exact current grant's execution consumption, exposing no token/hash.

@@ -9,6 +9,7 @@ from pydantic import SecretStr
 from app.config import Settings
 from app.services.auth_alert_triage import resolve_auth_alert
 from app.zero_trust_api import zero_trust_router
+from scripts import local_session_analysis_lab as session_lab
 from scripts.local_auth_attempt_lab import LocalAuthAttemptLab
 from scripts.local_session_analysis_lab import LocalSessionAnalysisLab
 
@@ -81,6 +82,47 @@ def test_triage_confirms_server_rejection_of_unregistered_resource(tmp_path):
         ("unregistered_resource", True, "unregistered", "employee", "success", True, "READ")
     )
     assert resolve_auth_alert(lab.service, signed.event, signed, lab.principal) == "confirmed"
+
+
+@pytest.mark.parametrize(
+    ("kind", "expected"),
+    [
+        ("seven-denials", "needs_evidence"),
+        ("eight-denials", "confirmed"),
+        ("repeated-resource", "needs_evidence"),
+        ("approved-reads", "needs_evidence"),
+        ("later-denials", "needs_evidence"),
+    ],
+)
+def test_triage_uses_prior_distinct_verified_scope_denials(tmp_path, monkeypatch, kind, expected):
+    bundle = session_lab.remote_policy_bundle()
+    template = next(row for row in bundle["resources"] if row["resource_id"] == "remote-read")
+    bundle["resources"].extend(
+        {**template, "resource_id": f"separate-resource-{i}",
+         "roles": ["employee" if kind == "approved-reads" else "administrator"]}
+        for i in range(8)
+    )
+    monkeypatch.setattr(session_lab, "remote_policy_bundle", lambda: bundle)
+    lab = LocalSessionAnalysisLab(tmp_path / "lab")
+
+    def observe_current():
+        signal, context = lab.create(
+            ("current", False, "remote-team", "employee", "success", True, "REMOTE_ACCESS")
+        )
+        assert context.for_event(signal.event)["session"]["only_generic_remote_logon_rule_matched"]
+        return signal
+
+    signal = observe_current() if kind == "later-denials" else None
+    for i in range(7 if kind == "seven-denials" else 8):
+        resource = f"separate-resource-{0 if kind == 'repeated-resource' else i}"
+        prior, context = lab.create(("prior", False, resource, "employee", "success", True, "READ"))
+        assert context.for_event(prior.event)["session"]["decision"] == (
+            "ALLOW" if kind == "approved-reads" else "DENY"
+        )
+    signal = signal or observe_current()
+    history = lab.service.history(signal.session_id, lab.principal)
+    assert resolve_auth_alert(lab.service, signal.event, signal, lab.principal) == expected
+    assert lab.service.history(signal.session_id, lab.principal) == history
 
 
 def test_auth_alert_triage_api_is_read_only_and_uses_current_evidence(tmp_path, monkeypatch):
