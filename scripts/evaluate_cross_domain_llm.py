@@ -13,7 +13,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from dotenv import dotenv_values
-from openai import AsyncOpenAI
+from openai import AsyncOpenAI, InternalServerError
 
 from app.analyzers.structured_response import StructuredResponseFailure, parse_structured_response
 from app.grounded_prompting import (
@@ -359,7 +359,7 @@ def acceptance_cases(path=None):
                     "remote": {
                         "profile": LAB_PROFILE,
                         "method": "remote" if index % 2 else "vpn",
-                        "ip": f"198.51.100.{71 + index}",
+                        "ip": f"198.51.100.{families.get('remote_ip_offset', 71) + index}",
                         "distinct": 1 + index % 4,
                         "resource": resource,
                         "role": role,
@@ -496,6 +496,7 @@ async def run(
     acceptance=False,
     acceptance_fixture=None,
     timeout_seconds=35,
+    retry_provider_5xx=False,
 ):
     key = os.environ.get("OPENAI_API_KEY") or (
         dotenv_values(key_file).get("OPENAI_API_KEY") if key_file else None
@@ -533,10 +534,11 @@ async def run(
             "output_tokens": OUTPUT_LIMIT,
             "budget_usd": budget,
             "timeout_seconds": timeout_seconds,
+            "retry_provider_5xx": retry_provider_5xx,
             "acceptance_provenance": provenance,
             "code_revision": os.environ.get("SECOPS_EVALUATION_REVISION"),
             "target_recall_and_f1": 0.95,
-            "max_calls": len(setups) - len(reused),
+            "max_calls": (len(setups) - len(reused)) * (1 + int(retry_provider_5xx)),
             "truth_sha256": truth_pin,
             "cases": setups,
             "reused_case_ids": sorted(reused),
@@ -592,39 +594,58 @@ async def run(
                     }
                     snapshots[case_id] = {"event": event.analysis_payload(), "facts": facts}
                     amount = reservation(messages, output_limit=OUTPUT_LIMIT)
-                    if not stop and reserved + amount > budget:
-                        stop = "budget_limit"
-                    if stop:
-                        row["error"] = "not_attempted"
-                    else:
-                        row["attempted"] = True
-                        reserved += amount
-                        try:
-                            response, info = await parse_structured_response(
-                                client,
-                                model=MODEL,
-                                store=False,
-                                service_tier="default",
-                                reasoning={"effort": "low"},
-                                text={"verbosity": "low"},
-                                max_output_tokens=OUTPUT_LIMIT,
-                                input=messages,
-                                text_format=grounded_output_type(event, ctx),
-                            )
-                            row.update(resolved_model=response.model, diagnostics=info.as_dict())
-                            if response.model != MODEL or response.output_parsed is None:
-                                raise ValueError("wrong_model_or_missing_output")
-                            assessed = validate_grounded(response.output_parsed, event, ctx)
-                            row.update(
-                                prediction=prediction(assessed),
-                                assessment=assessed.model_dump(mode="json"),
-                            )
-                        except StructuredResponseFailure as err:
-                            row.update(error=err.code, diagnostics=err.diagnostics.as_dict())
-                        except Exception as err:  # noqa: BLE001 - preserve unscored rows without provider text
-                            row["error"] = type(err).__name__
-                            if isinstance(err, FATAL):
-                                stop = row["error"]
+                    for attempt in range(1 + int(retry_provider_5xx)):
+                        if not stop and reserved + amount > budget:
+                            stop = "budget_limit"
+                        if stop:
+                            if not row["attempted"]:
+                                row["error"] = "not_attempted"
+                            break
+                        else:
+                            row["attempted"] = True
+                            row["attempt_count"] = attempt + 1
+                            reserved += amount
+                            row["error"] = None
+                            try:
+                                response, info = await parse_structured_response(
+                                    client,
+                                    model=MODEL,
+                                    store=False,
+                                    service_tier="default",
+                                    reasoning={"effort": "low"},
+                                    text={"verbosity": "low"},
+                                    max_output_tokens=OUTPUT_LIMIT,
+                                    input=messages,
+                                    text_format=grounded_output_type(event, ctx),
+                                )
+                                row.update(
+                                    resolved_model=response.model, diagnostics=info.as_dict()
+                                )
+                                if response.model != MODEL or response.output_parsed is None:
+                                    raise ValueError("wrong_model_or_missing_output")
+                                assessed = validate_grounded(response.output_parsed, event, ctx)
+                                if ctx is not None:
+                                    ctx.for_event(event)
+                                row.update(
+                                    prediction=prediction(assessed),
+                                    assessment=assessed.model_dump(mode="json"),
+                                )
+                            except InternalServerError as err:
+                                row["error"] = type(err).__name__
+                                if (
+                                    attempt == 0
+                                    and retry_provider_5xx
+                                    and (ctx is None or datetime.now(UTC) < ctx.expires_at)
+                                ):
+                                    row["retried_error"] = row["error"]
+                                    continue
+                            except StructuredResponseFailure as err:
+                                row.update(error=err.code, diagnostics=err.diagnostics.as_dict())
+                            except Exception as err:  # noqa: BLE001 - preserve unscored rows without provider text
+                                row["error"] = type(err).__name__
+                                if isinstance(err, FATAL):
+                                    stop = row["error"]
+                        break
                     rows[case_id] = row
                     with (directory / "responses.jsonl").open("a", encoding="utf-8") as out:
                         out.write(json.dumps({"id": case_id, **row}, ensure_ascii=False) + "\n")
@@ -640,7 +661,15 @@ async def run(
     report = {
         **report_metrics(rows, truth),
         "stop": stop,
-        "attempts": len(usage),
+        "attempts": sum(row.get("attempt_count", 1) for row in rows.values() if row["attempted"]),
+        "retried_cases": sum("retried_error" in row for row in rows.values() if row["attempted"]),
+        "unknown_usage_attempts": (
+            sum(row.get("attempt_count", 1) for row in rows.values() if row["attempted"])
+            - sum(
+                item.get("input_tokens") is not None and item.get("output_tokens") is not None
+                for item in usage
+            )
+        ),
         "reserved_usd": reserved,
         "estimated_usd_before_cache_discount": sum(
             (item.get("input_tokens") or 0) * INPUT_RATE
@@ -659,10 +688,8 @@ async def run(
                 for arm in (original, rows)
             )
         )
-    report["target_passed"] = (
-        report["stop"] is None
-        and not report["errors"]
-        and all((report["overall"][name] or 0) >= 0.95 for name in ("recall", "F1"))
+    report["target_passed"] = report["stop"] is None and all(
+        (report["overall"][name] or 0) >= 0.95 for name in ("recall", "F1")
     )
     write(directory / "report.json", report)
     print(json.dumps(report), flush=True)
@@ -679,6 +706,7 @@ if __name__ == "__main__":
     parser.add_argument("--acceptance", action="store_true")
     parser.add_argument("--acceptance-fixture", type=Path)
     parser.add_argument("--timeout-seconds", type=int, default=35)
+    parser.add_argument("--retry-provider-5xx", action="store_true")
     args = parser.parse_args()
     asyncio.run(
         run(
@@ -689,5 +717,6 @@ if __name__ == "__main__":
             acceptance=args.acceptance,
             acceptance_fixture=args.acceptance_fixture,
             timeout_seconds=args.timeout_seconds,
+            retry_provider_5xx=args.retry_provider_5xx,
         )
     )

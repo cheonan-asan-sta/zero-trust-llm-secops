@@ -115,7 +115,12 @@ OBSERVATION_ACTION_REVIEW = {
         "an applicable backup exception and distinguish public or sub-threshold data."
     ),
     "READ": (
-        "For READ, check the active exception scope before labeling device risk. "
+        "For READ, first compare an explicit resource.required_role with user.role. "
+        "A mismatch without a matching authorization exception is ACCESS_POLICY_VIOLATION; "
+        "this standalone scope check applies to READ even if an ADMIN-only Sigma rule "
+        "did not match. Cite resource.required_role and user.role. A missing required role "
+        "is not a mismatch. If the roles match, continue checking the other signals. "
+        "Also check the active exception scope before labeling device risk. "
         "When exception_context.matches_event_context is true, the recorded operational "
         "exception covers the same READ, and the only concern is unmanaged plus unknown "
         "posture, return NORMAL with HOLD_FOR_REVIEW. Unverified issuer authority is a "
