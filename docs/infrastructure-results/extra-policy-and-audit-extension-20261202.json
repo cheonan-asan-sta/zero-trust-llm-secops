@@ -386,6 +386,16 @@
     "source_commit": "97b54e3",
     "tests": 69
   },
+  "linux_release_confirmation": {
+    "errors": 0,
+    "failures": 0,
+    "passed": 9239,
+    "report_sha256": "b03d60b832f520d6c28125a100a82c0b593050aa1d4301fddfdce278eb574f80",
+    "skipped": 7,
+    "source_archive_sha256": "74487d5802954608a6f853002ca74db039f29a098b5e34f10cb6dd7c90d52fe4",
+    "source_commit": "6b9a14e",
+    "tests": 9246
+  },
   "linux_shared_admission": {
     "errors": 0,
     "failures": 0,
