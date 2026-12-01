@@ -285,6 +285,7 @@ ViewerPrincipal = Annotated[Principal, Depends(require_roles(Role.VIEWER))]
 AnalystPrincipal = Annotated[Principal, Depends(require_roles(Role.ANALYST))]
 ResponderPrincipal = Annotated[Principal, Depends(require_roles(Role.RESPONDER))]
 AdminPrincipal = Annotated[Principal, Depends(require_roles(Role.ADMIN))]
+MetricsPrincipal = Annotated[Principal, Depends(require_roles(Role.ADMIN, Role.METRICS))]
 
 
 class AnalysisCapacityExceeded(RuntimeError):
@@ -1678,7 +1679,7 @@ async def metrics(request: Request, principal: ViewerPrincipal) -> MetricsSummar
 
 
 @app.get("/internal/metrics", include_in_schema=False)
-def prometheus_metrics(_: AdminPrincipal) -> Response:
+def prometheus_metrics(_: MetricsPrincipal) -> Response:
     return Response(content=generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 

@@ -26,13 +26,15 @@ class Role(str, Enum):
     ANALYST = "analyst"
     RESPONDER = "responder"
     ADMIN = "admin"
+    METRICS = "metrics"
 
 
 _ROLE_IMPLICATIONS = {
     Role.VIEWER: {Role.VIEWER},
     Role.ANALYST: {Role.VIEWER, Role.ANALYST},
     Role.RESPONDER: {Role.VIEWER, Role.ANALYST, Role.RESPONDER},
-    Role.ADMIN: set(Role),
+    Role.ADMIN: {Role.VIEWER, Role.ANALYST, Role.RESPONDER, Role.ADMIN},
+    Role.METRICS: {Role.METRICS},
 }
 
 

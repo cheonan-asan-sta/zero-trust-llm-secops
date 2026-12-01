@@ -1,0 +1,60 @@
+rule_files:
+  - hybrid-alerts.yaml
+evaluation_interval: 15s
+tests:
+  - name: local_models_fail_without_rule_only_masking_and_recover
+    interval: 15s
+    input_series:
+      - {series: 'up{job="zt-hybrid",instance="local"}', values: '1+0x38'}
+      - {series: 'secops_hybrid_analysis_routes_total{job="zt-hybrid",instance="local",state="model_reviewed",fallback_reason="none"}', values: '0+0x5 0+3x33'}
+      - {series: 'secops_hybrid_analysis_routes_total{job="zt-hybrid",instance="local",state="rule_only",fallback_reason="none"}', values: '0+100x38'}
+      - {series: 'secops_hybrid_analysis_routes_total{job="zt-hybrid",instance="local",state="rule_fallback",fallback_reason="timeout"}', values: '0 0 4+0x36'}
+      - {series: 'secops_hybrid_analysis_routes_total{job="zt-hybrid",instance="local",state="rule_fallback",fallback_reason="provider_cooldown"}', values: '0+0x38'}
+    alert_rule_test:
+      - {eval_time: 1m, alertname: C01HybridModelReviewFailures, exp_alerts: []}
+      - eval_time: 1m30s
+        alertname: C01HybridModelReviewFailures
+        exp_alerts:
+          - exp_labels: {job: zt-hybrid, instance: local, severity: warning}
+      - {eval_time: 1m30s, alertname: C01HybridModelCallsDeferred, exp_alerts: []}
+      - {eval_time: 3m, alertname: C01HybridModelReviewFailures, exp_alerts: []}
+  - name: cooldown_without_failed_review_and_missing_scrape_follow_separate_paths
+    interval: 15s
+    input_series:
+      - {series: 'up{job="zt-hybrid",instance="local"}', values: '1+0x7 0+0x11 1+0x20'}
+      - {series: 'secops_hybrid_analysis_routes_total{job="zt-hybrid",instance="local",state="model_reviewed",fallback_reason="none"}', values: '0+0x38'}
+      - {series: 'secops_hybrid_analysis_routes_total{job="zt-hybrid",instance="local",state="rule_fallback",fallback_reason="timeout"}', values: '0+0x38'}
+      - {series: 'secops_hybrid_analysis_routes_total{job="zt-hybrid",instance="local",state="rule_fallback",fallback_reason="provider_cooldown"}', values: '0 0 5+0x36'}
+    alert_rule_test:
+      - {eval_time: 1m30s, alertname: C01HybridModelReviewFailures, exp_alerts: []}
+      - eval_time: 1m30s
+        alertname: C01HybridModelCallsDeferred
+        exp_alerts:
+          - exp_labels: {job: zt-hybrid, instance: local, severity: warning}
+      - {eval_time: 2m30s, alertname: C01HybridModelCallsDeferred, exp_alerts: []}
+      - {eval_time: 2m30s, alertname: C01HybridMetricsUnavailable, exp_alerts: []}
+      - eval_time: 3m
+        alertname: C01HybridMetricsUnavailable
+        exp_alerts:
+          - exp_labels: {job: zt-hybrid, instance: local, severity: warning}
+      - {eval_time: 8m, alertname: C01HybridMetricsUnavailable, exp_alerts: []}
+      - {eval_time: 8m, alertname: C01HybridModelCallsDeferred, exp_alerts: []}
+  - name: low_volume_reset_and_other_job_do_not_fire
+    interval: 15s
+    input_series:
+      - {series: 'up{job="zt-hybrid",instance="local"}', values: '1+0x23'}
+      - {series: 'secops_hybrid_analysis_routes_total{job="zt-hybrid",instance="local",state="model_reviewed",fallback_reason="none"}', values: '0+0x23'}
+      - {series: 'secops_hybrid_analysis_routes_total{job="zt-hybrid",instance="local",state="rule_fallback",fallback_reason="invalid_response"}', values: '8+0x2 0 0 1+0x18'}
+      - {series: 'up{job="unrelated",instance="local"}', values: '0+0x23'}
+      - {series: 'secops_hybrid_analysis_routes_total{job="unrelated",instance="local",state="rule_fallback",fallback_reason="provider_cooldown"}', values: '0+12x23'}
+    alert_rule_test:
+      - {eval_time: 4m, alertname: C01HybridModelReviewFailures, exp_alerts: []}
+      - {eval_time: 4m, alertname: C01HybridModelCallsDeferred, exp_alerts: []}
+      - {eval_time: 4m, alertname: C01HybridMetricsUnavailable, exp_alerts: []}
+  - name: target_not_configured
+    interval: 15s
+    input_series: []
+    alert_rule_test:
+      - {eval_time: 4m, alertname: C01HybridModelReviewFailures, exp_alerts: []}
+      - {eval_time: 4m, alertname: C01HybridModelCallsDeferred, exp_alerts: []}
+      - {eval_time: 4m, alertname: C01HybridMetricsUnavailable, exp_alerts: []}

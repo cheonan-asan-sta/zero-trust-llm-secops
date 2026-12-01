@@ -74,6 +74,36 @@ worker의 프로세스 생존과 AWS 구독 상태는 이 조회 API만으로 �
 
 **경로별 분석 시간**은 선택한 기간에 기록된 규칙 단독, 모델 검토 완료, 규칙 전환의 평균과 P95를 각각 보여줍니다. 규칙 전환 사유에서도 같은 값을 확인할 수 있어, 응답 시간 초과와 호출 대기 중 건너뛴 분석을 따로 살펴볼 수 있습니다. P95는 값을 작은 순서로 정렬한 뒤 `올림(0.95 × 건수)`번째 값입니다. 이 시간은 분석 요청 처리 시작부터 감사 저장 직전까지이며, API 전체 응답 시간은 별도로 측정합니다.
 
+### Hybrid 경보 연결
+
+선택형 `zt-hybrid` 스크레이프는 분석 API의 `/internal/metrics`를 읽습니다. API 키 계정 파일에서 모니터링 전용 계정에 `roles: ["metrics"]`를 설정합니다. 이 역할로 가져오는 값은 API 인스턴스의 집계이며, 테넌트의 감사 기록과 접근 정책은 각각 기존 권한으로 관리합니다.
+
+```yaml
+rule_files:
+  - hybrid-alerts.yaml
+scrape_configs:
+  - job_name: zt-hybrid
+    scheme: https
+    metrics_path: /internal/metrics
+    http_headers:
+      X-API-Key:
+        files: [/run/secrets/hybrid-scrape-key]
+    tls_config:
+      ca_file: /run/secrets/hybrid-api-ca.pem
+    static_configs:
+      - targets: [analysis-api.internal:443]
+```
+
+`infra/observability/hybrid-alerts.yaml`을 Prometheus 설정에 선택적으로 넣습니다. API 키는 Prometheus 프로세스에서만 읽을 수 있는 파일에 보관합니다. mTLS가 필요한 서비스는 스크레이프용 인증서와 키를 `tls_config`에 함께 지정합니다. [Prometheus 설정 문서](https://prometheus.io/docs/prometheus/latest/configuration/configuration/)
+
+| 경보 | 발화 기준 |
+| --- | --- |
+| `C01HybridModelReviewFailures` | 최근 5분간 모델 검토 실패가 약 3건 이상이면서 검토 완료 건수 이상인 상태가 1분 지속 |
+| `C01HybridModelCallsDeferred` | 최근 5분간 호출 대기로 재시도를 보류한 분석이 약 3건 이상인 상태가 1분 지속 |
+| `C01HybridMetricsUnavailable` | 설정된 대상의 지표 조회 실패가 1분 지속 |
+
+규칙 단독 분석과 호출 대기는 모델 검토 실패 경보 계산에서 제외합니다. 경보가 뜨면 대시보드의 **관제 개요 → 최근 1시간**에서 해당 사유를 눌러 같은 기간의 감사 기록을 볼 수 있습니다. 경보의 건수는 Prometheus가 프로세스 카운터를 보간한 값입니다. 건별 근거는 감사 기록에서 확인합니다. [Prometheus increase 설명](https://prometheus.io/docs/prometheus/latest/querying/functions/#increase)
+
 ### 연속 오류 뒤 모델 호출 대기
 
 Hybrid에서 `HYBRID_PROVIDER_FAILURE_THRESHOLD`를 1 이상으로 설정하면 연속된 모델 시간 초과, 연결 오류, HTTP 429 또는 5xx가 지정 횟수에 도달한 뒤 잠시 모델 호출을 멈춥니다. 기본값 0에서는 기존 호출 방식으로 실행합니다. 대기 시간은 `HYBRID_PROVIDER_COOLDOWN_SECONDS`로 정하며 기본은 30초입니다.

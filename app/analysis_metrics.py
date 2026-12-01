@@ -1,4 +1,8 @@
+from typing import get_args
+
 from prometheus_client import Counter, Histogram
+
+from app.models import HybridFallbackReason
 
 ANALYSIS_PHASE_DURATION = Histogram(
     "secops_analysis_phase_duration_seconds",
@@ -12,3 +16,7 @@ HYBRID_ANALYSIS_ROUTES = Counter(
     "Hybrid decision routes recorded in the analysis audit store",
     ("state", "fallback_reason"),
 )
+HYBRID_ANALYSIS_ROUTES.labels("rule_only", "none")
+HYBRID_ANALYSIS_ROUTES.labels("model_reviewed", "none")
+for reason in get_args(HybridFallbackReason):
+    HYBRID_ANALYSIS_ROUTES.labels("rule_fallback", reason)
