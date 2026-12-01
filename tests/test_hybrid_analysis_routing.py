@@ -6,6 +6,7 @@ from uuid import uuid4
 import httpx
 import pytest
 from openai import APIConnectionError, APITimeoutError
+from prometheus_client import REGISTRY
 from test_audit_query_admission import api as api  # noqa: PLC0414
 
 from app import main
@@ -85,6 +86,32 @@ def test_metrics_separate_fallback_reasons_legacy_and_tenants(api):
     assert page.status_code == 200
     assert [row["event_id"] for row in page.json()["items"]] == ["route-timeout"]
     assert "another-tenant-timeout" not in page.text
+
+
+def test_provider_cooldown_is_reported_and_searchable_through_the_api(api, monkeypatch):
+    analyzer = HybridAnalyzer(Settings(
+        _env_file=None, hybrid_review_all=True, hybrid_provider_failure_threshold=1,
+    ), llm=LocalModel())
+    monkeypatch.setattr(main, "get_analyzer", lambda: analyzer)
+    metric = "secops_hybrid_analysis_routes_total"
+    tags = {"state": "rule_fallback", "fallback_reason": "provider_cooldown"}
+    before = REGISTRY.get_sample_value(metric, tags) or 0
+    for event_id, expected in [("sdk-timeout", "timeout"), ("model-success", "provider_cooldown")]:
+        response = api.client.post(
+            "/analysis", json=fixture_event(event_id).model_dump(mode="json"), headers=api.headers,
+        )
+        assert response.status_code == 200
+        result = response.json()
+        assert result["hybrid_routing"] == {"state": "rule_fallback", "fallback_reason": expected}
+        assert result["assessment"]["requires_human_review"]
+        assert api.client.get(f"/results/{event_id}", headers=api.headers).json() == result
+    metrics = api.client.get("/metrics", headers=api.headers).json()
+    assert metrics["hybrid_routing"]["fallback_reason_counts"] == {"timeout": 1, "provider_cooldown": 1}
+    found = api.client.get("/audit/results", params={
+        "hybrid_fallback_reason": "provider_cooldown",
+    }, headers=api.headers).json()
+    assert [item["event_id"] for item in found["items"]] == ["model-success"]
+    assert REGISTRY.get_sample_value(metric, tags) == before + 1
 
 
 @pytest.mark.parametrize(

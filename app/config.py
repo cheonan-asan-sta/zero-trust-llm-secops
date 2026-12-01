@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     hybrid_confidence_threshold: float = Field(default=0.85, ge=0.5, le=1)
     hybrid_review_all: bool = False
     hybrid_llm_timeout_seconds: float = Field(default=2.5, ge=0.5, le=30)
+    hybrid_provider_failure_threshold: int = Field(default=0, ge=0, le=20)
+    hybrid_provider_cooldown_seconds: float = Field(default=30, ge=1, le=300)
     audit_log_path: Path = Path("runtime/audit.jsonl")
     case_log_path: Path = Path("runtime/cases.jsonl")
     outbox_log_path: Path = Path("runtime/integration-outbox.jsonl")

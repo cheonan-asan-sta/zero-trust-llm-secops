@@ -16,7 +16,7 @@ from mangum import Mangum
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from app.analysis_metrics import ANALYSIS_PHASE_DURATION
+from app.analysis_metrics import ANALYSIS_PHASE_DURATION, HYBRID_ANALYSIS_ROUTES
 from app.analyzers import HybridAnalyzer, OpenAIAnalyzer, RuleBasedAnalyzer
 from app.analyzers.base import Analyzer
 from app.analyzers.evidence_agent import EvidenceReviewAgent
@@ -1516,6 +1516,10 @@ async def _analyze_event_in_slot(
         before_persist()
     with ANALYSIS_PHASE_DURATION.labels("audit_write").time():
         await selected_audit_store.save(result)
+    if hybrid_routing is not None:
+        HYBRID_ANALYSIS_ROUTES.labels(
+            hybrid_routing.state, hybrid_routing.fallback_reason or "none",
+        ).inc()
     await _analysis_caller_boundary(principal, caller_authority_check)
     # A full audit scan may be slow. Revalidate evidence after it, so source
     # withdrawal/expiry during this added I/O cannot bypass the existing check.

@@ -1186,7 +1186,7 @@ class DelayedLoginReview(StrictModel):
 
 
 HybridFallbackReason = Literal[
-    "timeout", "provider_error", "invalid_response", "review_error"
+    "timeout", "provider_error", "invalid_response", "review_error", "provider_cooldown"
 ]
 HybridRoutingState = Literal["rule_only", "model_reviewed", "rule_fallback"]
 HybridRoutingFilter = Literal[HybridRoutingState, "unknown_history"]

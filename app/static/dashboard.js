@@ -50,6 +50,7 @@
     provider_error: "모델 제공자 오류",
     invalid_response: "응답 형식 또는 인용 근거 검사 실패",
     review_error: "모델 검토 처리 오류",
+    provider_cooldown: "연속 오류 뒤 모델 호출 대기",
   };
   const decisions = {
     ALLOW: "접근 허용",

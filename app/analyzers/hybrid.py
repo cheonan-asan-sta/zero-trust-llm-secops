@@ -2,10 +2,11 @@ import asyncio
 from contextlib import contextmanager
 from contextvars import ContextVar
 
-from openai import APITimeoutError, OpenAIError
+from openai import APIConnectionError, APIStatusError, APITimeoutError, OpenAIError
 
 from app.analyzers.base import Analyzer
 from app.analyzers.openai_analyzer import OpenAIAnalyzer
+from app.analyzers.provider_circuit import ProviderCircuit
 from app.analyzers.rule_based import RuleBasedAnalyzer
 from app.analyzers.structured_response import StructuredResponseFailure
 from app.config import Settings
@@ -307,6 +308,30 @@ def _fallback_reason(error: Exception) -> HybridFallbackReason:
     return "review_error"
 
 
+def _provider_unavailable(error: Exception) -> bool:
+    return isinstance(error, (TimeoutError, APIConnectionError)) or (
+        isinstance(error, APIStatusError) and (error.status_code == 429 or error.status_code >= 500)
+    )
+
+
+def _rule_fallback(
+    baseline: SecurityAssessment, adjusted: bool, reason: HybridFallbackReason,
+) -> SecurityAssessment:
+    _routing.set(HybridAnalysisRouting(state="rule_fallback", fallback_reason=reason))
+    return baseline.model_copy(
+        update={
+            "violation_type": (
+                ViolationType.UNKNOWN
+                if adjusted and baseline.violation_type == ViolationType.NORMAL
+                else baseline.violation_type
+            ),
+            "rationale": baseline.rationale
+            + " LLM 교차 검토를 완료하지 못해 사람 검토로 전환합니다.",
+            "requires_human_review": True,
+        }
+    )
+
+
 class HybridAnalyzer:
     name = "hybrid"
 
@@ -317,6 +342,11 @@ class HybridAnalyzer:
         self._confidence_threshold = settings.hybrid_confidence_threshold
         self._review_all = settings.hybrid_review_all
         self._llm_timeout_seconds = settings.hybrid_llm_timeout_seconds
+        threshold = settings.hybrid_provider_failure_threshold
+        self._provider_circuit = (
+            ProviderCircuit(threshold, settings.hybrid_provider_cooldown_seconds)
+            if threshold else None
+        )
 
     async def analyze(self, event: SecurityEvent) -> SecurityAssessment:
         return await self._analyze(event)
@@ -350,6 +380,11 @@ class HybridAnalyzer:
             _routing.set(HybridAnalysisRouting(state="rule_only"))
             return baseline
 
+        circuit = self._provider_circuit
+        lease = circuit.enter() if circuit else None
+        if circuit and lease is None:
+            return _rule_fallback(baseline, adjusted, "provider_cooldown")
+        unavailable = None
         try:
             llm_assessment = await asyncio.wait_for(
                 (
@@ -360,23 +395,13 @@ class HybridAnalyzer:
                 timeout=self._llm_timeout_seconds,
             )
         except (TimeoutError, OpenAIError, RuntimeError, TypeError, ValueError) as error:
-            _routing.set(
-                HybridAnalysisRouting(
-                    state="rule_fallback", fallback_reason=_fallback_reason(error)
-                )
-            )
-            return baseline.model_copy(
-                update={
-                    "violation_type": (
-                        ViolationType.UNKNOWN
-                        if adjusted and baseline.violation_type == ViolationType.NORMAL
-                        else baseline.violation_type
-                    ),
-                    "rationale": baseline.rationale
-                    + " LLM 교차 검토를 완료하지 못해 사람 검토로 전환합니다.",
-                    "requires_human_review": True,
-                }
-            )
+            unavailable = _provider_unavailable(error)
+            return _rule_fallback(baseline, adjusted, _fallback_reason(error))
+        else:
+            unavailable = False
+        finally:
+            if circuit and lease is not None:
+                circuit.complete(lease, unavailable)
         _routing.set(HybridAnalysisRouting(state="model_reviewed"))
         if facts is not None and _contradicted_policy_finding(facts, baseline, llm_assessment):
             llm_assessment = llm_assessment.model_copy(
