@@ -22,6 +22,9 @@ from scripts.f1_lab.shared_service_analysis import open_shared_service_registry
 from scripts.local_process_runtime import direct_python
 from scripts.local_review_intent import review_observed
 
+# A cold Windows subprocess can spend longer importing the isolated app.
+OWNED_HTTP_STARTUP_SECONDS = 30 if os.name == "nt" else 15
+
 
 @contextmanager
 def owned_worker(
@@ -100,7 +103,7 @@ def owned_worker(
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         try:
-            deadline = time.monotonic() + 15
+            deadline = time.monotonic() + OWNED_HTTP_STARTUP_SECONDS
             while not ready.exists():
                 require(process.poll() is None, "owned_http_worker_exited_during_startup")
                 require(time.monotonic() < deadline, "owned_http_worker_startup_timeout")
