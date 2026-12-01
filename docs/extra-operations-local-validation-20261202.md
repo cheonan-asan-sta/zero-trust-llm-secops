@@ -51,12 +51,14 @@ Windows 전체 회귀 첫 실행에서는 권한 회수 시험 1건이 격리 HT
 | 증표 집계 서버 재시작 | 같은 SQLite 저널을 이어 쓰는 로컬 상호 TLS 프로세스를 두 번 재시작했습니다. 만료·사용·회수된 증표는 집계에서 빠지고 남은 증표는 한 번 사용할 수 있었습니다. 이전 사용 기록은 재시작 뒤에도 유지됐고 다른 테넌트의 집계는 비어 있었습니다. |
 | 서버의 계정 변경 | 로컬 계정 파일에서 같은 시험 키의 테넌트와 역할을 바꿨습니다. 조회 중 돌아온 이전 테넌트 집계와 워크벤치 결과, 역할 변경 전 실행 확인서, 회수 전 화면을 각각 비웠습니다. Chromium 운영 흐름 194개와 기본 흐름 57개가 통과했습니다. |
 
-증표 집계를 추가한 첫 Linux 전체 회귀에서 만료가 짧은 시험 증표 1개가 시험 모듈을 불러온 시각에 발급돼 실제 조회 전에 이미 만료됐습니다. 증표를 해당 시험이 실행되는 시각에 발급하도록 고쳤고, 집계·호출 신원 집중 시험을 다시 실행해 3건 모두 통과했습니다.
+증표 집계를 추가한 첫 Linux와 Windows 전체 회귀에서 각각 시험 1건이 실패했습니다. 시험 모듈을 불러올 때 발급한 증표가 실제 조회 전에 만료된 사례였습니다. 증표를 해당 시험이 실행되는 시각에 발급하도록 고쳤고 Linux 집중 시험 3건과 중간 Windows 전체 회귀 8,622건을 통과했습니다.
+
+최신 앱 소스로 Linux 전체 회귀 9,239건, 로컬 Keycloak 34개를 통과했습니다. Keycloak에서는 OIDC 회수 뒤 대시보드 신원 조회도 거절됐고, 제공된 대시보드 스크립트가 고정 소스와 일치했습니다. 저장된 360건을 세 모드로 재생해 이전 소스의 판단·평가 1,080개와 일치함을 확인했습니다. 저장 평가의 모델 결과를 다시 읽는 시험이며 실제 모델은 호출하지 않았습니다.
 
 ## 다시 실행하기
 
 ```powershell
-python -m pytest -q tests/test_audit_paging.py tests/test_hybrid_analysis_routing.py tests/test_dashboard_identity.py tests/test_zero_trust_operations.py tests/test_trusted_signals.py
+python -m pytest -q tests/test_audit_paging.py tests/test_audit_query_admission.py tests/test_hybrid_analysis_routing.py tests/test_dashboard_identity.py tests/test_zero_trust_operations.py tests/test_trusted_signals.py
 python -m scripts.test_dashboard_operations_browser --output-dir runtime/local-operations-browser
 promtool test rules infra/observability/hybrid-alerts.test.yaml
 python -m scripts.replay_hybrid_development --directory runtime/local-hybrid-replay
