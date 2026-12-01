@@ -506,6 +506,7 @@
        <button class="button secondary" id="exportLogs">
         현재 페이지 JSON
        </button>
+       <button class="button secondary" id="openAuditShare" type="button" disabled>시간·경로 공유</button>
       </div>
       <div class="table-meta">
        <span id="logCount">
@@ -860,6 +861,16 @@
    </div>
    <div id="detailBody">
    </div>
+  </dialog>
+  <dialog aria-labelledby="auditShareTitle" class="connection-dialog" id="auditShareDialog">
+   <h2 id="auditShareTitle">감사 조회 링크</h2>
+   <p>시간과 분석 경로를 공유합니다. 링크를 연 운영자의 권한으로 최신 기록을 조회합니다.</p>
+   <label>공유 주소<input id="auditShareLink" type="text" readonly></label>
+   <p id="auditShareStatus" role="status"></p>
+   <form method="dialog" class="dialog-actions">
+    <button class="button secondary">닫기</button>
+    <button class="button" id="copyAuditShare" type="button">복사</button>
+   </form>
   </dialog>
   <dialog aria-labelledby="connectionTitle" class="connection-dialog" id="connectionDialog">
    <form id="connectionForm">

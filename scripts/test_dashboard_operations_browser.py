@@ -50,13 +50,13 @@ def run(args, directory, report):
             browser = pw.chromium.launch(**({"channel": args.browser_channel} if args.browser_channel else {}))
             errors, external = [], []
 
-            def login(subject):
-                context = browser.new_context(viewport={"width": 1440, "height": 1080})
+            def login(subject, url=base, timezone_id=None):
+                context = browser.new_context(viewport={"width": 1440, "height": 1080}, timezone_id=timezone_id)
                 page = context.new_page()
                 page.set_default_timeout(12000)
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 page.on("request", lambda req: external.append(req.url) if not req.url.startswith(base + "/") else None)
-                page.goto(base)
+                page.goto(url)
                 page.locator("#autoRefresh").uncheck()
                 page.locator("#connectionButton").click()
                 page.locator("#credentialType").select_option("api_key")
@@ -241,6 +241,51 @@ def run(args, directory, report):
                   changed_bounds["analyzed_before"] == limits["analyzed_before"]
                   and changed_bounds["analyzed_from"] != limits["analyzed_from"])
             expect(page.locator("#logRows")).to_contain_text("demo-model-invalid")
+            page.locator("#auditQuery").fill("private-fixture-note-share-must-omit")
+            page.get_by_role("button", name="전체 기록 검색", exact=True).click()
+            expect(page.locator("#logCount")).to_contain_text("일치 0건")
+            page.get_by_role("button", name="시간·경로 공유").click()
+            share_dialog = page.get_by_role("dialog", name="감사 조회 링크")
+            address = page.locator("#auditShareLink").input_value()
+            uri = urlsplit(address)
+            share_parameters = parse_qs(uri.fragment.removeprefix("logs?"))
+            check("audit_share_contains_only_the_selected_scope",
+                  not uri.query and uri.netloc == urlsplit(base).netloc
+                  and set(share_parameters) == {"analyzed_from", "analyzed_before", "analyzer", "route"}
+                  and share_parameters["route"] == ["invalid_response"]
+                  and share_parameters["analyzer"] == ["hybrid"]
+                  and datetime.fromisoformat(share_parameters["analyzed_before"][0]) ==
+                  datetime.fromisoformat(limits["analyzed_before"][0])
+                  and "private-fixture-note" not in address and "synthetic-requester-key" not in address)
+            page.evaluate('''() => Object.defineProperty(navigator, "clipboard", {
+                configurable: true, value: {writeText: () => Promise.reject(new Error("Denied"))}
+            })''')
+            share_dialog.get_by_role("button", name="복사", exact=True).click()
+            expect(page.locator("#auditShareStatus")).to_have_text("선택한 주소를 복사해 주세요.")
+            page.evaluate('''() => Object.defineProperty(navigator, "clipboard", {
+                configurable: true, value: {writeText: async value => {window.copiedAudit = value}}
+            })''')
+            share_dialog.get_by_role("button", name="복사", exact=True).click()
+            expect(share_dialog).not_to_be_visible()
+            check("audit_share_copies_or_offers_manual_selection", page.evaluate("window.copiedAudit") == address)
+
+            linked_viewer = login("requester", address, "UTC")
+            expect(linked_viewer.locator("#logRows")).to_contain_text("demo-model-invalid")
+            expect(linked_viewer.locator("#logRows")).not_to_contain_text("demo-model-timeout")
+            expect(linked_viewer.locator("#auditHybridRoute")).to_have_value("invalid_response")
+            expect(linked_viewer.locator("#auditQuery")).to_have_value("")
+            check("audit_share_restores_the_same_scope_in_a_new_browser_timezone")
+            linked_viewer.context.close()
+            other_tenant = login("foreign", address, "Asia/Seoul")
+            expect(other_tenant.locator("#logCount")).to_contain_text("일치 0건")
+            check("audit_share_uses_the_recipient_tenant", "demo-model-invalid" not in other_tenant.locator("#logRows").inner_text())
+            requests = []
+            other_tenant.on("request", lambda request: requests.append(request.url) if "/audit/results?" in request.url else None)
+            other_tenant.evaluate("value => location.hash = value", uri.fragment + "&route=timeout")
+            expect(other_tenant.locator("#pageTitle")).to_have_text("관제 개요")
+            check("malformed_audit_share_does_not_fall_back_to_an_unfiltered_query", not requests)
+            other_tenant.context.close()
+            page.locator("#auditQuery").fill("")
 
             operation(page, "/results/{event_id}/review", "PATCH")
             page.locator("#op-path-event_id").fill(result["event_id"])

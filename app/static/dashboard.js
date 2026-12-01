@@ -649,6 +649,41 @@
     };
   }
 
+  const auditLinkKeys = new Set(["analyzed_from", "analyzed_before", "analyzer", "route"]);
+
+  function parseAuditLink(query) {
+    if (!query || query.length > 256) return null;
+    const params = new URLSearchParams(query);
+    if (!params.size || [...params].some(([key, value]) =>
+      !auditLinkKeys.has(key) || !value || params.getAll(key).length !== 1)) return null;
+    const start = params.get("analyzed_from"), end = params.get("analyzed_before");
+    const canonicalTime = (value) => value === null ||
+      (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value) &&
+       Number(value.slice(0, 4)) > 0 && Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value);
+    if (!canonicalTime(start) || !canonicalTime(end) || (start && end && start >= end)) return null;
+    const analyzer = params.get("analyzer") || "", route = params.get("route") || "";
+    const knownOption = (id, value) => [...$(id).options].some((item) => item.value === value);
+    if (!knownOption("auditAnalyzer", analyzer) || !knownOption("auditHybridRoute", route) ||
+        (route && analyzer !== "hybrid")) return null;
+    return {analyzer, route, analyzed_from: start, analyzed_before: end};
+  }
+
+  function auditShareQuery() {
+    const filters = auditServerFilters();
+    const query = new URLSearchParams();
+    for (const name of ["analyzed_from", "analyzed_before"]) {
+      const value = filters[name];
+      if (value) {
+        if (!Number.isFinite(Date.parse(value))) return null;
+        query.set(name, new Date(value).toISOString());
+      }
+    }
+    if (filters.analyzer) query.set("analyzer", filters.analyzer);
+    if ($("auditHybridRoute").value) query.set("route", $("auditHybridRoute").value);
+    const encoded = query.toString();
+    return parseAuditLink(encoded) ? encoded : null;
+  }
+
   function matchesAuditRouting(record, {hybrid_route, hybrid_fallback_reason}) {
     return !hybrid_route || (record.analyzer === "hybrid" &&
       (record.hybrid_routing?.state ?? "unknown_history") === hybrid_route &&
@@ -769,6 +804,7 @@
     $("prevPage").disabled = audit.busy || !page || audit.index <= 0;
     $("nextPage").disabled = audit.busy || !page || !page.next_cursor;
     $("exportLogs").disabled = audit.busy || !page || rows.length === 0;
+    $("openAuditShare").disabled = audit.busy || !page || !auditShareQuery();
     $("reloadAudit").disabled = audit.busy;
     renderLogRows("logRows", rows);
     renderLogRows("recentLogs", (state.data.logs || []).slice(0, 5));
@@ -927,10 +963,14 @@
     $("auditBefore").value = localInput(bounds?.analyzed_before);
   }
 
-  function openHybridAudit(route, bounds) {
+  function clearAuditSearchFilters() {
     for (const id of ["riskFilter", "reviewFilter", "auditQuery", "logSearch", "analyzerFilter"]) {
       $(id).value = "";
     }
+  }
+
+  function openHybridAudit(route, bounds) {
+    clearAuditSearchFilters();
     setAuditWindow(bounds);
     $("auditAnalyzer").value = "hybrid";
     $("auditHybridRoute").value = route;
@@ -1168,7 +1208,19 @@
   }
 
   function navigate() {
-    const key = location.hash.slice(1);
+    const fragment = location.hash.slice(1);
+    let key = fragment;
+    if (fragment.startsWith("logs?")) {
+      const share = parseAuditLink(fragment.slice(5));
+      resetAudit();
+      key = share ? "logs" : "overview";
+      if (share) {
+        clearAuditSearchFilters();
+        setAuditWindow({analyzed_from: share.analyzed_from, analyzed_before: share.analyzed_before});
+        $("auditAnalyzer").value = share.analyzer;
+        $("auditHybridRoute").value = share.route;
+      } else notify("감사 조회 링크의 형식을 확인해 주세요.");
+    }
     state.page = Object.hasOwn(pages, key) ? key : "overview";
     if (Object.hasOwn(pages, key)) window.scrollTo({ top: 0, behavior: "instant" });
     const [name, title, description] = pages[state.page];
@@ -1352,6 +1404,28 @@
     if (!audit.busy && audit.page?.next_cursor) loadAuditPage(audit.index + 1, audit.page.next_cursor);
   });
   $("reloadAudit").addEventListener("click", () => loadAuditPage());
+  $("openAuditShare").addEventListener("click", () => {
+    const query = auditShareQuery();
+    if (!query || !state.audit.page) return;
+    $("auditShareLink").value = `${location.origin}${location.pathname}#logs?${query}`;
+    $("auditShareDialog").showModal();
+    $("auditShareLink").select();
+  });
+  $("copyAuditShare").addEventListener("click", async () => {
+    const input = $("auditShareLink");
+    try {
+      await navigator.clipboard.writeText(input.value);
+      $("auditShareDialog").close();
+      notify("감사 조회 링크를 복사했습니다.");
+    } catch {
+      input.select();
+      text("auditShareStatus", "선택한 주소를 복사해 주세요.");
+    }
+  });
+  $("auditShareDialog").addEventListener("close", () => {
+    $("auditShareLink").value = "";
+    text("auditShareStatus", "");
+  });
   $("exportLogs").addEventListener("click", () => {
     const audit = state.audit;
     if (!audit.busy && audit.page && filteredLogs().length) loadAuditPage(audit.index, audit.page.page_cursor, true);
