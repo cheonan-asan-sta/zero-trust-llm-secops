@@ -288,7 +288,7 @@ class ZeroTrustOperations:
         policy_journal.initialize(path, self.journal_limits)
 
     @contextmanager
-    def _transaction(self, *, write: bool = True):
+    def _checked_transaction(self, *, write: bool):
         try:
             with policy_journal.transaction(self.path, self.journal_limits, write=write) as transaction:
                 latest = {}
@@ -302,11 +302,16 @@ class ZeroTrustOperations:
                         ObservationApplication.model_validate(entry)
                     elif entry["kind"] != "access":
                         raise JournalUnavailable("unknown journal entry")
-                yield transaction
+                yield transaction, latest
         except (OSError, ValueError, KeyError, TypeError) as exc:
             if isinstance(exc, SessionConflict):
                 raise
             raise JournalUnavailable("zero trust journal is unavailable") from exc
+
+    @contextmanager
+    def _transaction(self, *, write: bool = True):
+        with self._checked_transaction(write=write) as (transaction, _):
+            yield transaction
 
     @staticmethod
     def _append(transaction, entry):
@@ -367,37 +372,38 @@ class ZeroTrustOperations:
 
     def current_policy_grants(self, principal: Principal, *, now: datetime | None = None) -> CurrentPolicyGrantInventory:
         """Count a tenant's unused grants from the validated, read-only journal snapshot."""
-        with self._transaction(write=False) as (_, entries, _):
+        with self._checked_transaction(write=False) as ((_, entries, _), validated):
             measured_at = now or datetime.now(UTC)
             digest = self.policy_digest
             consumed = {entry.get("grant_hash") for entry in entries if entry["kind"] == "access" and entry.get("allowed")}
             latest = self._tenant_latest(entries, principal.tenant_id)
-            pending = []
-            for entry in latest.values():
+            sources = None
+            verified, demo, earliest = 0, 0, None
+            for session_id, entry in latest.items():
                 grant_hash = entry.get("grant_hash")
                 if not grant_hash or grant_hash in consumed:
                     continue
-                session = SessionDecision.model_validate(entry["session"])
-                if (session.decision == "ALLOW" and session.status == "ACTIVE"
-                    and session.policy_digest_sha256 == digest and session.grant_expires_at is not None
-                    and session.evaluated_at <= measured_at < session.grant_expires_at
-                    and (session.signal_expires_at is None or measured_at < session.signal_expires_at)):
-                    pending.append(session)
-            sources = (self.signal_verifier.current_source_digests(measured_at)
-                       if any(item.signal_trust == "verified_source" for item in pending) else {})
-            verified, demo, expirations = 0, 0, []
-            for session in pending:
+                session = validated[(principal.tenant_id, session_id)]
+                expires = session.grant_expires_at
+                if (session.decision != "ALLOW" or session.status != "ACTIVE"
+                        or session.policy_digest_sha256 != digest or expires is None
+                        or not session.evaluated_at <= measured_at < expires
+                        or (session.signal_expires_at is not None and session.signal_expires_at <= measured_at)):
+                    continue
                 if session.signal_trust == "verified_source":
+                    if sources is None:
+                        sources = self.signal_verifier.current_source_digests(measured_at)
                     key = (principal.tenant_id, session.signal_source_id, session.signal_key_id)
                     if not session.signal_source_digest or sources.get(key) != session.signal_source_digest:
                         continue
                     verified += 1
                 else:
                     demo += 1
-                expirations.append(session.grant_expires_at)
+                if earliest is None or expires < earliest:
+                    earliest = expires
             return CurrentPolicyGrantInventory(
                 policy_digest_sha256=digest, measured_at=measured_at, verified_grants=verified,
-                demo_grants=demo, earliest_expires_at=min(expirations, default=None),
+                demo_grants=demo, earliest_expires_at=earliest,
             )
 
     def history(self, session_id: str, principal: Principal) -> list[SessionDecision]:
