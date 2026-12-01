@@ -944,6 +944,11 @@
     return link;
   }
 
+  function hybridLatencyText(latency) {
+    if (![latency?.average_ms, latency?.p95_ms].every((value) => Number.isFinite(value) && value >= 0)) return "";
+    return `평균 ${latency.average_ms.toFixed(2)} ms · P95 ${latency.p95_ms.toFixed(2)} ms`;
+  }
+
   function renderHybridRouting(metrics) {
     const routes = [
       ["rule_only", "규칙 단독"],
@@ -977,6 +982,12 @@
       row.append(node("dt", label), value);
       return row;
     }));
+    const latencyRows = valid ? routes.flatMap(([key, label]) => {
+      const timing = hybridLatencyText(summary.latency_by_route?.[key]);
+      return summary[key] && timing ? [node("li", `${label} ${num(summary[key])}건 · ${timing}`)] : [];
+    }) : [];
+    $("hybridLatencyDetails").hidden = latencyRows.length === 0;
+    $("hybridLatencyByRoute").replaceChildren(...latencyRows);
     const details = $("hybridRoutingDetails");
     details.hidden = !valid || summary.rule_fallback === 0;
     $("hybridRoutingReasons").replaceChildren(...(details.hidden ? [] :
@@ -984,6 +995,8 @@
         .map(([key, label]) => {
           const item = node("li", label + " ");
           item.append(hybridAuditLink(key, label, num(reasons[key]), bounds));
+          const timing = hybridLatencyText(summary.latency_by_fallback_reason?.[key]);
+          if (timing) item.append(document.createTextNode(` · ${timing}`));
           return item;
         })));
   }

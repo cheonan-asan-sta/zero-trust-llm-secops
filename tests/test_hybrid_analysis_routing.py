@@ -57,12 +57,14 @@ def test_metrics_separate_fallback_reasons_legacy_and_tenants(api):
         "invalid": HybridAnalysisRouting(state="rule_fallback", fallback_reason="invalid_response"),
         "history": None,
     }
+    latencies = {"rule": 9.0, "model": 321.0, "timeout": 1000.0, "invalid": 250.0, "history": 81.0}
     for name, route in routes.items():
         asyncio.run(api.store.save(api.first.model_copy(update={
             "analysis_id": uuid4().hex,
             "event_id": f"route-{name}",
             "analyzer": "hybrid",
             "hybrid_routing": route,
+            "latency_ms": latencies[name],
         })))
     asyncio.run(api.store.save(api.first.model_copy(update={
         "analysis_id": uuid4().hex,
@@ -70,6 +72,7 @@ def test_metrics_separate_fallback_reasons_legacy_and_tenants(api):
         "tenant_id": "other",
         "analyzer": "hybrid",
         "hybrid_routing": routes["timeout"],
+        "latency_ms": 65000.0,
     })))
     response = api.client.get("/metrics", headers=api.headers)
     assert response.status_code == 200
@@ -81,6 +84,16 @@ def test_metrics_separate_fallback_reasons_legacy_and_tenants(api):
         "rule_fallback": 2,
         "unknown_history": 1,
         "fallback_reason_counts": {"timeout": 1, "invalid_response": 1},
+        "latency_by_route": {
+            "rule_only": {"average_ms": 9.0, "p95_ms": 9.0},
+            "model_reviewed": {"average_ms": 321.0, "p95_ms": 321.0},
+            "rule_fallback": {"average_ms": 625.0, "p95_ms": 1000.0},
+            "unknown_history": {"average_ms": 81.0, "p95_ms": 81.0},
+        },
+        "latency_by_fallback_reason": {
+            "timeout": {"average_ms": 1000.0, "p95_ms": 1000.0},
+            "invalid_response": {"average_ms": 250.0, "p95_ms": 250.0},
+        },
     }
     page = api.client.get("/audit/results", params={
         "analyzer": "hybrid", "hybrid_route": "rule_fallback", "hybrid_fallback_reason": "timeout",
@@ -100,8 +113,12 @@ def test_recent_hybrid_summary_uses_the_same_half_open_window_as_audit_pages(api
             "analyzer": "hybrid",
             "hybrid_routing": route,
             "analyzed_at": timestamp,
+            "latency_ms": latency,
         })
-        for timestamp in (start - timedelta(microseconds=1), start, end - timedelta(microseconds=1), end)
+        for timestamp, latency in (
+            (start - timedelta(microseconds=1), 40000), (start, 900),
+            (end - timedelta(microseconds=1), 700), (end, 60000),
+        )
     ]
     overview = _summarize(entries, now=end)
     assert overview.hybrid_routing.rule_fallback == 4
@@ -109,6 +126,9 @@ def test_recent_hybrid_summary_uses_the_same_half_open_window_as_audit_pages(api
     assert recent.analyzed_from == start and recent.analyzed_before == end
     assert recent.summary.rule_fallback == 2
     assert recent.summary.fallback_reason_counts == {"timeout": 2}
+    recent_timing = recent.summary.latency_by_fallback_reason["timeout"]
+    assert recent_timing.average_ms == 800 and recent_timing.p95_ms == 900
+    assert overview.hybrid_routing.latency_by_route["rule_fallback"].p95_ms == 60000
 
 
 def test_provider_cooldown_is_reported_and_searchable_through_the_api(api, monkeypatch):

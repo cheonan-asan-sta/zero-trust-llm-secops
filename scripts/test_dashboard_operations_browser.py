@@ -206,6 +206,15 @@ def run(args, directory, report):
             expect(page.locator("#hybridRoutingReasons")).to_contain_text("모델 응답 시간 초과 1건")
             expect(page.locator("#hybridRoutingReasons")).to_contain_text("응답 형식 또는 인용 근거 검사 실패 1건")
             check("fallback_summary_uses_persisted_audit_and_shows_each_reason")
+            page.locator("#hybridLatencyDetails summary").click()
+            fallback_latency = page.locator("#hybridLatencyByRoute li").filter(has_text="실패 후 규칙 전환")
+            current_metrics = page.request.get(base + "/metrics", headers=headers).json()["hybrid_routing"]
+            timing = current_metrics["latency_by_route"]["rule_fallback"]
+            expect(fallback_latency).to_have_text(
+                f"실패 후 규칙 전환 2건 · 평균 {timing['average_ms']:.2f} ms · P95 {timing['p95_ms']:.2f} ms"
+            )
+            expect(page.locator("#hybridRoutingReasons li").filter(has_text="모델 응답 시간 초과")).to_contain_text("P95")
+            check("hybrid_overview_shows_recorded_latency_by_route_and_fallback_reason")
             page.screenshot(path=str(args.output_dir / "hybrid-routing-overview.png"), full_page=True)
             page.locator("#hybridRoutingWindow").select_option("recent")
             expect(page.locator("#hybridRoutingScope")).to_contain_text("~")

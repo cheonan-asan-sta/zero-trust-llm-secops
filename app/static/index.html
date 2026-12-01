@@ -351,6 +351,11 @@
         </select>
        </div>
        <dl class="scope-list" id="hybridRoutingCounts" aria-label="분석 경로별 건수"></dl>
+       <details id="hybridLatencyDetails" hidden>
+        <summary>경로별 분석 시간</summary>
+        <p>감사 저장 전까지 처리한 시간입니다.</p>
+        <ul id="hybridLatencyByRoute"></ul>
+       </details>
        <details id="hybridRoutingDetails" hidden>
         <summary>규칙 전환 사유</summary>
         <ul id="hybridRoutingReasons"></ul>

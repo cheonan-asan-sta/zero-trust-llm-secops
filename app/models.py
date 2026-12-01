@@ -1354,6 +1354,11 @@ class BatchAnalysisResult(StrictModel):
     results: list[AnalysisResult]
 
 
+class AuditAnalysisLatency(StrictModel):
+    average_ms: float = Field(ge=0)
+    p95_ms: float = Field(ge=0)
+
+
 class HybridRoutingSummary(StrictModel):
     rule_only: int = Field(default=0, ge=0)
     model_reviewed: int = Field(default=0, ge=0)
@@ -1362,6 +1367,8 @@ class HybridRoutingSummary(StrictModel):
     fallback_reason_counts: dict[HybridFallbackReason, Annotated[int, Field(ge=0)]] = Field(
         default_factory=dict,
     )
+    latency_by_route: dict[HybridRoutingFilter, AuditAnalysisLatency] = Field(default_factory=dict)
+    latency_by_fallback_reason: dict[HybridFallbackReason, AuditAnalysisLatency] = Field(default_factory=dict)
 
 
 class HybridRoutingWindow(StrictModel):
