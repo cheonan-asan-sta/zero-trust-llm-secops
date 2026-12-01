@@ -24,7 +24,7 @@ def run(args, directory, report):
     log = (args.output_dir / "server.log").open("w")
     process = subprocess.Popen([
         args.app_python, "-m", "tests.dashboard_operations_fixture", "--directory",
-        str(directory / "data"), "--port", str(port), "--sqlite-audit",
+        str(directory / "data"), "--port", str(port), "--sqlite-audit", "--hybrid-routing",
     ], cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
 
     def check(name, condition=True):
@@ -115,7 +115,8 @@ def run(args, directory, report):
             page.get_by_role("button", name="합성 예제 불러오기").click()
             expect(page.locator("#operationMessage")).to_contain_text("정답 라벨을 제거")
             result = execute(page, "/analysis")
-            check("rule_analysis_saved", result["event_id"])
+            check("hybrid_model_review_saved", result["hybrid_routing"]["state"] == "model_reviewed")
+            expect(page.locator("#operationResult")).to_contain_text("규칙 + 모델 검토 완료")
             page.screenshot(path=str(args.output_dir / "analysis-operation.png"), full_page=True)
 
             # Preview only: these signed-body placeholders are never submitted.
@@ -126,6 +127,28 @@ def run(args, directory, report):
                 headers=headers | {"Content-Type": "application/json"},
                 data=json.dumps({"scenario_id": "NORMAL-01", "count": 1}),
             ).json()[0]
+            for case_id, cause, label in (
+                ("demo-model-timeout", "timeout", "모델 응답 시간 초과"),
+                ("demo-model-invalid", "invalid_response", "응답 형식 또는 인용 근거 검사 실패"),
+            ):
+                submitted = page.request.post(base + "/analysis", headers=headers, data={
+                    **sample, "event_id": case_id,
+                })
+                check(f"{case_id}_response", submitted.status == 200)
+                analysis = submitted.json()
+                audit = page.request.get(base + "/results/" + case_id, headers=headers).json()
+                check(f"{case_id}_audit_matches", audit["analysis_id"] == analysis["analysis_id"]
+                      and audit["hybrid_routing"] == analysis["hybrid_routing"]
+                      == {"state": "rule_fallback", "fallback_reason": cause})
+                page.get_by_role("link", name="로그 탐색").click()
+                page.locator("#refresh").click()
+                page.get_by_role("button", name=f"{case_id} 상세").click()
+                expect(page.locator("#detailBody")).to_contain_text("모델 검토 실패 · 규칙 판정")
+                expect(page.locator("#detailBody")).to_contain_text(label)
+                expect(page.locator("#detailBody")).to_contain_text(analysis["analysis_id"])
+                check(f"{case_id}_operator_sees_reason_and_matching_analysis")
+                page.screenshot(path=str(args.output_dir / (case_id + ".png")), full_page=True)
+                page.locator("#closeDetail").click()
             attempted_reviews = []
             page.on(
                 "request",

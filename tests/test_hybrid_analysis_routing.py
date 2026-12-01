@@ -1,0 +1,141 @@
+"""Preserve the Hybrid route on the analysis response and its persisted audit record."""
+
+import asyncio
+
+import httpx
+import pytest
+from openai import APIConnectionError, APITimeoutError
+from test_audit_query_admission import api as api  # noqa: PLC0414
+
+from app import main
+from app.analyzers.hybrid import HybridAnalyzer, capture_hybrid_routing
+from app.analyzers.rule_based import RuleBasedAnalyzer
+from app.analyzers.structured_response import ResponseDiagnostics, StructuredResponseFailure
+from app.config import Settings
+from app.grounded_prompting import GroundingValidationFailure
+from app.scenarios import synthetic_events
+
+PRIVATE_PROVIDER_DETAIL = "must-not-appear-in-audit-fixture"
+
+
+class LocalModel:
+    async def analyze(self, event):
+        request = httpx.Request("POST", "http://invalid.local")
+        if event.event_id == "time-budget":
+            await asyncio.Event().wait()
+        if event.event_id == "sdk-timeout":
+            raise APITimeoutError(request)
+        if event.event_id == "provider":
+            raise APIConnectionError(message=PRIVATE_PROVIDER_DETAIL, request=request)
+        if event.event_id == "parse":
+            raise StructuredResponseFailure(
+                PRIVATE_PROVIDER_DETAIL, ResponseDiagnostics(status="completed")
+            )
+        if event.event_id == "grounding":
+            raise GroundingValidationFailure(PRIVATE_PROVIDER_DETAIL)
+        if event.event_id == "other-error":
+            raise RuntimeError(PRIVATE_PROVIDER_DETAIL)
+        if event.event_id == "cancel":
+            raise asyncio.CancelledError()
+        return RuleBasedAnalyzer().assess(event)
+
+
+def fixture_event(event_id):
+    return synthetic_events()[0].model_copy(update={"ground_truth": None, "event_id": event_id})
+
+
+@pytest.mark.parametrize(
+    ("event_id", "reason"),
+    [
+        ("model-success", None),
+        ("time-budget", "timeout"),
+        ("sdk-timeout", "timeout"),
+        ("provider", "provider_error"),
+        ("parse", "invalid_response"),
+        ("grounding", "invalid_response"),
+        ("other-error", "review_error"),
+    ],
+)
+def test_routing_persists_identical_metadata_without_provider_details(
+    api, monkeypatch, event_id, reason
+):
+    hybrid = HybridAnalyzer(
+        Settings(_env_file=None, hybrid_review_all=True, hybrid_llm_timeout_seconds=0.5),
+        llm=LocalModel(),
+    )
+    event = fixture_event(event_id)
+    monkeypatch.setattr(main, "get_analyzer", lambda: hybrid)
+    submitted = api.client.post(
+        "/analysis", json=event.model_dump(mode="json"), headers=api.headers
+    )
+    assert submitted.status_code == 200
+    saved = api.client.get(f"/results/{event_id}", headers=api.headers)
+    assert saved.status_code == 200 and saved.json() == submitted.json()
+    assert saved.json()["hybrid_routing"] == {
+        "state": "rule_fallback" if reason else "model_reviewed",
+        "fallback_reason": reason,
+    }
+    assert PRIVATE_PROVIDER_DETAIL not in saved.text
+    if reason:
+        assessment = saved.json()["assessment"]
+        baseline = RuleBasedAnalyzer().assess(event)
+        assert assessment["violation_type"] == baseline.violation_type
+        assert assessment["requires_human_review"] is True
+        assert saved.json()["review_status"] == "PENDING"
+
+
+def test_rule_only_is_distinct_from_legacy_and_concurrent_routes_are_task_local(api, monkeypatch):
+    configured = HybridAnalyzer(Settings(_env_file=None), llm=LocalModel())
+    monkeypatch.setattr(main, "get_analyzer", lambda: configured)
+    response = api.client.post(
+        "/analysis", headers=api.headers, json=fixture_event("rule-only").model_dump(mode="json")
+    )
+    assert response.json()["hybrid_routing"] == {"state": "rule_only", "fallback_reason": None}
+    legacy = api.client.get("/results/audit-cancel-1", headers=api.headers)
+    assert legacy.status_code == 200 and "hybrid_routing" not in legacy.json()
+    assert "hybrid_routing" not in api.first.model_dump(mode="json")
+
+    async def run():
+        analyzer = HybridAnalyzer(
+            Settings(_env_file=None, hybrid_review_all=True), llm=LocalModel()
+        )
+
+        async def capture(event_id):
+            with capture_hybrid_routing() as read_route:
+                assert read_route() is None
+                await analyzer.analyze(fixture_event(event_id))
+                await asyncio.sleep(0)
+                return read_route().state, read_route().fallback_reason
+
+        assert await asyncio.gather(capture("model-success"), capture("parse")) == [
+            ("model_reviewed", None),
+            ("rule_fallback", "invalid_response"),
+        ]
+        with capture_hybrid_routing() as read_route:
+            with pytest.raises(asyncio.CancelledError):
+                await analyzer.analyze(fixture_event("cancel"))
+            assert read_route() is None
+
+    asyncio.run(run())
+
+
+def test_batch_keeps_model_and_fallback_records_separate(api, monkeypatch):
+    analyzer = HybridAnalyzer(Settings(_env_file=None, hybrid_review_all=True), llm=LocalModel())
+    monkeypatch.setattr(main, "get_analyzer", lambda: analyzer)
+    events = [fixture_event("model-success"), fixture_event("provider"), fixture_event("parse")]
+    response = api.client.post(
+        "/analysis/batch",
+        headers=api.headers,
+        json={"events": [event.model_dump(mode="json") for event in events]},
+    )
+    assert response.status_code == 200
+    results = response.json()["results"]
+    assert len({record["analysis_id"] for record in results}) == len(events)
+    assert [record["hybrid_routing"]["fallback_reason"] for record in results] == [
+        None,
+        "provider_error",
+        "invalid_response",
+    ]
+    for event, expected in zip(events, results, strict=True):
+        saved = api.client.get(f"/results/{event.event_id}", headers=api.headers)
+        assert saved.status_code == 200 and saved.json() == expected

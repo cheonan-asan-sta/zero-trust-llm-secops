@@ -210,7 +210,8 @@
     const displayed = {...resultValue};
     if (evidence) { delete displayed.verification_context; delete displayed.llm_trace; delete displayed.verified_review_controls; }
     if (routing) delete displayed.hybrid_routing;
-    target.replaceChildren(...[routing, evidence].filter(Boolean), describeResult(displayed), rawPanel(resultValue));
+    target.replaceChildren(...[routing, evidence].filter(Boolean),
+      describeResult(routing || evidence ? displayed : resultValue), rawPanel(resultValue));
     if (value?.grant_token && value?.session) {
       lastGrant = value.grant_token;
       lastSession = value.session;
