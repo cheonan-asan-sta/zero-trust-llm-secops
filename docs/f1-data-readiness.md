@@ -174,3 +174,7 @@ Linux384개 소스 전후 동일·소유 컨테이너0·OOM false, cgroup 최대
 SQLite 논리 spool122,187,776bytes는 RAM 실측이 아니다.
 정확한 집계/소스/회차는 [v12 공개 결과](infrastructure-results/extra-source-splits-v12-20261112.json)를 따른다.
 검출기 실행0·새 분할 선정0이며 독립 검토·새 F1 평가·목표 달성을 대신하지 않는다.
+
+## 공개 SSH 관측 파싱
+
+2026-12-01 후속 · [Loghub OpenSSH·Linux 관측 검증](extra-openssh-observation-parsing-20261201.md)에서 비밀번호 실패, 미등록 사용자, 인증 전 종료와 세션 상태를 각각 확인했습니다. SSH 관측 2,677건을 로컬에서 검증했습니다. 집계는 게시자 템플릿과의 파싱 일치율이며 위협 탐지 평가에는 사용하지 않습니다.

@@ -1,0 +1,56 @@
+{
+  "category_disagreements": [],
+  "category_matches": 2000,
+  "cohort": "openssh",
+  "generic_failure_non_outcome_categories": {
+    "auth_negotiation": 4,
+    "failure_summary": 12,
+    "identity_unrecognized": 226,
+    "retry_limit": 3
+  },
+  "generic_failure_observation": {
+    "false_negative": 0,
+    "false_positive": 245,
+    "true_negative": 743,
+    "true_positive": 1012
+  },
+  "outside_cohort_rows_with_ssh_outcome": 0,
+  "projected_categories": {
+    "auth_failure": 1012,
+    "auth_negotiation": 4,
+    "auth_success": 1,
+    "connection_end": 1,
+    "failure_summary": 12,
+    "host_lookup_warning": 85,
+    "identity_unrecognized": 361,
+    "preauth_end": 512,
+    "retry_limit": 10,
+    "session_close": 1,
+    "session_open": 1
+  },
+  "publisher_template_categories": {
+    "auth_failure": 1012,
+    "auth_negotiation": 4,
+    "auth_success": 1,
+    "connection_end": 1,
+    "failure_summary": 12,
+    "host_lookup_warning": 85,
+    "identity_unrecognized": 361,
+    "preauth_end": 512,
+    "retry_limit": 10,
+    "session_close": 1,
+    "session_open": 1
+  },
+  "raw_rows": 2000,
+  "rows": 2000,
+  "schema": "openssh-observation-parsing-1",
+  "scope": "authentication_outcome_and_connection_metadata",
+  "source_sha256": "16da02f37eb00cec9ec65c4d71175897be45b266aa7d6e01b26186678e2288b8",
+  "sshd_failure_observation": {
+    "false_negative": 0,
+    "false_positive": 0,
+    "true_negative": 988,
+    "true_positive": 1012
+  },
+  "template_labels_sha256": "c2d0f5f538125fed320486fed4f7256ce84ecf0d1174f93cbc2cdb1e5a4c183d"
+}

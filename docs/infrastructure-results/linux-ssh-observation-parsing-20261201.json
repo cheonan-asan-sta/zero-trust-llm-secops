@@ -1,0 +1,37 @@
+{
+  "category_disagreements": [],
+  "category_matches": 677,
+  "cohort": "linux",
+  "generic_failure_non_outcome_categories": {},
+  "generic_failure_observation": {
+    "false_negative": 0,
+    "false_positive": 0,
+    "true_negative": 188,
+    "true_positive": 489
+  },
+  "outside_cohort_rows_with_ssh_outcome": 0,
+  "projected_categories": {
+    "auth_failure": 489,
+    "identity_unrecognized": 116,
+    "session_close": 36,
+    "session_open": 36
+  },
+  "publisher_template_categories": {
+    "auth_failure": 489,
+    "identity_unrecognized": 116,
+    "session_close": 36,
+    "session_open": 36
+  },
+  "raw_rows": 2000,
+  "rows": 677,
+  "schema": "openssh-observation-parsing-1",
+  "scope": "authentication_outcome_and_connection_metadata",
+  "source_sha256": "6d50cefa82380651f910df35fda0995a237a3c788b7b2e3d2d37e51fb9debca9",
+  "sshd_failure_observation": {
+    "false_negative": 0,
+    "false_positive": 0,
+    "true_negative": 188,
+    "true_positive": 489
+  },
+  "template_labels_sha256": "fcfbc63a1f280a45199448642211ee81adab65e7901521fdbb185ebed1ba692c"
+}
