@@ -339,6 +339,19 @@
         서명 검증 → Inbox → worker → 세션 판단
        </div>
       </article>
+      <article class="card hybrid-routing-card">
+       <div class="card-heading">
+        <div>
+         <h2>Hybrid 분석 경로</h2>
+         <p id="hybridRoutingScope">현재 테넌트의 누적 감사 기록</p>
+        </div>
+       </div>
+       <dl class="scope-list" id="hybridRoutingCounts" aria-label="분석 경로별 건수"></dl>
+       <details id="hybridRoutingDetails" hidden>
+        <summary>규칙 전환 사유</summary>
+        <ul id="hybridRoutingReasons"></ul>
+       </details>
+      </article>
       <article class="card boundary-card">
        <div class="card-heading">
         <div>
@@ -395,6 +408,21 @@
       <form id="auditSearchForm" class="filter-bar" aria-label="전체 감사 기록 검색">
        <label class="search-box">전체 기록 검색<input id="auditQuery" type="search" maxlength="256" placeholder="이벤트·주체·판단 근거·검토 메모" /></label>
        <label>전체 기록 분석기<select id="auditAnalyzer"><option value="">모든 분석기</option><option value="rule">규칙</option><option value="openai">OpenAI</option><option value="hybrid">하이브리드</option></select></label>
+       <label>Hybrid 경로<select id="auditHybridRoute">
+        <option value="">모든 경로</option>
+        <optgroup label="분석 경로">
+         <option value="rule_only">규칙 단독</option>
+         <option value="model_reviewed">모델 검토 완료</option>
+         <option value="rule_fallback">실패 후 규칙 전환</option>
+         <option value="unknown_history">경로 미기록</option>
+        </optgroup>
+        <optgroup label="규칙 전환 사유">
+         <option value="timeout">시간 초과</option>
+         <option value="provider_error">제공자 오류</option>
+         <option value="invalid_response">응답 검증 실패</option>
+         <option value="review_error">검토 처리 오류</option>
+        </optgroup>
+       </select></label>
        <button class="button" type="submit">전체 기록 검색</button>
       </form>
       <div class="filter-bar">

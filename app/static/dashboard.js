@@ -40,6 +40,17 @@
     DISMISSED: "오탐 처리",
     NOT_REQUIRED: "검토 불필요"
   };
+  const hybridRouteStates = {
+    rule_only: "규칙 단독 · 모델 검토 생략",
+    model_reviewed: "규칙 + 모델 검토 완료",
+    rule_fallback: "모델 검토 실패 · 규칙 판정",
+  };
+  const hybridFallbackReasons = {
+    timeout: "모델 응답 시간 초과",
+    provider_error: "모델 제공자 오류",
+    invalid_response: "응답 형식 또는 인용 근거 검사 실패",
+    review_error: "모델 검토 처리 오류",
+  };
   const decisions = {
     ALLOW: "접근 허용",
     STEP_UP: "추가 인증",
@@ -309,28 +320,17 @@
 
   function analysisRouting(record) {
     if (record?.analyzer !== "hybrid" || record.hybrid_routing == null) return null;
-    const states = {
-      rule_only: "규칙 단독 · 모델 검토 생략",
-      model_reviewed: "규칙 + 모델 검토 완료",
-      rule_fallback: "모델 검토 실패 · 규칙 판정",
-    };
-    const reasons = {
-      timeout: "모델 응답 시간 초과",
-      provider_error: "모델 제공자 오류",
-      invalid_response: "응답 형식 또는 인용 근거 검사 실패",
-      review_error: "모델 검토 처리 오류",
-    };
     const route = record.hybrid_routing;
     const section = node("section", null, "analysis-evidence");
     section.append(node("h3", "분석 판정 출처"));
-    if (!route || !Object.hasOwn(states, route.state) ||
-        (route.state === "rule_fallback" ? !Object.hasOwn(reasons, route.fallback_reason) : route.fallback_reason != null)) {
+    if (!route || !Object.hasOwn(hybridRouteStates, route.state) ||
+        (route.state === "rule_fallback" ? !Object.hasOwn(hybridFallbackReasons, route.fallback_reason) : route.fallback_reason != null)) {
       section.append(node("p", "판정 출처 기록을 확인할 수 없습니다.", "evidence-warning"));
       return section;
     }
     const rows = [
-      ["판정 경로", states[route.state]],
-      ...(route.state === "rule_fallback" ? [["규칙 전환 사유", reasons[route.fallback_reason]]] : []),
+      ["판정 경로", hybridRouteStates[route.state]],
+      ...(route.state === "rule_fallback" ? [["규칙 전환 사유", hybridFallbackReasons[route.fallback_reason]]] : []),
       ["검토 상태", Object.hasOwn(reviews, record.review_status) ? reviews[record.review_status] : "상태 미확인"],
       ["분석 ID", record.analysis_id],
     ];
@@ -621,7 +621,32 @@
       (!query || JSON.stringify(redact(record)).toLocaleLowerCase().includes(query)));
   }
 
-  const auditScope = () => JSON.stringify([$("riskFilter").value, $("reviewFilter").value, $("auditQuery").value.trim(), $("auditAnalyzer").value]);
+  function auditRoutingFilters() {
+    const value = $("auditHybridRoute").value;
+    if (!value) return {};
+    if (Object.hasOwn(hybridFallbackReasons, value)) {
+      return {hybrid_route: "rule_fallback", hybrid_fallback_reason: value};
+    }
+    return {hybrid_route: value};
+  }
+
+  function auditServerFilters() {
+    return {
+      risk_level: $("riskFilter").value,
+      review_status: $("reviewFilter").value,
+      q: $("auditQuery").value.trim(),
+      analyzer: $("auditAnalyzer").value,
+      ...auditRoutingFilters(),
+    };
+  }
+
+  function matchesAuditRouting(record, {hybrid_route, hybrid_fallback_reason}) {
+    return !hybrid_route || (record.analyzer === "hybrid" &&
+      (record.hybrid_routing?.state ?? "unknown_history") === hybrid_route &&
+      (!hybrid_fallback_reason || record.hybrid_routing?.fallback_reason === hybrid_fallback_reason));
+  }
+
+  const auditScope = () => JSON.stringify(auditServerFilters());
   function auditError(error) {
     if (error.status === 410) return "조회가 만료됐습니다. 최신 목록 조회를 눌러 다시 시작하세요.";
     if ([400, 409].includes(error.status)) return "이전 조회를 이어갈 수 없습니다. 최신 목록 조회를 눌러 다시 시작하세요.";
@@ -644,7 +669,8 @@
   }
   async function loadAuditPage(index = 0, cursor = null, exporting = false) {
     const audit = state.audit, epoch = state.epoch;
-    const old = audit.page, scope = auditScope();
+    const filters = auditServerFilters();
+    const old = audit.page, scope = JSON.stringify(filters);
     const identity = audit.identity;
     const history = cursor ? [...audit.cursors] : [];
     const localFilter = JSON.stringify([$("logSearch").value, $("analyzerFilter").value]);
@@ -662,10 +688,7 @@
       if (!active()) return false;
       if (!sameReviewIdentity(before, state.data.identity) || (cursor && !sameReviewIdentity(before, identity))) throw changed();
       const params = new URLSearchParams({limit: "12"});
-      if ($("riskFilter").value) params.set("risk_level", $("riskFilter").value);
-      if ($("reviewFilter").value) params.set("review_status", $("reviewFilter").value);
-      if ($("auditQuery").value.trim()) params.set("q", $("auditQuery").value.trim());
-      if ($("auditAnalyzer").value) params.set("analyzer", $("auditAnalyzer").value);
+      Object.entries(filters).forEach(([key, value]) => { if (value) params.set(key, value); });
       if (cursor) params.set("cursor", cursor);
       const page = checked("audit", await request("/audit/results?" + params, {signal}));
       if (!active()) return false;
@@ -681,9 +704,10 @@
           (index > 0 && index * 12 >= page.total_matches) ||
           new Set(page.items.map((record) => record.analysis_id)).size !== page.items.length ||
           !page.items.every((record) => record.tenant_id === before.tenant_id && typeof record.analysis_id === "string" && record.analysis_id.length > 0 &&
-            (!$("riskFilter").value || record.assessment.risk_level === $("riskFilter").value) &&
-            (!$("reviewFilter").value || record.review_status === $("reviewFilter").value) &&
-            (!$("auditAnalyzer").value || record.analyzer === $("auditAnalyzer").value))) throw invalid();
+            (!filters.risk_level || record.assessment.risk_level === filters.risk_level) &&
+            (!filters.review_status || record.review_status === filters.review_status) &&
+            (!filters.analyzer || record.analyzer === filters.analyzer) &&
+            matchesAuditRouting(record, filters))) throw invalid();
       history[index] = page.page_cursor;
       if (page.next_cursor) history[index + 1] = page.next_cursor;
       audit.cursors = history.slice(0, index + (page.next_cursor ? 2 : 1));
@@ -864,6 +888,58 @@
     container.append(chart);
   }
 
+  function openHybridAudit(route) {
+    for (const id of ["riskFilter", "reviewFilter", "auditQuery", "logSearch", "analyzerFilter"]) {
+      $(id).value = "";
+    }
+    $("auditAnalyzer").value = "hybrid";
+    $("auditHybridRoute").value = route;
+    location.hash = "logs";
+  }
+
+  function hybridAuditLink(route, label, count) {
+    const link = node("button", count + "건", "row-button");
+    link.type = "button";
+    link.setAttribute("aria-label", label + " " + count + "건 로그 보기");
+    link.addEventListener("click", () => openHybridAudit(route));
+    return link;
+  }
+
+  function renderHybridRouting(metrics) {
+    const routes = [
+      ["rule_only", "규칙 단독"],
+      ["model_reviewed", "모델 검토 완료"],
+      ["rule_fallback", "실패 후 규칙 전환"],
+      ["unknown_history", "경로 미기록"],
+    ];
+    const summary = metrics?.hybrid_routing;
+    const reasons = summary?.fallback_reason_counts;
+    const validCount = (value) => Number.isSafeInteger(value) && value >= 0;
+    const valid = summary && routes.every(([key]) => validCount(summary[key])) &&
+      routes.reduce((total, [key]) => total + summary[key], 0) === (metrics.analyzer_counts?.hybrid ?? 0) &&
+      reasons && typeof reasons === "object" && !Array.isArray(reasons) &&
+      Object.entries(reasons).every(([key, count]) => Object.hasOwn(hybridFallbackReasons, key) && validCount(count)) &&
+      Object.values(reasons).reduce((total, count) => total + count, 0) === summary.rule_fallback;
+    text("hybridRoutingScope", valid ? "현재 테넌트의 누적 감사 기록" : "분석 경로 집계를 조회할 수 없습니다.");
+    $("hybridRoutingCounts").replaceChildren(...routes.map(([key, label]) => {
+      const row = node("div");
+      const value = node("dd");
+      if (valid && summary[key] > 0) value.append(hybridAuditLink(key, label, num(summary[key])));
+      else value.textContent = valid ? "0건" : "—";
+      row.append(node("dt", label), value);
+      return row;
+    }));
+    const details = $("hybridRoutingDetails");
+    details.hidden = !valid || summary.rule_fallback === 0;
+    $("hybridRoutingReasons").replaceChildren(...(details.hidden ? [] :
+      Object.entries(hybridFallbackReasons).filter(([key]) => reasons[key] > 0)
+        .map(([key, label]) => {
+          const item = node("li", label + " ");
+          item.append(hybridAuditLink(key, label, num(reasons[key])));
+          return item;
+        })));
+  }
+
   function renderMetrics() {
     const metrics = state.data.metrics;
     text("metricTotal", num(metrics?.total_analyses));
@@ -872,6 +948,7 @@
     text("metricReview", num(metrics?.pending_review_count));
     text("latencyMetric", metrics ? `누적 평균 응답 ${metrics.average_latency_ms.toFixed(2)} ms` : "평균 응답 —");
     text("riskTotal", num(metrics?.total_analyses));
+    renderHybridRouting(metrics);
     $("riskLegend").replaceChildren();
     let current = 0;
     const segments = [];
@@ -1178,7 +1255,15 @@
   window.addEventListener("hashchange", navigate);
   ["logSearch", "analyzerFilter"].forEach((id) => $(id).addEventListener(id === "logSearch" ? "input" : "change", renderLogs));
   $("auditSearchForm").addEventListener("submit", (event) => { event.preventDefault(); loadAuditPage(); });
-  ["auditQuery", "auditAnalyzer"].forEach((id) => $(id).addEventListener(id === "auditQuery" ? "input" : "change", () => { resetAudit(); renderLogs(); }));
+  $("auditQuery").addEventListener("input", () => { resetAudit(); renderLogs(); });
+  $("auditAnalyzer").addEventListener("change", () => {
+    if ($("auditAnalyzer").value !== "hybrid") $("auditHybridRoute").value = "";
+    resetAudit(); renderLogs();
+  });
+  $("auditHybridRoute").addEventListener("change", () => {
+    if ($("auditHybridRoute").value) $("auditAnalyzer").value = "hybrid";
+    loadAuditPage();
+  });
   ["riskFilter", "reviewFilter"].forEach((id) => $(id).addEventListener("change", () => loadAuditPage()));
   $("sessionFilter").addEventListener("change", () => sessionView.load());
   $("prevPage").addEventListener("click", () => {
@@ -1206,8 +1291,7 @@
       snapshot_mode: audit.page.snapshot_mode,
       page_number: audit.index + 1,
       total_matches: audit.page.total_matches,
-      filters: {risk_level: $("riskFilter").value, review_status: $("reviewFilter").value,
-        q: $("auditQuery").value.trim(), analyzer: $("auditAnalyzer").value,
+      filters: {...auditServerFilters(),
         page_search: $("logSearch").value, page_analyzer: $("analyzerFilter").value},
       exported_at: new Date().toISOString(),
       records: redact(filteredLogs())

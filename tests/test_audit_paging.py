@@ -12,7 +12,7 @@ import pytest
 from test_sqlite_audit import initial, review
 
 from app.config import Settings
-from app.models import ReviewStatus, RiskLevel
+from app.models import HybridAnalysisRouting, ReviewStatus, RiskLevel
 from app.services.audit import AuditStore
 from app.services.audit_paging import (
     AuditCursorExpired,
@@ -59,6 +59,46 @@ def seed(store, count=3, *, tenant="local", start=1, pending=True):
 
 def pager(clock=None):
     return AuditPager(lambda: b"local-page-fixture-key-32-bytes!!!"[:32], clock=clock)
+
+
+def test_hybrid_routing_filters_keep_the_tenant_snapshot_and_cursor_bound(store):
+    timeout = HybridAnalysisRouting(state="rule_fallback", fallback_reason="timeout")
+    invalid = HybridAnalysisRouting(state="rule_fallback", fallback_reason="invalid_response")
+    reviewed = HybridAnalysisRouting(state="model_reviewed")
+
+    async def save_rows():
+        for number, route, tenant, analyzer in [
+            (1, timeout, "local", "hybrid"),
+            (2, timeout, "local", "hybrid"),
+            (3, invalid, "local", "hybrid"),
+            (4, reviewed, "local", "hybrid"),
+            (5, None, "local", "hybrid"),
+            (6, timeout, "other", "hybrid"),
+            (7, None, "local", "rule"),
+        ]:
+            await store.save(initial(number).model_copy(update={
+                "analysis_id": f"{number:032x}",
+                "analyzer": analyzer,
+                "tenant_id": tenant,
+                "hybrid_routing": route,
+            }))
+
+    asyncio.run(save_rows())
+    reader = pager()
+    args = {"hybrid_route": "rule_fallback", "hybrid_fallback_reason": "timeout"}
+    first = reader.page(store, "local", 1, **args)
+    assert first.total_matches == 2 and first.next_cursor
+    second = reader.page(store, "local", 1, first.next_cursor, **args)
+    assert second.snapshot_id == first.snapshot_id
+    assert {row.analysis_id for row in first.items + second.items} == {f"{i:032x}" for i in (1, 2)}
+    with pytest.raises(AuditCursorInvalid, match="scope changed"):
+        reader.page(store, "local", 1, first.next_cursor, hybrid_route="rule_fallback")
+    with pytest.raises(AuditCursorInvalid, match="scope changed"):
+        reader.page(store, "local", 1, first.next_cursor, **{**args, "hybrid_fallback_reason": "invalid_response"})
+    with pytest.raises(AuditCursorInvalid, match="require"):
+        reader.page(store, "local", 10, analyzer="rule", **args)
+    unknown = reader.page(store, "local", 10, hybrid_route="unknown_history")
+    assert [row.analysis_id for row in unknown.items] == [f"{5:032x}"]
 
 
 def test_current_page_cursor_returns_to_same_first_page_and_expiry(store):

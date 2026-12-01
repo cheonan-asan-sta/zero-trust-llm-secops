@@ -1,6 +1,7 @@
 """Preserve the Hybrid route on the analysis response and its persisted audit record."""
 
 import asyncio
+from uuid import uuid4
 
 import httpx
 import pytest
@@ -13,6 +14,7 @@ from app.analyzers.rule_based import RuleBasedAnalyzer
 from app.analyzers.structured_response import ResponseDiagnostics, StructuredResponseFailure
 from app.config import Settings
 from app.grounded_prompting import GroundingValidationFailure
+from app.models import HybridAnalysisRouting
 from app.scenarios import synthetic_events
 
 PRIVATE_PROVIDER_DETAIL = "must-not-appear-in-audit-fixture"
@@ -42,6 +44,47 @@ class LocalModel:
 
 def fixture_event(event_id):
     return synthetic_events()[0].model_copy(update={"ground_truth": None, "event_id": event_id})
+
+
+def test_metrics_separate_fallback_reasons_legacy_and_tenants(api):
+    routes = {
+        "rule": HybridAnalysisRouting(state="rule_only"),
+        "model": HybridAnalysisRouting(state="model_reviewed"),
+        "timeout": HybridAnalysisRouting(state="rule_fallback", fallback_reason="timeout"),
+        "invalid": HybridAnalysisRouting(state="rule_fallback", fallback_reason="invalid_response"),
+        "history": None,
+    }
+    for name, route in routes.items():
+        asyncio.run(api.store.save(api.first.model_copy(update={
+            "analysis_id": uuid4().hex,
+            "event_id": f"route-{name}",
+            "analyzer": "hybrid",
+            "hybrid_routing": route,
+        })))
+    asyncio.run(api.store.save(api.first.model_copy(update={
+        "analysis_id": uuid4().hex,
+        "event_id": "another-tenant-timeout",
+        "tenant_id": "other",
+        "analyzer": "hybrid",
+        "hybrid_routing": routes["timeout"],
+    })))
+    response = api.client.get("/metrics", headers=api.headers)
+    assert response.status_code == 200
+    body = response.json()
+    assert body["analyzer_counts"]["hybrid"] == 5
+    assert body["hybrid_routing"] == {
+        "rule_only": 1,
+        "model_reviewed": 1,
+        "rule_fallback": 2,
+        "unknown_history": 1,
+        "fallback_reason_counts": {"timeout": 1, "invalid_response": 1},
+    }
+    page = api.client.get("/audit/results", params={
+        "analyzer": "hybrid", "hybrid_route": "rule_fallback", "hybrid_fallback_reason": "timeout",
+    }, headers=api.headers)
+    assert page.status_code == 200
+    assert [row["event_id"] for row in page.json()["items"]] == ["route-timeout"]
+    assert "another-tenant-timeout" not in page.text
 
 
 @pytest.mark.parametrize(

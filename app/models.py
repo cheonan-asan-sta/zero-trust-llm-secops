@@ -1188,10 +1188,12 @@ class DelayedLoginReview(StrictModel):
 HybridFallbackReason = Literal[
     "timeout", "provider_error", "invalid_response", "review_error"
 ]
+HybridRoutingState = Literal["rule_only", "model_reviewed", "rule_fallback"]
+HybridRoutingFilter = Literal[HybridRoutingState, "unknown_history"]
 
 
 class HybridAnalysisRouting(StrictModel):
-    state: Literal["rule_only", "model_reviewed", "rule_fallback"]
+    state: HybridRoutingState
     fallback_reason: HybridFallbackReason | None = None
 
     @model_validator(mode="after")
@@ -1352,6 +1354,16 @@ class BatchAnalysisResult(StrictModel):
     results: list[AnalysisResult]
 
 
+class HybridRoutingSummary(StrictModel):
+    rule_only: int = Field(default=0, ge=0)
+    model_reviewed: int = Field(default=0, ge=0)
+    rule_fallback: int = Field(default=0, ge=0)
+    unknown_history: int = Field(default=0, ge=0)
+    fallback_reason_counts: dict[HybridFallbackReason, Annotated[int, Field(ge=0)]] = Field(
+        default_factory=dict,
+    )
+
+
 class MetricsSummary(StrictModel):
     total_analyses: int = Field(ge=0)
     risk_counts: dict[str, int]
@@ -1362,6 +1374,7 @@ class MetricsSummary(StrictModel):
     latest_event_id: str | None = None
     average_latency_ms: float = Field(default=0, ge=0)
     p95_latency_ms: float = Field(default=0, ge=0)
+    hybrid_routing: HybridRoutingSummary | None = None
 
 
 class ControlSource(StrictModel):

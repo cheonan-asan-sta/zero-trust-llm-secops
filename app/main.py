@@ -45,6 +45,8 @@ from app.models import (
     EvaluationRequest,
     EvaluationSummary,
     EventScenarioEvaluation,
+    HybridFallbackReason,
+    HybridRoutingFilter,
     IncidentCase,
     IncidentCaseCreateRequest,
     IncidentCaseCreateResult,
@@ -1733,12 +1735,15 @@ async def paged_results(
     risk_level: RiskLevel | None = None,
     q: Annotated[str | None, Query(max_length=256)] = None,
     analyzer: Annotated[str | None, Query(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_.-]+$")] = None,
+    hybrid_route: HybridRoutingFilter | None = None,
+    hybrid_fallback_reason: HybridFallbackReason | None = None,
 ) -> AuditResultPage:
     async with _audit_query_slot():
         store = audit_store
         return await _audit_call_in_slot(
             store, audit_pager.page, principal, request,
             store, principal.tenant_id, limit, cursor, review_status, risk_level, q, analyzer,
+            hybrid_route, hybrid_fallback_reason,
         )
 
 
