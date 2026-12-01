@@ -3,7 +3,7 @@
   "use strict";
   const ctx = window.dashboardContext;
   delete window.dashboardContext;
-  const {request, node, redact, rawPanel, analysisEvidence, errorLabel} = ctx;
+  const {request, node, redact, rawPanel, analysisEvidence, analysisRouting, errorLabel} = ctx;
   const current = () => ctx.state;
   const root = document.getElementById("operationsWorkspace");
   const groups = new Set(["analysis", "evaluation", "cases", "context", "signals", "responses", "assurance", "operations"]);
@@ -206,9 +206,11 @@
     resultValue = redact(value);
     const target = document.getElementById("operationResult");
     const evidence = value?.assessment ? analysisEvidence(value) : null;
+    const routing = value?.assessment ? analysisRouting(value) : null;
     const displayed = {...resultValue};
     if (evidence) { delete displayed.verification_context; delete displayed.llm_trace; delete displayed.verified_review_controls; }
-    target.replaceChildren(...(evidence ? [evidence] : []), describeResult(evidence ? displayed : resultValue), rawPanel(resultValue));
+    if (routing) delete displayed.hybrid_routing;
+    target.replaceChildren(...[routing, evidence].filter(Boolean), describeResult(displayed), rawPanel(resultValue));
     if (value?.grant_token && value?.session) {
       lastGrant = value.grant_token;
       lastSession = value.session;

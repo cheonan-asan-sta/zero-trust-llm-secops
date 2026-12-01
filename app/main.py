@@ -20,7 +20,7 @@ from app.analysis_metrics import ANALYSIS_PHASE_DURATION
 from app.analyzers import HybridAnalyzer, OpenAIAnalyzer, RuleBasedAnalyzer
 from app.analyzers.base import Analyzer
 from app.analyzers.evidence_agent import EvidenceReviewAgent
-from app.analyzers.hybrid import assess_verified_session_policy
+from app.analyzers.hybrid import assess_verified_session_policy, capture_hybrid_routing
 from app.behavior_context_api import behavior_context_router
 from app.config import get_settings
 from app.dashboard_api import router as dashboard_router
@@ -1439,8 +1439,13 @@ async def _analyze_event_in_slot(
     async def revalidate_caller():
         await _analysis_caller_boundary(principal, caller_authority_check)
 
-    with bind_analysis_authority(revalidate_caller), ANALYSIS_PHASE_DURATION.labels("analyzer").time():
+    with (
+        bind_analysis_authority(revalidate_caller),
+        ANALYSIS_PHASE_DURATION.labels("analyzer").time(),
+        capture_hybrid_routing() as read_hybrid_routing,
+    ):
         assessment = await analyzer.analyze(event)
+        hybrid_routing = read_hybrid_routing() if analyzer.name == "hybrid" else None
     if verification_context is not None:
         assessment = assessment.model_copy(update={"requires_human_review": True})
     selected_context = (
@@ -1495,6 +1500,7 @@ async def _analyze_event_in_slot(
         login_delivery_sha256=login_delivery.payload_sha256 if login_delivery is not None else None,
         verification_context=snapshot,
         llm_trace=llm_trace_supplier() if llm_trace_supplier else None,
+        hybrid_routing=hybrid_routing,
         verified_review_controls=verified_controls,
         latency_ms=round((perf_counter() - started) * 1000, 2),
         tenant_id=principal.tenant_id,

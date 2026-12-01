@@ -1185,6 +1185,22 @@ class DelayedLoginReview(StrictModel):
         return self
 
 
+HybridFallbackReason = Literal[
+    "timeout", "provider_error", "invalid_response", "review_error"
+]
+
+
+class HybridAnalysisRouting(StrictModel):
+    state: Literal["rule_only", "model_reviewed", "rule_fallback"]
+    fallback_reason: HybridFallbackReason | None = None
+
+    @model_validator(mode="after")
+    def validate_fallback_reason(self) -> Self:
+        if (self.state == "rule_fallback") != (self.fallback_reason is not None):
+            raise ValueError("fallback reason must describe a rule fallback")
+        return self
+
+
 class AnalysisResult(StrictModel):
     analysis_id: str = Field(default_factory=lambda: uuid4().hex)
     event_id: str
@@ -1198,6 +1214,7 @@ class AnalysisResult(StrictModel):
     login_delivery_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
     verification_context: dict[str, object] | None = None
     llm_trace: dict[str, object] | None = None
+    hybrid_routing: HybridAnalysisRouting | None = None
     verified_review_controls: VerifiedReviewControls | None = None
     latency_ms: float = Field(ge=0)
     analyzed_at: datetime = Field(default_factory=lambda: datetime.now(UTC))
@@ -1222,6 +1239,8 @@ class AnalysisResult(StrictModel):
             value.pop("verification_context", None)
         if self.llm_trace is None:
             value.pop("llm_trace", None)
+        if self.hybrid_routing is None:
+            value.pop("hybrid_routing", None)
         if self.verified_review_controls is None:
             value.pop("verified_review_controls", None)
         return value

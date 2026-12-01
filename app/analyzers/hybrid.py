@@ -1,12 +1,18 @@
 import asyncio
+from contextlib import contextmanager
+from contextvars import ContextVar
 
-from openai import OpenAIError
+from openai import APITimeoutError, OpenAIError
 
 from app.analyzers.base import Analyzer
 from app.analyzers.openai_analyzer import OpenAIAnalyzer
 from app.analyzers.rule_based import RuleBasedAnalyzer
+from app.analyzers.structured_response import StructuredResponseFailure
 from app.config import Settings
+from app.grounded_prompting import GroundingValidationFailure
 from app.models import (
+    HybridAnalysisRouting,
+    HybridFallbackReason,
     RecommendedAction,
     RiskLevel,
     SecurityAssessment,
@@ -278,6 +284,29 @@ def _only_generic_remote_review(event, facts, baseline, model):
     )
 
 
+_routing: ContextVar[HybridAnalysisRouting | None] = ContextVar("hybrid_routing", default=None)
+
+
+@contextmanager
+def capture_hybrid_routing():
+    """Capture the analyzer's trace in the API invocation that writes its audit record."""
+    token = _routing.set(None)
+    try:
+        yield _routing.get
+    finally:
+        _routing.reset(token)
+
+
+def _fallback_reason(error: Exception) -> HybridFallbackReason:
+    if isinstance(error, (TimeoutError, APITimeoutError)):
+        return "timeout"
+    if isinstance(error, (StructuredResponseFailure, GroundingValidationFailure)):
+        return "invalid_response"
+    if isinstance(error, OpenAIError):
+        return "provider_error"
+    return "review_error"
+
+
 class HybridAnalyzer:
     name = "hybrid"
 
@@ -318,6 +347,7 @@ class HybridAnalyzer:
             and not self._review_all
             and baseline.confidence >= self._confidence_threshold
         ):
+            _routing.set(HybridAnalysisRouting(state="rule_only"))
             return baseline
 
         try:
@@ -329,7 +359,12 @@ class HybridAnalyzer:
                 ),
                 timeout=self._llm_timeout_seconds,
             )
-        except (TimeoutError, OpenAIError, RuntimeError, TypeError, ValueError):
+        except (TimeoutError, OpenAIError, RuntimeError, TypeError, ValueError) as error:
+            _routing.set(
+                HybridAnalysisRouting(
+                    state="rule_fallback", fallback_reason=_fallback_reason(error)
+                )
+            )
             return baseline.model_copy(
                 update={
                     "violation_type": (
@@ -342,6 +377,7 @@ class HybridAnalyzer:
                     "requires_human_review": True,
                 }
             )
+        _routing.set(HybridAnalysisRouting(state="model_reviewed"))
         if facts is not None and _contradicted_policy_finding(facts, baseline, llm_assessment):
             llm_assessment = llm_assessment.model_copy(
                 update={

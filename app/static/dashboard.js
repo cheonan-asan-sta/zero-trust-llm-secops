@@ -297,6 +297,37 @@
     return section;
   }
 
+  function analysisRouting(record) {
+    if (record?.analyzer !== "hybrid" || record.hybrid_routing == null) return null;
+    const states = {
+      rule_only: "규칙 단독 · 모델 검토 생략",
+      model_reviewed: "규칙 + 모델 검토 완료",
+      rule_fallback: "모델 검토 실패 · 규칙 판정",
+    };
+    const reasons = {
+      timeout: "모델 응답 시간 초과",
+      provider_error: "모델 제공자 오류",
+      invalid_response: "응답 형식 또는 인용 근거 검사 실패",
+      review_error: "모델 검토 처리 오류",
+    };
+    const route = record.hybrid_routing;
+    const section = node("section", null, "analysis-evidence");
+    section.append(node("h3", "분석 판정 출처"));
+    if (!route || !Object.hasOwn(states, route.state) ||
+        (route.state === "rule_fallback" ? !Object.hasOwn(reasons, route.fallback_reason) : route.fallback_reason != null)) {
+      section.append(node("p", "판정 출처 기록을 확인할 수 없습니다.", "evidence-warning"));
+      return section;
+    }
+    const rows = [
+      ["판정 경로", states[route.state]],
+      ...(route.state === "rule_fallback" ? [["규칙 전환 사유", reasons[route.fallback_reason]]] : []),
+      ["검토 상태", Object.hasOwn(reviews, record.review_status) ? reviews[record.review_status] : "상태 미확인"],
+      ["분석 ID", record.analysis_id],
+    ];
+    section.append(fields(rows));
+    return section;
+  }
+
   function analysisEvidence(record) {
     const object = (value) => value && typeof value === "object" && !Array.isArray(value);
     const present = (value) => value !== undefined && value !== null;
@@ -473,6 +504,8 @@
         ]));
         if (replay) void showReplayReview(body, item, epoch, sequence);
         body.append(detailsList("판단 근거", [item.assessment.rationale, ...item.assessment.evidence]), detailsList("정책과 대응 제안", [item.policy_decision.reason, `제안: ${item.policy_decision.action} / 실행 모드: ${item.policy_decision.mode}`, "이 분석 제안만으로 외부 계정이나 기기를 차단하지 않습니다."]));
+        const routing = analysisRouting(item);
+        if (routing) body.append(routing);
         const evidence = analysisEvidence(item);
         if (evidence) body.append(evidence);
       } else if (type === "session") {
@@ -1192,7 +1225,7 @@
   $("demoAccess").addEventListener("click", () => runDemo("access"));
   $("demoCompromise").addEventListener("click", () => runDemo("compromise"));
   const tick = () => text("clock", `${new Date().toLocaleDateString("ko-KR")} ${date(Date.now())}`);
-  window.dashboardContext = {request, node, redact, rawPanel, analysisEvidence, refresh, notify, errorLabel,
+  window.dashboardContext = {request, node, redact, rawPanel, analysisEvidence, analysisRouting, refresh, notify, errorLabel,
     readReviewObservation, sameReviewIdentity, openReplayAnalysis: (record) => showRecord(record, "log", {replay: true}),
     get state() { return {epoch: state.epoch, page: state.page, data: state.data}; }};
   tick();
