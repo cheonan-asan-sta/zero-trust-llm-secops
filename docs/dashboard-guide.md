@@ -82,7 +82,7 @@ Hybrid에서 `HYBRID_PROVIDER_FAILURE_THRESHOLD`를 1 이상으로 설정하면 
 
 모의 모델 서버와 브라우저를 실행하면 성공·시간 초과·응답 검증 실패를 시연할 수 있습니다. 기존 개발 360건의 저장된 모델 응답을 사용한 비교에서도 규칙·기본 Hybrid·전체 검토 Hybrid의 판정과 근거가 각각 360건씩 일치했습니다. 실행에 유료 모델 API 키는 필요 없습니다.
 
-전체 회귀는 Linux 9,226개 통과·7개 제외, Windows 8,611개 통과·623개 제외이며 실패는 각각 0개였습니다. 브라우저에서 작업 화면 178항목과 기본 대시보드 57항목을 통과했습니다. 실행에 사용한 소스 커밋과 JUnit·브라우저 자료의 지문을 함께 기록했습니다. [로컬 검증 집계](infrastructure-results/extra-local-validation-20261201.json)
+전체 회귀는 Linux 9,226개 통과·7개 제외, Windows 8,611개 통과·623개 제외이며 실패는 각각 0개였습니다. 브라우저에서 작업 화면 178항목과 기본 대시보드 57항목을 통과했습니다. Linux 모델 보정 2개와 모의 S3 불변 보관·복원 관련 17개는 별도로 통과했습니다. 실행에 사용한 소스 커밋과 JUnit·브라우저 자료의 지문을 함께 기록했습니다. [로컬 검증 집계](infrastructure-results/extra-local-validation-20261201.json)
 
 ```powershell
 python -m pytest -q tests/test_hybrid_analysis_routing.py tests/test_hybrid_analyzer.py

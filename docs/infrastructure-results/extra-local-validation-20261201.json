@@ -29,6 +29,17 @@
     "source_commit": "24b5bbc"
   },
   "schema": "extra-local-validation-1",
+  "supplemental": {
+    "linux_kreonet_model_calibration": {
+      "junit_sha256": "f6c039af4b27b3f2a6994145633e5f79e16fda436b4f8bdf900cf85d6a4e4d71",
+      "passed": 2
+    },
+    "windows_loopback_s3_archive": {
+      "junit_sha256": "616e176a55e172972964152391704613485f747fb30638c7f728aeab8a65fd9f",
+      "passed": 17
+    }
+  },
+  "supplemental_aws_api_calls": 0,
   "windows": {
     "archive_sha256": "ba49088674cf227b98d211bf9065c5af76f08a1817071a3e0cefb8c5d2e41c7e",
     "errors": 0,
