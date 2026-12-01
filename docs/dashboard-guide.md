@@ -70,6 +70,8 @@ python -m pytest -q tests/test_hybrid_analysis_routing.py tests/test_hybrid_anal
 python -m scripts.test_dashboard_operations_browser --output-dir runtime/hybrid-routing-browser
 ```
 
+브라우저 통합 검사에서는 161개, 기존 시연 브라우저 검사에서는 57개가 통과했습니다. Windows 회귀 묶음 142개와 서명 세션·JSONL·SQLite 기록 확인 13개도 각각 통과했습니다. 두 Windows 묶음에는 중복 케이스가 포함됩니다. 모델 제공자 호출은 0회였습니다.
+
 시연에서는 모델 실패 사례를 열어 **규칙 전환 사유 → 검토 대기 → 분석 ID** 순서로 보여 줍니다. 브라우저 검사 원본 `report.json`과 실패 사례별 화면은 지정한 출력 폴더에 저장됩니다.
 
 ## 별도 시연 환경 실행
