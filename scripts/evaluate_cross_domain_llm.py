@@ -342,6 +342,46 @@ def frozen_cases():
     return {f"m{index:03}": (label, setup) for index, (label, setup) in enumerate(records, start=1)}
 
 
+def acceptance_cases():
+    path = Path(__file__).with_name("cross_domain_acceptance_20261201.json")
+    raw = path.read_bytes()
+    families = json.loads(raw.decode("utf-8-sig"))
+    cases = [
+        ({"domain": domain, "family": family, "truth": truth}, {"action": action, "values": data})
+        for domain in EVENTS
+        for family, truth, action, data in families[domain]
+    ]
+    for index, (family, truth, resource, role, workflow, mfa) in enumerate(families["remote"]):
+        cases.append(
+            (
+                {"domain": "remote", "family": family, "truth": truth},
+                {
+                    "remote": {
+                        "profile": LAB_PROFILE,
+                        "method": "remote" if index % 2 else "vpn",
+                        "ip": f"198.51.100.{71 + index}",
+                        "distinct": 1 + index % 4,
+                        "resource": resource,
+                        "role": role,
+                        "workflow": workflow,
+                        "mfa": mfa,
+                        "action": "REMOTE_ACCESS",
+                    }
+                },
+            )
+        )
+    if Counter((label["domain"], label["truth"]) for label, _ in cases) != {
+        (domain, truth): 4 for domain in DOMAINS for truth in (False, True)
+    }:
+        raise ValueError("unexpected_acceptance_cohort_layout")
+    random.Random(612011).shuffle(cases)
+    return {f"a{index:03}": case for index, case in enumerate(cases, start=1)}, {
+        "fixture_sha256": digest(raw),
+        "source_kind": "new_authored_synthetic_and_local_signed_session",
+        "scope": "fixed_acceptance_cases_after_prompt_freeze",
+    }
+
+
 def event_for(key, setup, when):
     values = setup["values"]
     action = setup["action"]
@@ -447,16 +487,19 @@ def load_baseline(directory, truth, setups):
     return rows, snapshots
 
 
-async def run(directory, key_file, baseline=None, changed_actions=()):
+async def run(directory, key_file, baseline=None, changed_actions=(), *, acceptance=False):
     key = os.environ.get("OPENAI_API_KEY") or (
         dotenv_values(key_file).get("OPENAI_API_KEY") if key_file else None
     )
     if not key:
         raise ValueError("missing_credential")
+    if acceptance and (baseline or changed_actions):
+        raise ValueError("acceptance_evaluation_has_one_fixed_pass")
     if changed_actions and baseline is None:
         raise ValueError("changed_actions_require_baseline")
     directory.mkdir()
-    cases = frozen_cases()
+    budget = BUDGET
+    cases, provenance = acceptance_cases() if acceptance else (frozen_cases(), None)
     truth, setups = ({name: paired[index] for name, paired in cases.items()} for index in (0, 1))
     original, snapshots = load_baseline(baseline, truth, setups) if baseline else ({}, {})
     verified = {key for key in original if snapshots[key]["facts"] is not None}
@@ -473,7 +516,11 @@ async def run(directory, key_file, baseline=None, changed_actions=()):
             "model": MODEL,
             "reasoning_effort": "low",
             "output_tokens": OUTPUT_LIMIT,
-            "budget_usd": BUDGET,
+            "budget_usd": budget,
+            "acceptance_provenance": provenance,
+            "code_revision": os.environ.get("SECOPS_EVALUATION_REVISION"),
+            "target_recall_and_f1": 0.95,
+            "max_calls": len(setups) - len(reused),
             "truth_sha256": truth_pin,
             "cases": setups,
             "reused_case_ids": sorted(reused),
@@ -529,7 +576,7 @@ async def run(directory, key_file, baseline=None, changed_actions=()):
                     }
                     snapshots[case_id] = {"event": event.analysis_payload(), "facts": facts}
                     amount = reservation(messages, output_limit=OUTPUT_LIMIT)
-                    if not stop and reserved + amount > BUDGET:
+                    if not stop and reserved + amount > budget:
                         stop = "budget_limit"
                     if stop:
                         row["error"] = "not_attempted"
@@ -596,6 +643,11 @@ async def run(directory, key_file, baseline=None, changed_actions=()):
                 for arm in (original, rows)
             )
         )
+    report["target_passed"] = (
+        report["stop"] is None
+        and not report["errors"]
+        and all((report["overall"][name] or 0) >= 0.95 for name in ("recall", "F1"))
+    )
     write(directory / "report.json", report)
     print(json.dumps(report), flush=True)
 
@@ -608,5 +660,14 @@ if __name__ == "__main__":
     parser.add_argument(
         "--changed-action", action="append", default=[], choices=("READ", "REMOTE_ACCESS")
     )
+    parser.add_argument("--acceptance", action="store_true")
     args = parser.parse_args()
-    asyncio.run(run(args.directory, args.key_file, args.baseline, args.changed_action))
+    asyncio.run(
+        run(
+            args.directory,
+            args.key_file,
+            args.baseline,
+            args.changed_action,
+            acceptance=args.acceptance,
+        )
+    )
