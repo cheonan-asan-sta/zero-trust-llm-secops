@@ -233,6 +233,14 @@ def run(args, directory, report):
             expect(page.locator("#logRows")).to_contain_text("demo-model-invalid")
             expect(page.locator("#logRows")).not_to_contain_text("demo-model-timeout")
             check("fallback_summary_links_to_the_exact_reason_across_the_audit_page")
+            page.locator("#auditFrom").fill("2000-01-01T00:00")
+            with page.expect_request(lambda request: "/audit/results?" in request.url) as changed_query:
+                page.get_by_role("button", name="전체 기록 검색", exact=True).click()
+            changed_bounds = parse_qs(urlsplit(changed_query.value.url).query)
+            check("editing_audit_start_keeps_the_exact_server_end",
+                  changed_bounds["analyzed_before"] == limits["analyzed_before"]
+                  and changed_bounds["analyzed_from"] != limits["analyzed_from"])
+            expect(page.locator("#logRows")).to_contain_text("demo-model-invalid")
 
             operation(page, "/results/{event_id}/review", "PATCH")
             page.locator("#op-path-event_id").fill(result["event_id"])

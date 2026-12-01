@@ -657,6 +657,7 @@
 
   function matchesAuditTime(record, {analyzed_from, analyzed_before}) {
     if (!analyzed_from && !analyzed_before) return true;
+    if (typeof record.analyzed_at !== "string" || !/(?:Z|[+-]\d{2}:\d{2})$/i.test(record.analyzed_at)) return false;
     const recorded = Date.parse(record.analyzed_at);
     return Number.isFinite(recorded) &&
       (!analyzed_from || recorded >= Date.parse(analyzed_from)) &&
@@ -1317,9 +1318,9 @@
   ["logSearch", "analyzerFilter"].forEach((id) => $(id).addEventListener(id === "logSearch" ? "input" : "change", renderLogs));
   $("auditSearchForm").addEventListener("submit", (event) => { event.preventDefault(); loadAuditPage(); });
   $("auditQuery").addEventListener("input", () => { resetAudit(); renderLogs(); });
-  for (const id of ["auditFrom", "auditBefore"]) {
+  for (const [id, bound] of [["auditFrom", "analyzed_from"], ["auditBefore", "analyzed_before"]]) {
     $(id).addEventListener("input", () => {
-      state.auditWindow = null;
+      if (state.auditWindow) delete state.auditWindow[bound];
       resetAudit(); renderLogs();
     });
   }
