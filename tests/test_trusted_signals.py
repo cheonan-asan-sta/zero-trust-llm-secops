@@ -1,4 +1,5 @@
 import base64
+import hashlib
 import json
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
@@ -9,6 +10,8 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from app import security
+from app.config import Settings
 from app.models import SecurityEvent
 from app.scenarios import synthetic_events
 from app.security import Principal, Role, get_principal
@@ -290,6 +293,91 @@ def test_verified_session_cannot_switch_to_another_registered_source(setup):
     with pytest.raises(SessionConflict):
         evaluate(service, signal(another_key, version=1, event_id="switch-source", source_id="another-idp",
                                  when=NOW + timedelta(seconds=1)))
+
+
+def signed_preview_client(service, monkeypatch):
+    api_key = "local-signed-comparison-fixture"
+    config = Settings(
+        _env_file=None, app_environment="test", auth_mode="api_key",
+        api_key_sha256=hashlib.sha256(api_key.encode()).hexdigest(),
+        api_key_subject=OPERATOR.subject, api_key_tenant_id=OPERATOR.tenant_id,
+        api_key_roles="analyst",
+    )
+    monkeypatch.setattr(security, "get_settings", lambda: config)
+    isolated = FastAPI()
+    isolated.include_router(zero_trust_router(service))
+    install_zero_trust_error_handlers(isolated)
+    return TestClient(isolated, headers={"X-API-Key": api_key})
+
+
+def test_signed_policy_preview_binds_verified_freshness_without_recording_a_session(setup, monkeypatch):
+    service, key, _, _ = setup
+    now = datetime.now(UTC)
+    proof = signal(key, when=now, expires_at=now + timedelta(seconds=15))
+    payload = {
+        "candidate_policy": service.policy.model_dump(mode="json"),
+        "expected_current_policy_sha256": service.policy_digest,
+        "signed_events": [proof.model_dump(mode="json")],
+    }
+    path = "/zero-trust/policies/compare-signed"
+    with signed_preview_client(service, monkeypatch) as client:
+        anonymous = client.post(path, json=payload, headers={"X-API-Key": ""})
+        assert anonymous.status_code == 401
+        response = client.post(path, json=payload)
+        assert response.status_code == 200
+        result = response.json()
+        assert result["scope"] == "standalone_signed_session"
+        assert result["decisions_changed"] == 0
+        assert proof.signature not in response.text
+        assert "grant_token" not in response.text
+        current = result["entries"][0]["current"]
+        assert current["decision"] == "ALLOW"
+        assert datetime.fromisoformat(current["projected_grant_expires_at"]) == proof.expires_at
+
+        changed = service.policy.model_dump(mode="json")
+        changed["resources"][0]["roles"] = ["administrator"]
+        response = client.post(path, json={**payload, "candidate_policy": changed})
+        assert response.status_code == 200
+        assert response.json()["entries"][0]["candidate"]["decision"] == "DENY"
+        assert service.integrity()["verified_entries"] == 0
+        for rejected in [
+            proof.model_copy(update={"signature": "A" * 86}),
+            signal(key, when=now, tenant_id="tenant-b"),
+            signal(key, when=now - timedelta(minutes=2)),
+        ]:
+            assert client.post(path, json={
+                **payload, "signed_events": [rejected.model_dump(mode="json")],
+            }).status_code == 401
+        assert client.post(path, json={
+            **payload, "signed_events": [signal(key, when=now, version=1).model_dump(mode="json")],
+        }).status_code == 422
+        evaluated = client.post("/zero-trust/signals/evaluate", json=proof.model_dump(mode="json"))
+        assert evaluated.status_code == 200
+        assert evaluated.json()["session"]["decision"] == current["decision"]
+        assert datetime.fromisoformat(evaluated.json()["session"]["grant_expires_at"]) == proof.expires_at
+
+
+def test_signed_policy_preview_rejects_source_revocation_before_returning(setup, monkeypatch):
+    from app import zero_trust_api
+
+    service, key, registry, registry_path = setup
+    proof = signal(key, when=datetime.now(UTC))
+    compare = zero_trust_api.compare_policy
+
+    def revoke_after_compare(*args, **kwargs):
+        result = compare(*args, **kwargs)
+        registry["sources"][0]["keys"][0]["enabled"] = False
+        registry_path.write_text(json.dumps(registry), encoding="utf-8")
+        return result
+
+    monkeypatch.setattr(zero_trust_api, "compare_policy", revoke_after_compare)
+    with signed_preview_client(service, monkeypatch) as client:
+        rejected = client.post("/zero-trust/policies/compare-signed", json={
+            "candidate_policy": service.policy.model_dump(mode="json"),
+            "signed_events": [proof.model_dump(mode="json")],
+        })
+        assert rejected.status_code == 401 and "entries" not in rejected.json()
+        assert service.integrity()["verified_entries"] == 0
 
 
 def test_collector_private_key_stays_out_of_public_registry_and_existing_files_are_preserved(tmp_path):

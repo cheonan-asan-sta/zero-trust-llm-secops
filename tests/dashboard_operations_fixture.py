@@ -42,6 +42,8 @@ def main():
         from app.analyzers.rule_based import RuleBasedAnalyzer
         from app.analyzers.structured_response import ResponseDiagnostics, StructuredResponseFailure
         from app.config import Settings
+        from app.services.trusted_signals import SignalVerifier
+        from scripts.local_signal_collector import initialize
 
         class LocalModel:
             async def analyze(self, event):
@@ -58,6 +60,9 @@ def main():
             llm=LocalModel(),
         )
         api.get_analyzer = lambda: analyzer
+        signed_inputs = args.directory / "signed-inputs"
+        initialize(signed_inputs, "tenant-a")
+        api.zero_trust_operations.signal_verifier = SignalVerifier(signed_inputs / "sources.json")
 
     from tests.test_api_key_accounts import account, sha
 

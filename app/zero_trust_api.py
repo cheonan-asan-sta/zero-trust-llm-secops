@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Response
@@ -23,7 +24,7 @@ from app.services.signal_inbox import (
     InboxMissing,
     InboxUnavailable,
 )
-from app.services.trusted_signals import SignalRegistryUnavailable, SignalRejected
+from app.services.trusted_signals import SignalRegistryUnavailable, SignalRejected, VerifiedSignal
 from app.services.zero_trust import (
     JournalUnavailable,
     SessionConflict,
@@ -40,6 +41,7 @@ from app.zero_trust_models import (
     SessionEvaluationRequest,
     SessionEvaluationResult,
     SessionRevocationRequest,
+    SignedPolicyComparisonRequest,
     SignedSessionSignal,
     ZeroTrustPolicyBundle,
 )
@@ -48,6 +50,18 @@ Viewer = Annotated[Principal, Depends(require_roles(Role.VIEWER))]
 Analyst = Annotated[Principal, Depends(require_roles(Role.ANALYST))]
 Responder = Annotated[Principal, Depends(require_roles(Role.RESPONDER))]
 ApprovalID = Annotated[str, Path(pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")]
+
+
+def _compare(
+    operations: ZeroTrustOperations, body: PolicyComparisonRequest,
+    verified_signals: dict[str, VerifiedSignal] | None = None,
+) -> PolicyComparisonResult:
+    try:
+        return compare_policy(operations.policy, body, verified_signals=verified_signals)
+    except PolicyBaselineChanged as error:
+        raise HTTPException(412, str(error)) from error
+    except OverflowError as error:
+        raise HTTPException(422, "Policy comparison time outside the supported range") from error
 
 
 def zero_trust_router(service: ZeroTrustOperations | None,
@@ -89,12 +103,39 @@ def zero_trust_router(service: ZeroTrustOperations | None,
     def compare_access_policy(
         body: PolicyComparisonRequest, _: Analyst, operations: Service,
     ) -> PolicyComparisonResult:
-        try:
-            return compare_policy(operations.policy, body)
-        except PolicyBaselineChanged as error:
-            raise HTTPException(412, str(error)) from error
-        except OverflowError as error:
-            raise HTTPException(422, "Policy comparison time outside the supported range") from error
+        return _compare(operations, body)
+
+    @router.post("/policies/compare-signed", response_model=PolicyComparisonResult)
+    def compare_signed_access_policy(
+        body: SignedPolicyComparisonRequest, request: Request, principal: Analyst, operations: Service,
+    ) -> PolicyComparisonResult:
+        check_caller = getattr(request.state, "authentication_revalidator", None)
+        if principal.auth_method not in {"api_key", "oidc"} or check_caller is None:
+            raise HTTPException(401, "Authenticated analyst required for signed policy comparison")
+        check_caller()
+        evaluated_at = datetime.now(UTC)
+        verifier = operations.signal_verifier
+        verified = {
+            signal.event.event_id: verifier.verify(signal, principal, evaluated_at)
+            for signal in body.signed_events
+        }
+        comparison = PolicyComparisonRequest(
+            candidate_policy=body.candidate_policy,
+            expected_current_policy_sha256=body.expected_current_policy_sha256,
+            events=[signal.event for signal in body.signed_events],
+            evaluated_at=evaluated_at,
+        )
+        result = _compare(operations, comparison, verified)
+        returned_at = datetime.now(UTC)
+        active_sources = verifier.current_source_digests(returned_at)
+        if any(
+            proof.expires_at <= returned_at
+            or active_sources.get((principal.tenant_id, proof.source_id, proof.key_id)) != proof.source_digest
+            for proof in verified.values()
+        ):
+            raise SignalRejected("signal source changed or expired during comparison")
+        check_caller()
+        return result
 
     @router.post("/sessions/evaluate", response_model=SessionEvaluationResult)
     def evaluate(request: SessionEvaluationRequest, principal: Analyst, operations: Service):

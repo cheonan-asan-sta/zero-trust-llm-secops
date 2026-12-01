@@ -19,6 +19,7 @@
     max_uses: "최대 사용 횟수", execution_policy: "실행 주체와 반출 목적지 조건",
     events: "입력 이벤트 목록", event: "입력 이벤트", policy: "상관분석 조건",
     candidate_policy: "후보 정책", evaluated_at: "비교 기준 시각",
+    signed_events: "서명된 신규 세션 요청 목록",
     expected_current_policy_sha256: "비교 기준 정책 지문",
     require_mfa: "MFA 필요", require_managed: "관리 기기 필요",
     role_permitted: "역할 범위 충족", action_permitted: "작업 범위 충족",
@@ -78,13 +79,17 @@
     "/detections/context/approvals": "승인 기간은 선택한 기준선의 유효기간 안에 있어야 합니다. 시작 시각을 과거로 지정할 수 없습니다.",
     "/zero-trust/sessions/evaluate": "합성 입력으로 로컬 접근 정책을 검증합니다. 수집기에서 받은 실제 관측은 서명 신호 접수 메뉴를 사용하세요.",
     "/zero-trust/policies/compare": "합성 또는 익명화한 요청으로 정책을 비교합니다. 서명이나 기존 세션 이력 없이 새 요청으로 판단합니다.",
+    "/zero-trust/policies/compare-signed": "만료되지 않은 신규 세션의 서명 입력을 서버 시각으로 검증합니다. 기존 세션 이력과 지속 관측은 반영하지 않습니다.",
     "/detections/context/evaluate": "기준선과 승인 내역을 참고해 조사 후보를 판단합니다. 이 결과만으로 접근을 허용하거나 차단하지 않습니다.",
     "/integrations/outbox/{event_id}/attempt": "이미 수행한 외부 전송의 결과를 기록합니다. 이 화면에서 외부 시스템으로 전송하지는 않습니다.",
   };
   const roles = () => current().data.identity?.roles || [];
-  const allowed = () => selection && roles().includes(selection.role) && !busy;
+  const signedComparisonNeedsIdentity = () => selection?.path === "/zero-trust/policies/compare-signed" &&
+    !["api_key", "oidc"].includes(current().data.identity?.auth_method);
+  const allowed = () => selection && roles().includes(selection.role) && !signedComparisonNeedsIdentity() && !busy;
   const isWrite = () => selection && selection.method !== "GET";
-  const comparing = () => selection?.path === "/zero-trust/policies/compare";
+  const isComparison = (path) => ["/zero-trust/policies/compare", "/zero-trust/policies/compare-signed"].includes(path);
+  const comparing = () => isComparison(selection?.path);
   const message = (text, bad = false) => {
     const target = document.getElementById("operationMessage");
     if (target) {
@@ -216,7 +221,7 @@
   function showResult(value) {
     resultValue = redact(value);
     const target = document.getElementById("operationResult");
-    if (comparing() && value?.scope === "standalone_unsigned_session") {
+    if (comparing() && ["standalone_unsigned_session", "standalone_signed_session"].includes(value?.scope)) {
       target.replaceChildren(policyComparison(resultValue), rawPanel(resultValue));
       return;
     }
@@ -244,6 +249,7 @@
     const decisionNames = {ALLOW:"허용", STEP_UP:"추가 인증", HOLD:"보류", DENY:"접근 거부"};
     const panel = node("section");
     panel.append(node("h3", "정책 비교 결과"),
+      node("p", comparison.scope === "standalone_signed_session" ? "검증된 서명 · 신규 세션" : "서명 없는 신규 세션", "muted"),
       node("p", `요청 ${comparison.compared}건 · 판정 변경 ${comparison.decisions_changed}건 · 판단 근거 또는 조건 변경 ${comparison.context_changed}건`),
       node("p", `새로 허용 ${comparison.newly_allowed}건 · 기존 허용 중 추가 인증·보류·거부로 전환 ${comparison.no_longer_allowed}건`),
       node("p", `현재 ${comparison.current_policy_version} / 후보 ${comparison.candidate_policy_version}`, "muted"),
@@ -439,14 +445,14 @@
         node("p", current().data.identity.subject + " / " + current().data.identity.tenant_id, "mono"),
         node("p", paid ? "실제 모델 호출로 비용이 발생할 수 있습니다. 입력 건수와 분석기를 확인하세요." :
           command.path.includes("/response/requests") ? "외부 계정과 기기에 실제 조치를 수행하지 않는 모의 대응입니다." :
-          command.path === "/zero-trust/policies/compare" ? "후보 정책으로만 다시 판단합니다. 현재 정책과 세션은 그대로 유지됩니다." :
+          isComparison(command.path) ? "후보 정책으로만 다시 판단합니다. 현재 정책과 세션은 그대로 유지됩니다." :
           "아래 입력과 대상에 대해 선택한 작업을 실행합니다."));
       if (bound) panel.append(describeResult(bound));
       panel.append(rawPanel(command.body || {}, "보낼 입력 확인"));
       const confirm = node("label", null, "operation-ack");
       const checkbox = node("input"); checkbox.type = "checkbox"; checkbox.id = "operationAcknowledge";
       confirm.append(checkbox, node("span", paid ? "호출 범위와 비용 발생을 확인했습니다." :
-        command.path === "/zero-trust/policies/compare" ? "비교할 정책과 입력을 확인했습니다." : "대상과 변경 내용을 확인했습니다."));
+        isComparison(command.path) ? "비교할 정책과 입력을 확인했습니다." : "대상과 변경 내용을 확인했습니다."));
       const execute = button("확인한 내용으로 실행", executePrepared, true);
       execute.id = "operationExecute"; execute.disabled = true;
       checkbox.addEventListener("change", () => { execute.disabled = !checkbox.checked || busy; });
@@ -523,7 +529,7 @@
           const value = JSON.parse(await source.text());
           if (epoch !== current().epoch || ticket !== sequence) return;
           if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("JSON 객체가 필요합니다.");
-          if (operation.path === "/zero-trust/policies/compare") {
+          if (isComparison(operation.path)) {
             value.expected_current_policy_sha256 ??= "";
           }
           fillBody(value); message("입력 자료를 불러왔습니다. 실행 전 내용을 검토하세요.");
@@ -600,6 +606,7 @@
     if (button) button.disabled = !allowed();
     if (selection && !roles().includes(selection.role)) message(
       identity ? "현재 사용자에게 " + roleLabel(selection.role) + " 권한이 필요합니다." : "연결 및 인증에서 사용자 신원을 확인하세요.", true);
+    else if (signedComparisonNeedsIdentity()) message("서명 근거 비교는 개별 인증으로 연결한 뒤 실행하세요.", true);
     if (!catalog && identity && groups.has(current().page)) getCatalog();
   }
   function navigate(group, force = false) {

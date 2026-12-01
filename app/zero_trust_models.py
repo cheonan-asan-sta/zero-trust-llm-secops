@@ -66,19 +66,27 @@ class SessionEvaluationRequest(StrictModel):
     event: SecurityEvent
 
 
-class PolicyComparisonRequest(StrictModel):
+class PolicyComparisonParameters(StrictModel):
     candidate_policy: ZeroTrustPolicyBundle
+    expected_current_policy_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+
+    @field_validator("candidate_policy")
+    @classmethod
+    def validate_candidate_resources(cls, candidate):
+        resources = candidate.resources
+        if len(resources) > 128 or len({entry.resource_id for entry in resources}) != len(resources):
+            raise ValueError("candidate resources must be unique and at most 128")
+        return candidate
+
+
+class PolicyComparisonRequest(PolicyComparisonParameters):
     events: list[SecurityEvent] = Field(min_length=1, max_length=32)
     evaluated_at: datetime
-    expected_current_policy_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
 
     @model_validator(mode="after")
     def validate_comparison_inputs(self):
         if self.evaluated_at.utcoffset() is None:
             raise ValueError("policy comparison requires a timezone-aware evaluation time")
-        resources = self.candidate_policy.resources
-        if len(resources) > 128 or len({entry.resource_id for entry in resources}) != len(resources):
-            raise ValueError("candidate resources must be unique and at most 128")
         if len({entry.event_id for entry in self.events}) != len(self.events):
             raise ValueError("comparison event identifiers must be unique")
         return self
@@ -115,7 +123,7 @@ class PolicyResourceChange(StrictModel):
 
 
 class PolicyComparisonResult(StrictModel):
-    scope: Literal["standalone_unsigned_session"] = "standalone_unsigned_session"
+    scope: Literal["standalone_unsigned_session", "standalone_signed_session"]
     evaluated_at: datetime
     input_sha256: str
     current_policy_version: str
@@ -437,3 +445,18 @@ class SignedSessionSignal(SessionEvaluationRequest):
         if not 0 < (self.expires_at - self.issued_at).total_seconds() <= 120:
             raise ValueError("signal lifetime must be at most 120 seconds")
         return self
+
+
+class SignedPolicyComparisonRequest(PolicyComparisonParameters):
+    signed_events: list[SignedSessionSignal] = Field(min_length=1, max_length=32)
+
+    @field_validator("signed_events")
+    @classmethod
+    def validate_new_session_signals(cls, signals):
+        if any(signal.expected_version != 0 or signal.challenge_id is not None for signal in signals):
+            raise ValueError("comparison requires signed signals for new sessions")
+        if len({signal.session_id for signal in signals}) != len(signals):
+            raise ValueError("comparison session identifiers must be unique")
+        if len({signal.event.event_id for signal in signals}) != len(signals):
+            raise ValueError("comparison event identifiers must be unique")
+        return signals

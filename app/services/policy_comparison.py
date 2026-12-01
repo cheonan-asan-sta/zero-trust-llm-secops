@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 
 from app.models import SecurityEvent
 from app.services.sigma import get_sigma_engine
+from app.services.trusted_signals import VerifiedSignal
 from app.services.zero_trust import (
     evaluate_policy_signals,
     session_grant_expiry,
@@ -33,9 +34,14 @@ def _sha256(value: str) -> str:
 
 def _compare_event(
     event: SecurityEvent, resource: ResourcePolicy | None, when: datetime,
+    proof: VerifiedSignal | None,
 ) -> PolicyComparisonDecision:
-    signals = evaluate_policy_signals(event, resource, when)
+    signals = evaluate_policy_signals(event, resource, when, signed=proof is not None)
     decision = session_policy_decision(signals.deny, signals.hold, signals.step_up)
+    expiry = (
+        session_grant_expiry(resource, event.timestamp, when, proof)
+        if decision == "ALLOW" and resource else None
+    )
     return PolicyComparisonDecision(
         decision=decision,
         risk_score=signals.risk,
@@ -45,10 +51,7 @@ def _compare_event(
         require_managed=resource.require_managed if resource else None,
         role_permitted=event.user.role in resource.roles if resource else None,
         action_permitted=event.action in resource.actions if resource else None,
-        projected_grant_expires_at=(
-            session_grant_expiry(resource, event.timestamp, when)
-            if decision == "ALLOW" and resource else None
-        ),
+        projected_grant_expires_at=expiry,
     )
 
 
@@ -90,7 +93,8 @@ def _resource_changes(
 
 
 def compare_policy(
-    current: ZeroTrustPolicyBundle, request: PolicyComparisonRequest
+    current: ZeroTrustPolicyBundle, request: PolicyComparisonRequest, *,
+    verified_signals: dict[str, VerifiedSignal] | None = None,
 ) -> PolicyComparisonResult:
     current_sha256 = _sha256(current.model_dump_json())
     if request.expected_current_policy_sha256 not in (None, current_sha256):
@@ -101,19 +105,26 @@ def compare_policy(
     current_resources = {resource.resource_id: resource for resource in current.resources}
     candidate_resources = {resource.resource_id: resource for resource in candidate.resources}
     ruleset_sha256 = get_sigma_engine().ruleset_digest_sha256
+    scope = "standalone_unsigned_session" if verified_signals is None else "standalone_signed_session"
     inputs = {
-        "scope": "standalone_unsigned_session",
+        "scope": scope,
         "evaluated_at": evaluated_at.isoformat(),
         "events": [event.analysis_payload() for event in request.events],
     }
+    if verified_signals is not None:
+        inputs["verified_signals"] = {
+            event_id: [proof.input_digest, proof.source_digest]
+            for event_id, proof in verified_signals.items()
+        }
     entries = []
     for event in request.events:
         resource_id = event.resource.resource_id
         current_resource = current_resources.get(resource_id)
         candidate_resource = candidate_resources.get(resource_id)
-        old = _compare_event(event, current_resource, evaluated_at)
+        proof = verified_signals[event.event_id] if verified_signals is not None else None
+        old = _compare_event(event, current_resource, evaluated_at, proof)
         new = old if current_resource == candidate_resource else _compare_event(
-            event, candidate_resource, evaluated_at,
+            event, candidate_resource, evaluated_at, proof,
         )
         entries.append(
             PolicyComparisonEntry(
@@ -127,6 +138,7 @@ def compare_policy(
         )
     entries.sort(key=lambda entry: (not entry.decision_changed, not entry.context_changed))
     return PolicyComparisonResult(
+        scope=scope,
         evaluated_at=evaluated_at,
         input_sha256=_sha256(
             json.dumps(inputs, ensure_ascii=False, sort_keys=True, separators=(",", ":"))

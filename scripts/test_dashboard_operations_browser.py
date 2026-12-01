@@ -275,6 +275,30 @@ def run(args, directory, report):
             expect(page.locator("#operationResult")).to_be_empty()
             check("policy_comparison_rejects_stale_baseline_and_clears_old_result")
 
+            from datetime import UTC, datetime
+
+            from cryptography.hazmat.primitives.serialization import load_pem_private_key
+
+            from tests.test_trusted_signals import signal
+
+            operation(page, "/zero-trust/policies/compare-signed")
+            signed_key = load_pem_private_key(
+                (directory / "data" / "signed-inputs" / "private.pem").read_bytes(), password=None,
+            )
+            signed = signal(
+                signed_key, when=datetime.now(UTC), user={"user_id": "collector-demo-user"},
+                device={"device_id": "collector-demo-device"},
+            )
+            fill(page, {"candidate_policy": policy, "signed_events": [signed.model_dump(mode="json")]})
+            signed_preview = execute(page, "/zero-trust/policies/compare-signed")
+            expect(page.locator("#operationResult")).to_contain_text("검증된 서명 · 신규 세션")
+            expect(page.locator("#operationResult")).to_contain_text("허용 → 접근 거부")
+            check("signed_comparison_does_not_publish_signature_or_change_session",
+                  signed.signature not in page.locator("#operationResult").inner_text()
+                  and page.request.get(base + policy_history_path, headers=headers).json() == history_before
+                  and signed_preview["scope"] == "standalone_signed_session"
+                  and signed_preview["entries"][0]["candidate"]["decision"] == "DENY")
+
             operation(page, "/response/requests")
             fill(page, {"session_id": session_id, "action": "reduce_privilege", "reason": "Review synthetic least privilege proposal"})
             response = execute(page, "/response/requests", 201)
