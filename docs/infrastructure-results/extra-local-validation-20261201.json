@@ -10,6 +10,12 @@
     "report_sha256": "ce8481469b9de9d9ec99154da382284fcf718f57962c1ab4be5b302e7d621e42",
     "source_commit": "9737ad5"
   },
+  "final_smoke": {
+    "failures": 0,
+    "junit_sha256": "0f8257434b6a39356b0e889338ef04ac6152ae2d7bccd6d5ae7fbc662ed4380b",
+    "passed": 96,
+    "source_commit": "b00474e"
+  },
   "linux": {
     "archive_sha256": "541c83c6bc68e64895d0c06eaac77fa9a3d47c1aeac891d15835a60f5aed7d8a",
     "errors": 0,
