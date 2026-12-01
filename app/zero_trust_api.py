@@ -16,6 +16,7 @@ from app.services.behavior_context_store import ContextRecordConflict, ContextSt
 from app.services.collection_paging import CollectionPage, read_collection
 from app.services.continuous_signals import ContinuousSignalService
 from app.services.federated_audit import AuditQueryUnavailable
+from app.services.policy_comparison import compare_policy
 from app.services.signal_inbox import (
     InboxConflict,
     InboxFull,
@@ -31,6 +32,8 @@ from app.services.zero_trust import (
 )
 from app.zero_trust_models import (
     FanoutDrillApproval,
+    PolicyComparisonRequest,
+    PolicyComparisonResult,
     ProtectedAccessRequest,
     ProtectedAccessResult,
     SessionDecision,
@@ -80,6 +83,12 @@ def zero_trust_router(service: ZeroTrustOperations | None,
     @router.get("/policies", response_model=ZeroTrustPolicyBundle)
     def policies(_: Viewer, operations: Service):
         return operations.policy
+
+    @router.post("/policies/compare", response_model=PolicyComparisonResult)
+    def compare_access_policy(
+        body: PolicyComparisonRequest, _: Analyst, operations: Service,
+    ) -> PolicyComparisonResult:
+        return compare_policy(operations.policy, body)
 
     @router.post("/sessions/evaluate", response_model=SessionEvaluationResult)
     def evaluate(request: SessionEvaluationRequest, principal: Analyst, operations: Service):

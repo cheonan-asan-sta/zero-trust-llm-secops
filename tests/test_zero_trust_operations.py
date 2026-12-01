@@ -9,6 +9,7 @@ from app.main import app
 from app.models import SecurityEvent
 from app.scenarios import synthetic_events
 from app.security import Principal, Role, get_principal
+from app.services.policy_comparison import compare_policy
 from app.services.zero_trust import (
     JournalUnavailable,
     SessionConflict,
@@ -16,6 +17,7 @@ from app.services.zero_trust import (
     ZeroTrustOperations,
 )
 from app.zero_trust_models import (
+    PolicyComparisonRequest,
     ProtectedAccessRequest,
     SessionEvaluationRequest,
     SessionRevocationRequest,
@@ -247,6 +249,78 @@ def test_production_simulation_routes_are_unavailable():
     with TestClient(isolated) as client:
         assert client.get("/zero-trust/policies").status_code == 404
         assert client.get("/zero-trust/sessions").status_code == 404
+
+
+def test_policy_comparison_orders_changed_decisions_and_preserves_signal_precedence(service):
+    policy = service.policy
+    documents = next(row for row in policy.resources if row.resource_id == "zt-demo-documents")
+    others = [row for row in policy.resources if row.resource_id != documents.resource_id]
+    current = policy.model_copy(update={
+        "resources": [documents.model_copy(update={"require_mfa": False}), *others],
+    })
+    candidate = policy.model_copy(update={"version": "draft-review", "resources": [documents, *others]})
+    inputs = [
+        event("good-always"),
+        event("signal-too-old", when=NOW - timedelta(seconds=400), auth_context={"mfa": "unknown"}),
+        event("missing-mfa", auth_context={"mfa": "unknown"}),
+    ]
+    request = PolicyComparisonRequest(candidate_policy=candidate, events=inputs, evaluated_at=NOW)
+    result = compare_policy(current, request)
+    assert result == compare_policy(current, request)
+    assert result.compared == 3
+    assert result.decisions_changed == 1
+    assert result.context_changed == 3
+    assert [row.event_id for row in result.entries] == ["missing-mfa", "good-always", "signal-too-old"]
+    changed, unchanged, stale = result.entries
+    assert (changed.current.decision, changed.candidate.decision) == ("ALLOW", "STEP_UP")
+    assert changed.candidate.reason_codes == ["FRESH_MFA_REQUIRED"]
+    assert unchanged.current.decision == unchanged.candidate.decision == "ALLOW"
+    assert stale.current.decision == stale.candidate.decision == "HOLD"
+    assert "SIGNAL_EXPIRED_OR_FUTURE" in stale.candidate.reason_codes
+    assert result.current_policy_sha256 != result.candidate_policy_sha256
+
+
+def test_policy_preview_never_updates_journal_or_uses_a_live_grant(service):
+    from fastapi import FastAPI
+
+    from app.zero_trust_api import zero_trust_router
+
+    live = evaluate(service)
+    policy = service.policy.model_dump(mode="json")
+    payload = {
+        "candidate_policy": policy,
+        "events": [event().model_dump(mode="json")],
+        "evaluated_at": NOW.isoformat(),
+    }
+    isolated = FastAPI()
+    isolated.include_router(zero_trust_router(service))
+    isolated.dependency_overrides[get_principal] = lambda: PRINCIPAL
+    with sqlite3.connect(service.path) as conn, TestClient(isolated) as client:
+        before = tuple(conn.iterdump())
+        endpoint = "/zero-trust/policies/compare"
+        response = client.post(endpoint, json=payload)
+        assert response.status_code == 200
+        original = response.json()
+        assert original == client.post(endpoint, json=payload).json()
+        assert original["decisions_changed"] == original["context_changed"] == 0
+        for resource in policy["resources"]:
+            if resource["resource_id"] == live.session.resource_id:
+                resource["roles"] = ["security-review"]
+        changed = client.post(endpoint, json=payload).json()
+        assert changed["entries"][0]["candidate"]["decision"] == "DENY"
+        assert changed["entries"][0]["candidate"]["reason_codes"] == ["RESOURCE_SCOPE_DENIED"]
+        assert live.grant_token not in str(changed)
+        assert tuple(conn.iterdump()) == before
+        assert client.post(endpoint, json={**payload, "events": payload["events"] * 2}).status_code == 422
+        assert client.post(endpoint, json={
+            **payload, "evaluated_at": NOW.replace(tzinfo=None).isoformat(),
+        }).status_code == 422
+        isolated.dependency_overrides[get_principal] = lambda: Principal(
+            "viewer", "local", frozenset({Role.VIEWER}), "api_key",
+        )
+        assert client.post(endpoint, json=payload).status_code == 403
+    assert access(service, live.grant_token).allowed
+    assert not access(service, live.grant_token).allowed
 
 
 def test_api_closed_loop_and_viewer_cannot_evaluate():

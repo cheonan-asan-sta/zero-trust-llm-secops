@@ -215,6 +215,27 @@ def run(args, directory, report):
             session_id = session["session"]["session_id"]
             check("allow_and_private_grant", session["session"]["decision"] == "ALLOW"
                   and session["grant_token"] not in page.locator("#operationResult").inner_text())
+            policy_history_path = "/zero-trust/sessions/" + session_id
+            history_before = page.request.get(base + policy_history_path, headers=headers).json()
+            operation(page, "/zero-trust/policies/compare")
+            page.get_by_role("button", name="합성 예제 불러오기").click()
+            expect(page.locator("#operationMessage")).to_contain_text("현재 정책을 후보에 복사")
+            policy = json.loads(page.locator("#op-body-candidate_policy").input_value())
+            for resource in policy["resources"]:
+                if resource["resource_id"] == event["resource"]["resource_id"]:
+                    resource["roles"] = ["security-review"]
+            fill(page, {"candidate_policy": policy, "events": [event], "evaluated_at": event["timestamp"]})
+            preview = execute(page, "/zero-trust/policies/compare")
+            expect(page.locator("#operationResult")).to_contain_text("판정 변경 1건")
+            expect(page.locator("#operationResult")).to_contain_text("허용 → 접근 거부")
+            check("policy_comparison_shows_reason_and_preserves_session",
+                  preview["entries"][0]["candidate"]["reason_codes"] == ["RESOURCE_SCOPE_DENIED"]
+                  and page.request.get(base + policy_history_path, headers=headers).json() == history_before)
+            page.set_viewport_size({"width": 390, "height": 1080})
+            page.locator("#operationResult .operation-record summary").first.click()
+            check("policy_comparison_result_fits_mobile", page.evaluate(
+                "document.documentElement.scrollWidth <= innerWidth + 1"))
+            page.set_viewport_size({"width": 1440, "height": 1080})
 
             operation(page, "/response/requests")
             fill(page, {"session_id": session_id, "action": "reduce_privilege", "reason": "Review synthetic least privilege proposal"})

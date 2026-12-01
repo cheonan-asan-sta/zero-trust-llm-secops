@@ -5,6 +5,7 @@ import hmac
 import json
 import secrets
 from contextlib import contextmanager
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -14,7 +15,7 @@ from app.continuous_signal_models import (
     SessionProofObservation,
     SignedContinuousSignal,
 )
-from app.models import ResourceContext
+from app.models import ResourceContext, SecurityEvent
 from app.security import Principal
 from app.services import policy_journal
 from app.services.ocsf import get_ocsf_normalizer
@@ -26,6 +27,7 @@ from app.zero_trust_models import (
     MAX_SECURITY_VERSION,
     ProtectedAccessRequest,
     ProtectedAccessResult,
+    ResourcePolicy,
     SessionDecision,
     SessionEvaluationRequest,
     SessionEvaluationResult,
@@ -152,6 +154,103 @@ def _validate_security_transition(previous, current, entry):
             or revalidation.get("reason_code") != "SIGNAL_PROOF_EXPIRED"
             or revalidation.get("previous_version") != previous.version):
         raise ValueError("security-only decision does not strengthen restrictions")
+
+
+@dataclass
+class PolicySignals:
+    risk: int
+    reasons: list[str]
+    evidence: list[str]
+    matched: list[str]
+    deny: bool
+    hold: bool
+    step_up: bool
+
+
+def session_policy_decision(deny: bool, hold: bool, step_up: bool):
+    if deny:
+        return "DENY"
+    if hold:
+        return "HOLD"
+    return "STEP_UP" if step_up else "ALLOW"
+
+
+def evaluate_policy_signals(
+    event: SecurityEvent,
+    resource: ResourcePolicy | None,
+    now: datetime,
+    *,
+    previous: SessionDecision | None = None,
+    signed: bool = False,
+) -> PolicySignals:
+    """Score policy signals without opening the journal or issuing credentials."""
+    reasons = []
+    evidence = []
+    matched = []
+    risk = 0
+    deny = False
+    hold = False
+    step_up = False
+    if previous and previous.status == "REVOKED":
+        deny = True
+        reasons.append("SESSION_ALREADY_REVOKED")
+    if resource is None:
+        deny = True
+        reasons.append("RESOURCE_NOT_REGISTERED")
+    else:
+        # Server-owned policy, never the caller's sensitivity or required_role.
+        safe_event = event.model_copy(update={"resource": ResourceContext(
+            resource_id=resource.resource_id, resource_type=resource.resource_type,
+            sensitivity=resource.sensitivity,
+        )})
+        assessment = RuleBasedAnalyzer().assess(safe_event)
+        scope_permitted = event.user.role in resource.roles and event.action in resource.actions
+        # For a verified subject the server-owned role list is stronger
+        # evidence than Sigma's comparison with the empty required_role.
+        detection = get_sigma_engine().evaluate(
+            get_ocsf_normalizer().normalize(safe_event),
+            verified_admin_scope=signed and scope_permitted and event.action == "ADMIN",
+        )
+        matched = [match.rule_id for match in detection.matches]
+        risk = max(assessment.risk_score, max(
+            ({"critical": 75, "high": 50, "medium": 25}.get(match.level.value, 0)
+             for match in detection.matches), default=0,
+        ))
+        evidence = assessment.evidence
+        if not scope_permitted:
+            deny = True
+            reasons.append("RESOURCE_SCOPE_DENIED")
+        if resource.require_managed and not event.device.managed:
+            deny = True
+            reasons.append("MANAGED_DEVICE_REQUIRED")
+        age = (now - event.timestamp).total_seconds()
+        if age >= resource.max_signal_age_seconds or age < -30:
+            hold = True
+            reasons.append("SIGNAL_EXPIRED_OR_FUTURE")
+        if resource.require_mfa and event.auth_context.mfa != "success":
+            step_up = True
+            reasons.append("FRESH_MFA_REQUIRED")
+    if not event.user.active or event.auth_context.authentication_result == "failure":
+        deny = True
+        reasons.append("IDENTITY_DENIED")
+    if event.device.security_posture == "compromised":
+        deny = True
+        reasons.append("DEVICE_COMPROMISED")
+    if event.auth_context.authentication_result == "unknown" or event.device.security_posture == "unknown":
+        hold = True
+        reasons.append("SIGNAL_INCOMPLETE")
+    if previous:
+        risk = max(risk, max(previous.risk_score - 10, 0))
+        if previous.source_ip != event.network.ip:
+            step_up = True
+            reasons.append("NETWORK_CONTEXT_CHANGED")
+    if risk >= 50:
+        deny = True
+        reasons.append("HIGH_RISK")
+    elif risk >= 25 or event.device.security_posture == "at_risk":
+        step_up = True
+        reasons.append("ELEVATED_RISK")
+    return PolicySignals(risk, reasons, evidence, matched, deny, hold, step_up)
 
 
 class ZeroTrustOperations:
@@ -686,72 +785,11 @@ class ZeroTrustOperations:
             if previous and event.timestamp <= previous.observed_at:
                 raise SessionConflict("out-of-order event requires explicit replay reconciliation")
             resource = self.resources.get(event.resource.resource_id)
-            reasons = []
-            evidence = []
-            matched = []
-            risk = 0
-            deny = False
-            hold = False
-            step_up = False
-            if previous and previous.status == "REVOKED":
-                deny = True
-                reasons.append("SESSION_ALREADY_REVOKED")
-            if resource is None:
-                deny = True
-                reasons.append("RESOURCE_NOT_REGISTERED")
-            else:
-                # Server-owned policy, never the caller's sensitivity or required_role.
-                safe_event = event.model_copy(update={"resource": ResourceContext(
-                    resource_id=resource.resource_id, resource_type=resource.resource_type,
-                    sensitivity=resource.sensitivity,
-                )})
-                assessment = RuleBasedAnalyzer().assess(safe_event)
-                scope_permitted = event.user.role in resource.roles and event.action in resource.actions
-                # For a verified subject the server-owned role list is stronger
-                # evidence than Sigma's comparison with the empty required_role.
-                detection = get_sigma_engine().evaluate(
-                    get_ocsf_normalizer().normalize(safe_event),
-                    verified_admin_scope=proof is not None and scope_permitted and event.action == "ADMIN",
-                )
-                matched = [match.rule_id for match in detection.matches]
-                risk = max(assessment.risk_score, max(
-                    ({"critical": 75, "high": 50, "medium": 25}.get(match.level.value, 0)
-                     for match in detection.matches), default=0,
-                ))
-                evidence = assessment.evidence
-                if not scope_permitted:
-                    deny = True
-                    reasons.append("RESOURCE_SCOPE_DENIED")
-                if resource.require_managed and not event.device.managed:
-                    deny = True
-                    reasons.append("MANAGED_DEVICE_REQUIRED")
-                age = (now - event.timestamp).total_seconds()
-                if age >= resource.max_signal_age_seconds or age < -30:
-                    hold = True
-                    reasons.append("SIGNAL_EXPIRED_OR_FUTURE")
-                if resource.require_mfa and event.auth_context.mfa != "success":
-                    step_up = True
-                    reasons.append("FRESH_MFA_REQUIRED")
-            if not event.user.active or event.auth_context.authentication_result == "failure":
-                deny = True
-                reasons.append("IDENTITY_DENIED")
-            if event.device.security_posture == "compromised":
-                deny = True
-                reasons.append("DEVICE_COMPROMISED")
-            if event.auth_context.authentication_result == "unknown" or event.device.security_posture == "unknown":
-                hold = True
-                reasons.append("SIGNAL_INCOMPLETE")
-            if previous:
-                risk = max(risk, max(previous.risk_score - 10, 0))
-                if previous.source_ip != event.network.ip:
-                    step_up = True
-                    reasons.append("NETWORK_CONTEXT_CHANGED")
-            if risk >= 50:
-                deny = True
-                reasons.append("HIGH_RISK")
-            elif risk >= 25 or event.device.security_posture == "at_risk":
-                step_up = True
-                reasons.append("ELEVATED_RISK")
+            evaluated = evaluate_policy_signals(
+                event, resource, now, previous=previous, signed=proof is not None
+            )
+            reasons = evaluated.reasons
+            deny, hold, step_up = evaluated.deny, evaluated.hold, evaluated.step_up
             observation_restriction = self._observation_restriction(
                 entries, principal.tenant_id, event.user.user_id, event.device.device_id, event.resource.resource_id,
             )
@@ -773,7 +811,7 @@ class ZeroTrustOperations:
                     reasons.append("SIGNED_MFA_CHALLENGE_REQUIRED")
             elif proof and proof.challenge_id is not None:
                 raise SessionConflict("no outstanding challenge for this proof")
-            decision = "DENY" if deny else "HOLD" if hold else "STEP_UP" if step_up else "ALLOW"
+            decision = session_policy_decision(deny, hold, step_up)
             status = {"DENY": "REVOKED", "HOLD": "HELD", "STEP_UP": "STEP_UP_REQUIRED", "ALLOW": "ACTIVE"}[decision]
             challenge_id = None
             challenge_expires = None
@@ -801,9 +839,9 @@ class ZeroTrustOperations:
                 device_id=event.device.device_id, source_ip=event.network.ip,
                 version=expected + 1, event_id=event.event_id, observed_at=event.timestamp,
                 evaluated_at=now, resource_id=event.resource.resource_id, action=event.action,
-                decision=decision, status=status, risk_score=risk,
-                reason_codes=reasons or ["POLICY_SATISFIED"], evidence=evidence,
-                matched_rule_ids=matched, policy_version=self.policy.version,
+                decision=decision, status=status, risk_score=evaluated.risk,
+                reason_codes=reasons or ["POLICY_SATISFIED"], evidence=evaluated.evidence,
+                matched_rule_ids=evaluated.matched, policy_version=self.policy.version,
                 policy_digest_sha256=self.policy_digest, input_digest_sha256=digest,
                 grant_expires_at=expires,
                 signal_trust=trust, signal_source_id=proof.source_id if proof else None,

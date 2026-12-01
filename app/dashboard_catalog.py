@@ -60,6 +60,7 @@ OPERATIONS = [
     ("signals", "세션 회수", "POST", "/zero-trust/sessions/{session_id}/revoke", "responder"),
     ("signals", "보호 자원 접근", "POST", "/zero-trust/protected-access", "analyst"),
     ("signals", "접근 정책 조회", "GET", "/zero-trust/policies", "viewer"),
+    ("signals", "접근 정책 변경 비교", "POST", "/zero-trust/policies/compare", "analyst"),
     ("assurance", "보안 통제 요약", "GET", "/assurance/summary", "viewer"),
     ("assurance", "보안 통제 목록", "GET", "/assurance/controls", "admin"),
     ("assurance", "보안 통제 상세", "GET", "/assurance/controls/{control_id}", "admin"),

@@ -18,6 +18,7 @@
     behavior_capture_id: "연결할 실행 수집 기록 ID",
     max_uses: "최대 사용 횟수", execution_policy: "실행 주체와 반출 목적지 조건",
     events: "입력 이벤트 목록", event: "입력 이벤트", policy: "상관분석 조건",
+    candidate_policy: "후보 정책", evaluated_at: "비교 기준 시각",
     analyzer: "분석기", concurrency: "동시 실행 수", runs_per_scenario: "시나리오별 반복 수",
     dataset_id: "자료 ID", control_id: "통제 ID", limit: "조회 건수", due_only: "전송 시각 도래 건만",
     resource_id: "자원 ID", grant_token: "접근 허용 토큰", signature: "서명",
@@ -69,6 +70,7 @@
     "/detections/context/baselines": "서명된 정상 수집 기록을 3건 이상 지정합니다. 유효 시작 시각은 등록 시각보다 늦어야 합니다.",
     "/detections/context/approvals": "승인 기간은 선택한 기준선의 유효기간 안에 있어야 합니다. 시작 시각을 과거로 지정할 수 없습니다.",
     "/zero-trust/sessions/evaluate": "합성 입력으로 로컬 접근 정책을 검증합니다. 수집기에서 받은 실제 관측은 서명 신호 접수 메뉴를 사용하세요.",
+    "/zero-trust/policies/compare": "합성 또는 익명화한 요청으로 정책을 비교합니다. 서명이나 기존 세션 이력 없이 새 요청으로 판단합니다.",
     "/detections/context/evaluate": "기준선과 승인 내역을 참고해 조사 후보를 판단합니다. 이 결과만으로 접근을 허용하거나 차단하지 않습니다.",
     "/integrations/outbox/{event_id}/attempt": "이미 수행한 외부 전송의 결과를 기록합니다. 이 화면에서 외부 시스템으로 전송하지는 않습니다.",
   };
@@ -205,6 +207,10 @@
   function showResult(value) {
     resultValue = redact(value);
     const target = document.getElementById("operationResult");
+    if (value?.scope === "standalone_unsigned_session") {
+      target.replaceChildren(policyComparison(resultValue), rawPanel(resultValue));
+      return;
+    }
     const evidence = value?.assessment ? analysisEvidence(value) : null;
     const routing = value?.assessment ? analysisRouting(value) : null;
     const displayed = {...resultValue};
@@ -224,6 +230,23 @@
       lastGrant = value.grant_token;
       lastSession = value.session;
     }
+  }
+  function policyComparison(comparison) {
+    const decisionNames = {ALLOW:"허용", STEP_UP:"추가 인증", HOLD:"보류", DENY:"접근 거부"};
+    const panel = node("section");
+    panel.append(node("h3", "정책 비교 결과"),
+      node("p", `요청 ${comparison.compared}건 · 판정 변경 ${comparison.decisions_changed}건 · 판단 근거 또는 조건 변경 ${comparison.context_changed}건`),
+      node("p", `현재 ${comparison.current_policy_version} / 후보 ${comparison.candidate_policy_version}`, "muted"));
+    comparison.entries.forEach((entry) => {
+      const item = node("details", null, "operation-record");
+      const prior = decisionNames[entry.current.decision], next = decisionNames[entry.candidate.decision];
+      item.append(node("summary", `${entry.event_id} · ${entry.resource_id} · ${prior} → ${next}`));
+      for (const [title, outcome] of [["현재 정책", entry.current], ["후보 정책", entry.candidate]]) {
+        item.append(node("h4", title), describeResult(outcome));
+      }
+      panel.append(item);
+    });
+    return panel;
   }
   async function getCatalog() {
     if (catalog || !current().data.identity) return;
@@ -372,12 +395,14 @@
         node("p", current().data.identity.subject + " / " + current().data.identity.tenant_id, "mono"),
         node("p", paid ? "실제 모델 호출로 비용이 발생할 수 있습니다. 입력 건수와 분석기를 확인하세요." :
           command.path.includes("/response/requests") ? "외부 계정과 기기에 실제 조치를 수행하지 않는 모의 대응입니다." :
+          command.path === "/zero-trust/policies/compare" ? "후보 정책으로만 다시 판단합니다. 현재 정책과 세션은 그대로 유지됩니다." :
           "아래 입력과 대상에 대해 선택한 작업을 실행합니다."));
       if (bound) panel.append(describeResult(bound));
       panel.append(rawPanel(command.body || {}, "보낼 입력 확인"));
       const confirm = node("label", null, "operation-ack");
       const checkbox = node("input"); checkbox.type = "checkbox"; checkbox.id = "operationAcknowledge";
-      confirm.append(checkbox, node("span", paid ? "호출 범위와 비용 발생을 확인했습니다." : "대상과 변경 내용을 확인했습니다."));
+      confirm.append(checkbox, node("span", paid ? "호출 범위와 비용 발생을 확인했습니다." :
+        command.path === "/zero-trust/policies/compare" ? "비교할 정책과 입력을 확인했습니다." : "대상과 변경 내용을 확인했습니다."));
       const execute = button("확인한 내용으로 실행", executePrepared, true);
       execute.id = "operationExecute"; execute.disabled = true;
       checkbox.addEventListener("change", () => { execute.disabled = !checkbox.checked || busy; });
@@ -458,7 +483,8 @@
       });
       const fileLabel = node("label", null, "operation-upload");
       fileLabel.append(node("span", "입력 자료 불러오기"), file); controls.append(fileLabel);
-      if (operation.path === "/analysis" || operation.path === "/events/normalize" ||
+      const comparison = operation.path === "/zero-trust/policies/compare";
+      if (comparison || operation.path === "/analysis" || operation.path === "/events/normalize" ||
           operation.path === "/detections/evaluate" || operation.path === "/zero-trust/sessions/evaluate") {
         const scenario = node("select"); scenario.id = "operationScenario";
         scenario.setAttribute("aria-label", "예제 시나리오");
@@ -466,11 +492,25 @@
         controls.append(scenario, button("합성 예제 불러오기", async () => {
           const epoch = current().epoch, ticket = sequence;
           try {
-            const rows = await request("/events/simulate", {body: {scenario_id:scenario.value,count:1}});
+            const [rows, policy] = await Promise.all([
+              request("/events/simulate", {body: {scenario_id:scenario.value,count:1}}),
+              comparison ? request("/zero-trust/policies") : null,
+            ]);
             if (epoch !== current().epoch || ticket !== sequence) return;
             const event = stripLabels(rows[0]);
             event.event_id = "ui-event-" + crypto.randomUUID();
             event.timestamp = new Date().toISOString();
+            if (comparison) {
+              const resource = policy.resources.find((row) => row.actions.includes(event.action)) || policy.resources[0];
+              event.resource = {resource_id:resource.resource_id, resource_type:resource.resource_type, sensitivity:resource.sensitivity};
+              if (scenario.value === "NORMAL-01") {
+                event.user.role = resource.roles[0];
+                event.action = resource.actions[0];
+              }
+              fillBody({candidate_policy:policy, events:[event], evaluated_at:event.timestamp});
+              message("현재 정책을 후보에 복사했습니다. 후보를 수정한 뒤 비교하세요.");
+              return;
+            }
             if (operation.path === "/zero-trust/sessions/evaluate") fillBody({
               session_id: "ui-session-" + crypto.randomUUID(), expected_version: 0, event,
             }); else fillBody(event);

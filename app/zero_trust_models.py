@@ -66,6 +66,57 @@ class SessionEvaluationRequest(StrictModel):
     event: SecurityEvent
 
 
+class PolicyComparisonRequest(StrictModel):
+    candidate_policy: ZeroTrustPolicyBundle
+    events: list[SecurityEvent] = Field(min_length=1, max_length=32)
+    evaluated_at: datetime
+
+    @model_validator(mode="after")
+    def validate_comparison_inputs(self):
+        if self.evaluated_at.utcoffset() is None:
+            raise ValueError("policy comparison requires a timezone-aware evaluation time")
+        resources = self.candidate_policy.resources
+        if len(resources) > 128 or len({entry.resource_id for entry in resources}) != len(resources):
+            raise ValueError("candidate resources must be unique and at most 128")
+        if len({entry.event_id for entry in self.events}) != len(self.events):
+            raise ValueError("comparison event identifiers must be unique")
+        return self
+
+
+class PolicyComparisonDecision(StrictModel):
+    decision: Literal["ALLOW", "STEP_UP", "HOLD", "DENY"]
+    risk_score: int
+    reason_codes: list[str]
+    require_mfa: bool | None
+    require_managed: bool | None
+    role_permitted: bool | None
+    action_permitted: bool | None
+
+
+class PolicyComparisonEntry(StrictModel):
+    event_id: str
+    resource_id: str
+    current: PolicyComparisonDecision
+    candidate: PolicyComparisonDecision
+    decision_changed: bool
+    context_changed: bool
+
+
+class PolicyComparisonResult(StrictModel):
+    scope: Literal["standalone_unsigned_session"] = "standalone_unsigned_session"
+    evaluated_at: datetime
+    input_sha256: str
+    current_policy_version: str
+    current_policy_sha256: str
+    candidate_policy_version: str
+    candidate_policy_sha256: str
+    ruleset_sha256: str
+    compared: int
+    decisions_changed: int
+    context_changed: int
+    entries: list[PolicyComparisonEntry]
+
+
 class SessionDecision(StrictModel):
     session_id: str
     tenant_id: str
