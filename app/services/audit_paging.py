@@ -72,6 +72,8 @@ class _Cursor(StrictModel):
     analyzer: str | None = Field(default=None, max_length=64, pattern=r"^[A-Za-z0-9_.-]+$")
     hybrid_route: HybridRoutingFilter | None = None
     hybrid_fallback_reason: HybridFallbackReason | None = None
+    analyzed_from: datetime | None = None
+    analyzed_before: datetime | None = None
     head_seq: int = Field(ge=0, le=100000)
     head_digest: str = Field(pattern=r"^[a-f0-9]{64}$")
     offset: int = Field(ge=0, le=100000)
@@ -134,14 +136,35 @@ def _route_matches(record, hybrid_route, hybrid_fallback_reason):
     )
 
 
+def _utc_bound(value):
+    if value is None:
+        return None
+    if not isinstance(value, datetime) or value.utcoffset() is None:
+        raise AuditCursorInvalid("Audit time bounds require an explicit time zone")
+    try:
+        return value.astimezone(UTC)
+    except OverflowError as error:
+        raise AuditCursorInvalid("Audit time bound is outside the supported range") from error
+
+
+def _analysis_time_matches(record, analyzed_from, analyzed_before):
+    if analyzed_from is None and analyzed_before is None:
+        return True
+    analyzed_at, _ = _sort_key(record)
+    return (analyzed_from is None or analyzed_from <= analyzed_at) and (
+        analyzed_before is None or analyzed_at < analyzed_before
+    )
+
+
 def _matches(record, tenant, review_status, risk_level, q, analyzer, hybrid_route,
-             hybrid_fallback_reason):
+             hybrid_fallback_reason, analyzed_from, analyzed_before):
     return (
         record.tenant_id == tenant
         and (review_status is None or record.review_status == review_status)
         and (risk_level is None or record.assessment.risk_level == risk_level)
         and (analyzer is None or record.analyzer == analyzer)
         and _route_matches(record, hybrid_route, hybrid_fallback_reason)
+        and _analysis_time_matches(record, analyzed_from, analyzed_before)
         and (
             q is None
             or any(
@@ -377,6 +400,8 @@ class AuditPager:
         analyzer=None,
         hybrid_route: HybridRoutingFilter | None = None,
         hybrid_fallback_reason: HybridFallbackReason | None = None,
+        analyzed_from: datetime | None = None,
+        analyzed_before: datetime | None = None,
     ):
         if type(limit) is not int or not 1 <= limit <= 100:
             raise AuditCursorInvalid("Page limit must be between1 and100")
@@ -385,11 +410,17 @@ class AuditPager:
             raise AuditCursorInvalid("Hybrid routing filters require the hybrid analyzer")
         if hybrid_fallback_reason and hybrid_route not in (None, "rule_fallback"):
             raise AuditCursorInvalid("Fallback reason requires a rule fallback")
+        analyzed_from, analyzed_before = _utc_bound(analyzed_from), _utc_bound(analyzed_before)
+        if analyzed_from is not None and analyzed_before is not None and analyzed_from >= analyzed_before:
+            raise AuditCursorInvalid("Audit time bounds require a start before the end")
         backend, source = _identity(store)
         master = self._master()
         encryption_key, identifier_key = _keys(master)
         state = self._open(cursor, encryption_key) if cursor is not None else None
-        filters = review_status, risk_level, q, analyzer, hybrid_route, hybrid_fallback_reason
+        filters = (
+            review_status, risk_level, q, analyzer, hybrid_route, hybrid_fallback_reason,
+            analyzed_from, analyzed_before,
+        )
         scope = backend, source, tenant, *filters
         if (
             state
@@ -403,6 +434,8 @@ class AuditPager:
                 state.analyzer,
                 state.hybrid_route,
                 state.hybrid_fallback_reason,
+                state.analyzed_from,
+                state.analyzed_before,
             )
             != scope
         ):
@@ -447,6 +480,8 @@ class AuditPager:
                 analyzer=analyzer,
                 hybrid_route=hybrid_route,
                 hybrid_fallback_reason=hybrid_fallback_reason,
+                analyzed_from=analyzed_from,
+                analyzed_before=analyzed_before,
                 head_seq=seq,
                 head_digest=digest,
                 offset=0,
@@ -459,7 +494,7 @@ class AuditPager:
         if not hmac.compare_digest(master, self._master()):
             raise AuditQueryUnavailable("audit cursor key changed during query")
         excluded = {"offset"}
-        for name in ("hybrid_route", "hybrid_fallback_reason"):
+        for name in ("hybrid_route", "hybrid_fallback_reason", "analyzed_from", "analyzed_before"):
             if getattr(state, name) is None:
                 excluded.add(name)
         identity = state.model_dump(mode="json", exclude=excluded)

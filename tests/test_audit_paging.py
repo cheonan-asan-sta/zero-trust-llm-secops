@@ -101,6 +101,28 @@ def test_hybrid_routing_filters_keep_the_tenant_snapshot_and_cursor_bound(store)
     assert [row.analysis_id for row in unknown.items] == [f"{5:032x}"]
 
 
+def test_analysis_time_bounds_include_start_exclude_end_and_pin_the_cursor(store):
+    seed(store, 12)
+    seed(store, 4, tenant="other", start=13)
+    reader = pager()
+    start = datetime(2026, 1, 1, 0, 0, 1, tzinfo=UTC)
+    end = start + timedelta(seconds=1)
+    first = reader.page(store, "local", 1, analyzed_from=start, analyzed_before=end)
+    assert first.total_matches == 3 and first.next_cursor
+    same_end = datetime.fromisoformat("2026-01-01T09:00:02+09:00")
+    second = reader.page(store, "local", 1, first.next_cursor, analyzed_from=start, analyzed_before=same_end)
+    assert second.snapshot_id == first.snapshot_id
+    assert first.items[0].analyzed_at == second.items[0].analyzed_at == start
+    assert first.items[0].analysis_id != second.items[0].analysis_id
+    with pytest.raises(AuditCursorInvalid, match="scope changed"):
+        reader.page(store, "local", 1, first.next_cursor, analyzed_from=start)
+    with pytest.raises(AuditCursorInvalid, match="explicit time zone"):
+        reader.page(store, "local", 1, analyzed_from=start.replace(tzinfo=None))
+    with pytest.raises(AuditCursorInvalid, match="start before"):
+        reader.page(store, "local", 1, analyzed_from=end, analyzed_before=start)
+    assert reader.page(store, "local", 1, analyzed_before=start).total_matches == 2
+
+
 def test_current_page_cursor_returns_to_same_first_page_and_expiry(store):
     seed(store, 27)
     service = pager()

@@ -424,6 +424,9 @@
          <option value="provider_cooldown">연속 오류 뒤 호출 대기</option>
         </optgroup>
        </select></label>
+       <label>분석 시작 (현지 시각)<input id="auditFrom" type="datetime-local" step="1" /></label>
+       <label>분석 종료 시각 미포함<input id="auditBefore" type="datetime-local" step="1" /></label>
+       <button class="button secondary" id="auditLastHour" type="button">최근 1시간</button>
        <button class="button" type="submit">전체 기록 검색</button>
       </form>
       <div class="filter-bar">

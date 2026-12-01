@@ -275,7 +275,7 @@ def run(args, directory, report):
             expect(page.locator("#operationResult")).to_be_empty()
             check("policy_comparison_rejects_stale_baseline_and_clears_old_result")
 
-            from datetime import UTC, datetime
+            from datetime import UTC, datetime, timedelta
 
             from cryptography.hazmat.primitives.serialization import load_pem_private_key
 
@@ -437,6 +437,22 @@ def run(args, directory, report):
             expect(page.locator("#detailBody")).to_contain_text("연속 오류 뒤 모델 호출 대기")
             check("audit_distinguishes_cooldown_from_attempted_model_failures")
             page.screenshot(path=str(args.output_dir / "hybrid-provider-cooldown.png"), full_page=True)
+            page.locator("#closeDetail").click()
+            page.locator("#auditBefore").fill("2000-01-01T00:00")
+            page.get_by_role("button", name="전체 기록 검색", exact=True).click()
+            expect(page.locator("#logCount")).to_contain_text("0건")
+            expect(page.locator("#logRows")).not_to_contain_text("demo-provider-not-called")
+            page.get_by_role("button", name="최근 1시간", exact=True).click()
+            expect(page.locator("#logRows")).to_contain_text("demo-provider-not-called")
+            with page.expect_download() as exported:
+                page.locator("#exportLogs").click()
+            ranged_export = json.loads(exported.value.path().read_text(encoding="utf-8"))
+            bounds = ranged_export["filters"]
+            check("ranged_audit_export_preserves_the_time_window_and_routing_reason",
+                  bounds["hybrid_fallback_reason"] == "provider_cooldown"
+                  and datetime.fromisoformat(bounds["analyzed_before"]) -
+                  datetime.fromisoformat(bounds["analyzed_from"]) == timedelta(hours=1)
+                  and [record["event_id"] for record in ranged_export["records"]] == ["demo-provider-not-called"])
             check("no_credential_persistence", page.evaluate("localStorage.length === 0 && sessionStorage.length === 0")
                   and "synthetic-requester-key" not in page.content())
             check("no_javascript_errors", not errors)

@@ -633,11 +633,17 @@
   }
 
   function auditServerFilters() {
+    const utcValue = (id) => {
+      const value = $(id).value;
+      return value && Number.isFinite(Date.parse(value)) ? new Date(value).toISOString() : value;
+    };
     return {
       risk_level: $("riskFilter").value,
       review_status: $("reviewFilter").value,
       q: $("auditQuery").value.trim(),
       analyzer: $("auditAnalyzer").value,
+      analyzed_from: utcValue("auditFrom"),
+      analyzed_before: utcValue("auditBefore"),
       ...auditRoutingFilters(),
     };
   }
@@ -648,8 +654,17 @@
       (!hybrid_fallback_reason || record.hybrid_routing?.fallback_reason === hybrid_fallback_reason));
   }
 
+  function matchesAuditTime(record, {analyzed_from, analyzed_before}) {
+    if (!analyzed_from && !analyzed_before) return true;
+    const recorded = Date.parse(record.analyzed_at);
+    return Number.isFinite(recorded) &&
+      (!analyzed_from || recorded >= Date.parse(analyzed_from)) &&
+      (!analyzed_before || recorded < Date.parse(analyzed_before));
+  }
+
   const auditScope = () => JSON.stringify(auditServerFilters());
   function auditError(error) {
+    if (error.invalidTimeRange) return "분석 시간을 확인하세요. 시작 시각은 종료 시각보다 빨라야 합니다.";
     if (error.status === 410) return "조회가 만료됐습니다. 최신 목록 조회를 눌러 다시 시작하세요.";
     if ([400, 409].includes(error.status)) return "이전 조회를 이어갈 수 없습니다. 최신 목록 조회를 눌러 다시 시작하세요.";
     if (error.status === 501) return "현재 서버는 감사 페이지 조회를 지원하지 않습니다. 관리자에게 문의하세요.";
@@ -672,6 +687,15 @@
   async function loadAuditPage(index = 0, cursor = null, exporting = false) {
     const audit = state.audit, epoch = state.epoch;
     const filters = auditServerFilters();
+    if (["auditFrom", "auditBefore"].some((id) => $(id).validity.badInput) ||
+        [filters.analyzed_from, filters.analyzed_before].some((value) => value && !Number.isFinite(Date.parse(value))) ||
+        (filters.analyzed_from && filters.analyzed_before &&
+         Date.parse(filters.analyzed_from) >= Date.parse(filters.analyzed_before))) {
+      resetAudit();
+      audit.error = {invalidTimeRange: true};
+      renderLogs();
+      return false;
+    }
     const old = audit.page, scope = JSON.stringify(filters);
     const identity = audit.identity;
     const history = cursor ? [...audit.cursors] : [];
@@ -709,7 +733,7 @@
             (!filters.risk_level || record.assessment.risk_level === filters.risk_level) &&
             (!filters.review_status || record.review_status === filters.review_status) &&
             (!filters.analyzer || record.analyzer === filters.analyzer) &&
-            matchesAuditRouting(record, filters))) throw invalid();
+            matchesAuditRouting(record, filters) && matchesAuditTime(record, filters))) throw invalid();
       history[index] = page.page_cursor;
       if (page.next_cursor) history[index + 1] = page.next_cursor;
       audit.cursors = history.slice(0, index + (page.next_cursor ? 2 : 1));
@@ -891,7 +915,7 @@
   }
 
   function openHybridAudit(route) {
-    for (const id of ["riskFilter", "reviewFilter", "auditQuery", "logSearch", "analyzerFilter"]) {
+    for (const id of ["riskFilter", "reviewFilter", "auditQuery", "logSearch", "analyzerFilter", "auditFrom", "auditBefore"]) {
       $(id).value = "";
     }
     $("auditAnalyzer").value = "hybrid";
@@ -1258,6 +1282,18 @@
   ["logSearch", "analyzerFilter"].forEach((id) => $(id).addEventListener(id === "logSearch" ? "input" : "change", renderLogs));
   $("auditSearchForm").addEventListener("submit", (event) => { event.preventDefault(); loadAuditPage(); });
   $("auditQuery").addEventListener("input", () => { resetAudit(); renderLogs(); });
+  for (const id of ["auditFrom", "auditBefore"]) {
+    $(id).addEventListener("input", () => { resetAudit(); renderLogs(); });
+  }
+  $("auditLastHour").addEventListener("click", () => {
+    const end = Math.ceil(Date.now() / 1000) * 1000;
+    const localInput = (timestamp) => new Date(
+      timestamp - new Date(timestamp).getTimezoneOffset() * 60000,
+    ).toISOString().slice(0, 19);
+    $("auditFrom").value = localInput(end - 3600000);
+    $("auditBefore").value = localInput(end);
+    loadAuditPage();
+  });
   $("auditAnalyzer").addEventListener("change", () => {
     if ($("auditAnalyzer").value !== "hybrid") $("auditHybridRoute").value = "";
     resetAudit(); renderLogs();

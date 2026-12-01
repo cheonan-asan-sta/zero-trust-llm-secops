@@ -1741,13 +1741,15 @@ async def paged_results(
     analyzer: Annotated[str | None, Query(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_.-]+$")] = None,
     hybrid_route: HybridRoutingFilter | None = None,
     hybrid_fallback_reason: HybridFallbackReason | None = None,
+    analyzed_from: datetime | None = None,
+    analyzed_before: datetime | None = None,
 ) -> AuditResultPage:
     async with _audit_query_slot():
         store = audit_store
         return await _audit_call_in_slot(
             store, audit_pager.page, principal, request,
             store, principal.tenant_id, limit, cursor, review_status, risk_level, q, analyzer,
-            hybrid_route, hybrid_fallback_reason,
+            hybrid_route, hybrid_fallback_reason, analyzed_from, analyzed_before,
         )
 
 
