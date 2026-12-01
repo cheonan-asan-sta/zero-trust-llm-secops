@@ -415,6 +415,28 @@ def run(args, directory, report):
                   and sum(row["id"] == lost_ids[0] for row in after) == 1)
             expect(page.locator("#operationJobs")).not_to_contain_text("RUNNING", timeout=45000)
             expect(page.locator("#operationJobs")).not_to_contain_text("QUEUED", timeout=45000)
+
+            for event_id, expected in [
+                ("demo-model-timeout-cooldown-1", "timeout"),
+                ("demo-model-timeout-cooldown-2", "timeout"),
+                ("demo-provider-not-called", "provider_cooldown"),
+            ]:
+                response = page.request.post(base + "/analysis", headers=headers, data={
+                    **sample, "event_id": event_id,
+                })
+                check(f"{event_id}_persisted_fallback",
+                      response.status == 200 and response.json()["hybrid_routing"] == {
+                          "state": "rule_fallback", "fallback_reason": expected,
+                      })
+            page.get_by_role("link", name="로그 탐색").click()
+            page.locator("#auditHybridRoute").select_option("provider_cooldown")
+            row = page.locator("#logRows tr").filter(has_text="demo-provider-not-called")
+            expect(row).to_contain_text("규칙 전환")
+            row.get_by_role("button", name="demo-provider-not-called 상세").click()
+            expect(page.locator("#detailBody")).to_contain_text("모델 호출 대기 · 규칙 판정")
+            expect(page.locator("#detailBody")).to_contain_text("연속 오류 뒤 모델 호출 대기")
+            check("audit_distinguishes_cooldown_from_attempted_model_failures")
+            page.screenshot(path=str(args.output_dir / "hybrid-provider-cooldown.png"), full_page=True)
             check("no_credential_persistence", page.evaluate("localStorage.length === 0 && sessionStorage.length === 0")
                   and "synthetic-requester-key" not in page.content())
             check("no_javascript_errors", not errors)

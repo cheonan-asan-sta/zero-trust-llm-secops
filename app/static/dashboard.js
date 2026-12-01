@@ -330,7 +330,8 @@
       return section;
     }
     const rows = [
-      ["판정 경로", hybridRouteStates[route.state]],
+      ["판정 경로", route.fallback_reason === "provider_cooldown" ?
+        "모델 호출 대기 · 규칙 판정" : hybridRouteStates[route.state]],
       ...(route.state === "rule_fallback" ? [["규칙 전환 사유", hybridFallbackReasons[route.fallback_reason]]] : []),
       ["검토 상태", Object.hasOwn(reviews, record.review_status) ? reviews[record.review_status] : "상태 미확인"],
       ["분석 ID", record.analysis_id],

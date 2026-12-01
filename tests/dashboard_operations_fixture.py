@@ -47,7 +47,7 @@ def main():
 
         class LocalModel:
             async def analyze(self, event):
-                if event.event_id == "demo-model-timeout":
+                if event.event_id.startswith("demo-model-timeout"):
                     await asyncio.Event().wait()
                 if event.event_id == "demo-model-invalid":
                     raise StructuredResponseFailure(
@@ -56,7 +56,10 @@ def main():
                 return RuleBasedAnalyzer().assess(event)
 
         analyzer = HybridAnalyzer(
-            Settings(_env_file=None, hybrid_review_all=True, hybrid_llm_timeout_seconds=0.5),
+            Settings(
+                _env_file=None, hybrid_review_all=True, hybrid_llm_timeout_seconds=0.5,
+                hybrid_provider_failure_threshold=2,
+            ),
             llm=LocalModel(),
         )
         api.get_analyzer = lambda: analyzer
