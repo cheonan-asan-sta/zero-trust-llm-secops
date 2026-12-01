@@ -9,6 +9,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 
 from app import security
 from app.config import Settings
@@ -371,6 +372,29 @@ def test_signed_policy_preview_rejects_source_revocation_before_returning(setup,
         return result
 
     monkeypatch.setattr(zero_trust_api, "compare_policy", revoke_after_compare)
+    with signed_preview_client(service, monkeypatch) as client:
+        rejected = client.post("/zero-trust/policies/compare-signed", json={
+            "candidate_policy": service.policy.model_dump(mode="json"),
+            "signed_events": [proof.model_dump(mode="json")],
+        })
+        assert rejected.status_code == 401 and "entries" not in rejected.json()
+        assert service.integrity()["verified_entries"] == 0
+
+
+def test_signed_policy_preview_revalidates_analyst_credentials_at_delivery(setup, monkeypatch):
+    from app import zero_trust_api
+
+    service, key, _, _ = setup
+    proof = signal(key, when=datetime.now(UTC))
+    compare = zero_trust_api.compare_policy
+
+    def rotate_analyst_key_after_compare(*args, **kwargs):
+        result = compare(*args, **kwargs)
+        digest = hashlib.sha256(b"another-local-signed-comparison-key").hexdigest()
+        security.get_settings().api_key_sha256 = SecretStr(digest)
+        return result
+
+    monkeypatch.setattr(zero_trust_api, "compare_policy", rotate_analyst_key_after_compare)
     with signed_preview_client(service, monkeypatch) as client:
         rejected = client.post("/zero-trust/policies/compare-signed", json={
             "candidate_policy": service.policy.model_dump(mode="json"),
