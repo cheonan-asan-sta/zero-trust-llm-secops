@@ -1,6 +1,8 @@
 {
   "baseline_commit": "5cf2188",
   "baseline_source_sha256": "ca0262914e46bf34aca57db637bd755b38f64fb4ea907496d374b1890f91dc7c",
+  "candidate_commit": "63ff51f",
+  "candidate_git_source_sha256": "f86131ad08a0c43e4b43510a2716fe9013d9cc38b6b32864e5478007c5261ba0",
   "candidate_source_sha256": "b89e79f407d1ca33fd65a750002f0fc0671962b40a7cf318a3faa625357e35c1",
   "cases": [
     {
@@ -78,6 +80,37 @@
       "verified_entries": 950
     }
   ],
+  "focused_regression": {
+    "linux": {
+      "errors": 0,
+      "failures": 0,
+      "passed": 147,
+      "report_sha256": "ef83491bf87273ce1a5328e6163a91db4e3ca7d2acbd665f7cf71efc846e70d4",
+      "skipped": 0,
+      "source_commit": "63ff51f",
+      "tests": 147
+    },
+    "windows": {
+      "errors": 0,
+      "failures": 0,
+      "passed": 147,
+      "report_sha256": "5167d1197a6c3e3ba8bd0d4474b8d32ab7eb7315ed71e93371987c70f097e78c",
+      "skipped": 0,
+      "source_commit": "63ff51f",
+      "tests": 147
+    }
+  },
+  "https_mutual_tls_acceptance": {
+    "archive_compactions": 2,
+    "cycles": 14,
+    "owned_server_stopped": true,
+    "real_expiry_checks": 1,
+    "source_archive_sha256": "a9b3404f485ef2adaa1252697743f69fbb7f4f9cd6323a43fa741f2eff96ba25",
+    "source_commit": "63ff51f",
+    "source_withdrawal_checks": 1,
+    "trace_sha256": "e60b8f97aff2c8caa1789ce036790c550a56d630b43ead4132ff014f24834c00",
+    "verified_journal_entries": 103
+  },
   "provider_api_calls": 0,
   "schema": "local-grant-inventory-paired-benchmark-1",
   "scope": "local_python_service_sqlite"
