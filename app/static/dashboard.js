@@ -469,7 +469,7 @@
     }
   }
 
-  async function showRecord(record, type, {replay = false} = {}) {
+  async function showRecord(record, type, {replay = false, expectedAnalysisId = null} = {}) {
     const identity = state.data.identity;
     const epoch = state.epoch;
     const title = {log: replay ? "재전송 분석 기록" : "분석 기록", session: "세션 이력", response: "대응 요청"};
@@ -491,6 +491,10 @@
       }
       if (epoch !== state.epoch || sequence !== state.detailSequence) return;
       const body = $("detailBody");
+      if (expectedAnalysisId !== null && item.analysis_id !== expectedAnalysisId) {
+        body.replaceChildren(empty("이벤트에 새 분석이 기록됐습니다. 같은 분석 ID의 감사 기록을 확인할 수 없습니다."));
+        return;
+      }
       body.replaceChildren();
       if (type === "log") {
         body.append(fields([
@@ -591,7 +595,11 @@
       action.append(node("span", actions[record.policy_decision.action] || record.policy_decision.action), node("span", reviews[record.review_status] || record.review_status, "event-id"));
       const detail = node("td");
       detail.append(rowButton(record, "log"));
-      row.append(risk, event, node("td", record.analyzer, "mono"), action, timestampCell(record.analyzed_at), detail);
+      const analyzer = node("td", record.analyzer, "mono");
+      if (record.analyzer === "hybrid" && record.hybrid_routing?.state === "rule_fallback") {
+        analyzer.append(node("span", "규칙 전환", "event-id"));
+      }
+      row.append(risk, event, analyzer, action, timestampCell(record.analyzed_at), detail);
       target.append(row);
     });
   }
@@ -1226,7 +1234,9 @@
   $("demoCompromise").addEventListener("click", () => runDemo("compromise"));
   const tick = () => text("clock", `${new Date().toLocaleDateString("ko-KR")} ${date(Date.now())}`);
   window.dashboardContext = {request, node, redact, rawPanel, analysisEvidence, analysisRouting, refresh, notify, errorLabel,
-    readReviewObservation, sameReviewIdentity, openReplayAnalysis: (record) => showRecord(record, "log", {replay: true}),
+    readReviewObservation, sameReviewIdentity,
+    openRecordedAnalysis: (record) => showRecord(record, "log", {expectedAnalysisId: record.analysis_id}),
+    openReplayAnalysis: (record) => showRecord(record, "log", {replay: true}),
     get state() { return {epoch: state.epoch, page: state.page, data: state.data}; }};
   tick();
   setInterval(tick, 1000);

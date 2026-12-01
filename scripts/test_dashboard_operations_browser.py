@@ -117,6 +117,20 @@ def run(args, directory, report):
             result = execute(page, "/analysis")
             check("hybrid_model_review_saved", result["hybrid_routing"]["state"] == "model_reviewed")
             expect(page.locator("#operationResult")).to_contain_text("규칙 + 모델 검토 완료")
+            page.locator("#operationResult").get_by_role("button", name="감사 기록 열기").click()
+            expect(page.locator("#detailBody")).to_contain_text(result["analysis_id"])
+            expect(page.locator("#detailBody")).to_contain_text("규칙 + 모델 검토 완료")
+            check("analysis_result_opens_the_same_audit_record")
+            page.locator("#closeDetail").click()
+            audit_route = "**/results/" + result["event_id"]
+            page.route(audit_route, lambda route: route.fulfill(json={**result, "analysis_id": "0" * 32}))
+            try:
+                page.locator("#operationResult").get_by_role("button", name="감사 기록 열기").click()
+                expect(page.locator("#detailBody")).to_contain_text("이벤트에 새 분석이 기록됐습니다")
+                check("audit_link_refuses_a_replaced_analysis")
+            finally:
+                page.unroute(audit_route)
+                page.locator("#closeDetail").click()
             page.screenshot(path=str(args.output_dir / "analysis-operation.png"), full_page=True)
 
             # Preview only: these signed-body placeholders are never submitted.
@@ -142,7 +156,9 @@ def run(args, directory, report):
                       == {"state": "rule_fallback", "fallback_reason": cause})
                 page.get_by_role("link", name="로그 탐색").click()
                 page.locator("#refresh").click()
-                page.get_by_role("button", name=f"{case_id} 상세").click()
+                event_row = page.locator("#logRows tr").filter(has_text=case_id)
+                expect(event_row).to_contain_text("규칙 전환")
+                event_row.get_by_role("button", name=f"{case_id} 상세").click()
                 expect(page.locator("#detailBody")).to_contain_text("모델 검토 실패 · 규칙 판정")
                 expect(page.locator("#detailBody")).to_contain_text(label)
                 expect(page.locator("#detailBody")).to_contain_text(analysis["analysis_id"])
@@ -183,7 +199,9 @@ def run(args, directory, report):
             operation(page, "/results/{event_id}/review", "PATCH")
             page.locator("#op-path-event_id").fill(result["event_id"])
             fill(page, {"status": "RESOLVED", "note": "Checked synthetic event evidence"})
-            execute(page, "/results/" + result["event_id"] + "/review")
+            reviewed = execute(page, "/results/" + result["event_id"] + "/review")
+            check("operator_review_preserves_original_analysis_route",
+                  reviewed["hybrid_routing"] == result["hybrid_routing"])
 
             operation(page, "/zero-trust/sessions/evaluate")
             page.get_by_role("button", name="합성 예제 불러오기").click()

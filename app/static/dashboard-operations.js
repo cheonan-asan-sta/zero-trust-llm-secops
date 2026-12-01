@@ -209,7 +209,15 @@
     const routing = value?.assessment ? analysisRouting(value) : null;
     const displayed = {...resultValue};
     if (evidence) { delete displayed.verification_context; delete displayed.llm_trace; delete displayed.verified_review_controls; }
-    if (routing) delete displayed.hybrid_routing;
+    if (routing) {
+      delete displayed.hybrid_routing;
+      if (typeof value.analysis_id === "string" && value.analysis_id) {
+        const audit = node("button", "감사 기록 열기", "row-button");
+        audit.type = "button";
+        audit.addEventListener("click", () => ctx.openRecordedAnalysis(value));
+        routing.append(audit);
+      }
+    }
     target.replaceChildren(...[routing, evidence].filter(Boolean),
       describeResult(routing || evidence ? displayed : resultValue), rawPanel(resultValue));
     if (value?.grant_token && value?.session) {
