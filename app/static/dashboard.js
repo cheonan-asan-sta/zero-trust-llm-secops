@@ -716,8 +716,16 @@
     audit.busy = false; audit.page = null; audit.error = null;
     audit.cursors = []; audit.index = 0; audit.identity = null; audit.scope = null; audit.controller = null;
   }
+  function clearAuditTextFilters() {
+    $("auditQuery").value = "";
+    $("logSearch").value = "";
+  }
   function auditIdentityChanged() {
+    clearAuditTextFilters();
     resetAudit();
+    state.detailSequence++;
+    $("detailDialog").close();
+    $("detailBody").replaceChildren();
     state.audit.error = {identityChanged: true};
     renderLogs();
   }
@@ -782,9 +790,13 @@
       return true;
     } catch (error) {
       if (active()) {
+        if (error.identityChanged) {
+          auditIdentityChanged();
+          return false;
+        }
         audit.page = null; audit.cursors = []; audit.identity = null; audit.scope = null;
         audit.error = error;
-        if (error.identityChanged || [401, 403].includes(error.status)) {
+        if ([401, 403].includes(error.status)) {
           state.detailSequence++; $("detailDialog").close(); $("detailBody").replaceChildren();
         }
       }
@@ -964,7 +976,8 @@
   }
 
   function clearAuditSearchFilters() {
-    for (const id of ["riskFilter", "reviewFilter", "auditQuery", "logSearch", "analyzerFilter"]) {
+    clearAuditTextFilters();
+    for (const id of ["riskFilter", "reviewFilter", "analyzerFilter"]) {
       $(id).value = "";
     }
   }
@@ -1257,6 +1270,7 @@
     state.errors = {};
     state.busy = false;
     state.refreshRequested = false;
+    clearAuditTextFilters();
     resetAudit();
     state.demo = {};
     window.dashboardOperations?.reset();

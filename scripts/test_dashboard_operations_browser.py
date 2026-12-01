@@ -275,6 +275,21 @@ def run(args, directory, report):
             expect(linked_viewer.locator("#auditHybridRoute")).to_have_value("invalid_response")
             expect(linked_viewer.locator("#auditQuery")).to_have_value("")
             check("audit_share_restores_the_same_scope_in_a_new_browser_timezone")
+            linked_viewer.locator("#auditQuery").fill("fixture-private-search-from-first-account")
+            linked_viewer.locator("#logSearch").fill("fixture-private-page-filter")
+            linked_viewer.locator("#connectionButton").click()
+            linked_viewer.locator("#credentialType").select_option("api_key")
+            linked_viewer.locator("#credential").fill("synthetic-foreign-key")
+            with linked_viewer.expect_request(lambda request: "/audit/results?" in request.url) as recipient_query:
+                linked_viewer.get_by_role("button", name="적용하고 조회").click()
+            expect(linked_viewer.locator("#logCount")).to_contain_text("일치 0건")
+            expect(linked_viewer.locator("#auditQuery")).to_have_value("")
+            expect(linked_viewer.locator("#logSearch")).to_have_value("")
+            recipient_parameters = parse_qs(urlsplit(recipient_query.value.url).query)
+            check("audit_identity_switch_clears_free_text_and_keeps_the_shared_scope",
+                  "q" not in recipient_parameters
+                  and recipient_parameters["hybrid_fallback_reason"] == ["invalid_response"]
+                  and recipient_parameters["analyzed_before"] == share_parameters["analyzed_before"])
             linked_viewer.context.close()
             other_tenant = login("foreign", address, "Asia/Seoul")
             expect(other_tenant.locator("#logCount")).to_contain_text("일치 0건")
