@@ -1364,6 +1364,12 @@ class HybridRoutingSummary(StrictModel):
     )
 
 
+class HybridRoutingWindow(StrictModel):
+    analyzed_from: datetime
+    analyzed_before: datetime
+    summary: HybridRoutingSummary
+
+
 class MetricsSummary(StrictModel):
     total_analyses: int = Field(ge=0)
     risk_counts: dict[str, int]
@@ -1375,6 +1381,7 @@ class MetricsSummary(StrictModel):
     average_latency_ms: float = Field(default=0, ge=0)
     p95_latency_ms: float = Field(default=0, ge=0)
     hybrid_routing: HybridRoutingSummary | None = None
+    hybrid_recent_hour: HybridRoutingWindow | None = None
 
 
 class ControlSource(StrictModel):

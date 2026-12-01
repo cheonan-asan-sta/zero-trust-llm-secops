@@ -7,8 +7,10 @@ import subprocess
 import sys
 import tempfile
 import time
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from urllib.error import URLError
+from urllib.parse import parse_qs, urlsplit
 from urllib.request import urlopen
 
 from playwright.sync_api import expect, sync_playwright
@@ -205,7 +207,16 @@ def run(args, directory, report):
             expect(page.locator("#hybridRoutingReasons")).to_contain_text("응답 형식 또는 인용 근거 검사 실패 1건")
             check("fallback_summary_uses_persisted_audit_and_shows_each_reason")
             page.screenshot(path=str(args.output_dir / "hybrid-routing-overview.png"), full_page=True)
-            page.get_by_role("button", name="모델 응답 시간 초과 1건 로그 보기").click()
+            page.locator("#hybridRoutingWindow").select_option("recent")
+            expect(page.locator("#hybridRoutingScope")).to_contain_text("~")
+            with page.expect_request(lambda request: "/audit/results?" in request.url
+                                     and "analyzed_from=" in request.url) as recent_query:
+                page.get_by_role("button", name="모델 응답 시간 초과 1건 로그 보기").click()
+            limits = parse_qs(urlsplit(recent_query.value.url).query)
+            check("recent_hybrid_dashboard_opens_logs_with_the_server_time_window",
+                  datetime.fromisoformat(limits["analyzed_before"][0]) -
+                  datetime.fromisoformat(limits["analyzed_from"][0]) == timedelta(hours=1)
+                  and limits["hybrid_fallback_reason"] == ["timeout"])
             expect(page.locator("#auditHybridRoute")).to_have_value("timeout")
             expect(page.locator("#logRows")).to_contain_text("demo-model-timeout")
             expect(page.locator("#logRows")).not_to_contain_text("demo-model-invalid")
@@ -274,8 +285,6 @@ def run(args, directory, report):
             expect(page.locator("#operationMessage")).to_contain_text("현재 정책이 바뀌었습니다")
             expect(page.locator("#operationResult")).to_be_empty()
             check("policy_comparison_rejects_stale_baseline_and_clears_old_result")
-
-            from datetime import UTC, datetime, timedelta
 
             from cryptography.hazmat.primitives.serialization import load_pem_private_key
 
@@ -430,6 +439,10 @@ def run(args, directory, report):
                       })
             page.get_by_role("link", name="로그 탐색").click()
             page.locator("#auditHybridRoute").select_option("provider_cooldown")
+            expect(page.locator("#logCount")).to_contain_text("전체 조건 일치 0건")
+            page.locator("#auditFrom").fill("")
+            page.locator("#auditBefore").fill("")
+            page.get_by_role("button", name="전체 기록 검색", exact=True).click()
             row = page.locator("#logRows tr").filter(has_text="demo-provider-not-called")
             expect(row).to_contain_text("규칙 전환")
             row.get_by_role("button", name="demo-provider-not-called 상세").click()

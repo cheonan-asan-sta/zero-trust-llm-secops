@@ -345,6 +345,10 @@
          <h2>Hybrid 분석 경로</h2>
          <p id="hybridRoutingScope">현재 테넌트의 누적 감사 기록</p>
         </div>
+        <select id="hybridRoutingWindow" aria-label="Hybrid 집계 기간">
+         <option value="all">누적</option>
+         <option value="recent">최근 1시간</option>
+        </select>
        </div>
        <dl class="scope-list" id="hybridRoutingCounts" aria-label="분석 경로별 건수"></dl>
        <details id="hybridRoutingDetails" hidden>

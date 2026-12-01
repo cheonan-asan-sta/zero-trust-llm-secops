@@ -1,6 +1,7 @@
 """Preserve the Hybrid route on the analysis response and its persisted audit record."""
 
 import asyncio
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import httpx
@@ -17,6 +18,7 @@ from app.config import Settings
 from app.grounded_prompting import GroundingValidationFailure
 from app.models import HybridAnalysisRouting
 from app.scenarios import synthetic_events
+from app.services.audit import _summarize
 
 PRIVATE_PROVIDER_DETAIL = "must-not-appear-in-audit-fixture"
 
@@ -86,6 +88,27 @@ def test_metrics_separate_fallback_reasons_legacy_and_tenants(api):
     assert page.status_code == 200
     assert [row["event_id"] for row in page.json()["items"]] == ["route-timeout"]
     assert "another-tenant-timeout" not in page.text
+
+
+def test_recent_hybrid_summary_uses_the_same_half_open_window_as_audit_pages(api):
+    end = datetime(2026, 12, 2, 15, 0, tzinfo=UTC)
+    start = end - timedelta(hours=1)
+    route = HybridAnalysisRouting(state="rule_fallback", fallback_reason="timeout")
+    entries = [
+        api.first.model_copy(update={
+            "analysis_id": uuid4().hex,
+            "analyzer": "hybrid",
+            "hybrid_routing": route,
+            "analyzed_at": timestamp,
+        })
+        for timestamp in (start - timedelta(microseconds=1), start, end - timedelta(microseconds=1), end)
+    ]
+    overview = _summarize(entries, now=end)
+    assert overview.hybrid_routing.rule_fallback == 4
+    recent = overview.hybrid_recent_hour
+    assert recent.analyzed_from == start and recent.analyzed_before == end
+    assert recent.summary.rule_fallback == 2
+    assert recent.summary.fallback_reason_counts == {"timeout": 2}
 
 
 def test_provider_cooldown_is_reported_and_searchable_through_the_api(api, monkeypatch):

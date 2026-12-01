@@ -7,6 +7,8 @@ import os
 import stat
 import threading
 from collections import Counter
+from collections.abc import Iterable
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Protocol
 
@@ -14,7 +16,13 @@ import boto3
 from boto3.dynamodb.conditions import Key
 
 from app.config import Settings
-from app.models import AnalysisResult, HybridRoutingSummary, MetricsSummary, ReviewStatus
+from app.models import (
+    AnalysisResult,
+    HybridRoutingSummary,
+    HybridRoutingWindow,
+    MetricsSummary,
+    ReviewStatus,
+)
 
 
 class AuditRepository(Protocol):
@@ -500,13 +508,23 @@ def _record_hash(previous_hash: str, payload: str) -> str:
     return hashlib.sha256(f"{previous_hash}.{payload}".encode()).hexdigest()
 
 
-def _summarize(records: list[AnalysisResult]) -> MetricsSummary:
+def _hybrid_routes(records: Iterable[AnalysisResult]) -> HybridRoutingSummary:
+    route_counts: Counter[str] = Counter()
+    fallback_reasons: Counter[str] = Counter()
+    for record in records:
+        route = record.hybrid_routing
+        route_counts[route.state if route else "unknown_history"] += 1
+        if route and route.fallback_reason:
+            fallback_reasons[route.fallback_reason] += 1
+    return HybridRoutingSummary(**route_counts, fallback_reason_counts=fallback_reasons)
+
+
+def _summarize(records: list[AnalysisResult], *, now: datetime | None = None) -> MetricsSummary:
     risk_counts: dict[str, int] = {}
     action_counts: dict[str, int] = {}
     analyzer_counts: dict[str, int] = {}
     review_counts: dict[str, int] = {}
-    route_counts: Counter[str] = Counter()
-    fallback_reasons: Counter[str] = Counter()
+    hybrid_records = []
 
     for record in records:
         risk = record.assessment.risk_level.value
@@ -517,11 +535,15 @@ def _summarize(records: list[AnalysisResult]) -> MetricsSummary:
         review = record.review_status.value
         review_counts[review] = review_counts.get(review, 0) + 1
         if record.analyzer == "hybrid":
-            route = record.hybrid_routing
-            route_counts[route.state if route else "unknown_history"] += 1
-            if route and route.fallback_reason:
-                fallback_reasons[route.fallback_reason] += 1
+            hybrid_records.append(record)
 
+    end = now or datetime.now(UTC)
+    end = end.replace(microsecond=end.microsecond // 1000 * 1000)
+    start = end - timedelta(hours=1)
+    recent = _hybrid_routes(
+        record for record in hybrid_records
+        if record.analyzed_at.utcoffset() is not None and start <= record.analyzed_at < end
+    )
     latest = records[-1].event_id if records else None
     latencies = sorted(record.latency_ms for record in records)
     average_latency = sum(latencies) / len(latencies) if latencies else 0
@@ -540,5 +562,6 @@ def _summarize(records: list[AnalysisResult]) -> MetricsSummary:
         latest_event_id=latest,
         average_latency_ms=round(average_latency, 2),
         p95_latency_ms=round(p95_latency, 2),
-        hybrid_routing=HybridRoutingSummary(**route_counts, fallback_reason_counts=fallback_reasons),
+        hybrid_routing=_hybrid_routes(hybrid_records),
+        hybrid_recent_hour=HybridRoutingWindow(analyzed_from=start, analyzed_before=end, summary=recent),
     )

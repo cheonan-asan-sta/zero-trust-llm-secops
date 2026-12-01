@@ -93,6 +93,7 @@
     errors: {},
     audit: {generation: 0, busy: false, page: null, cursors: [], index: 0,
       error: null, identity: null, scope: null, controller: null},
+    auditWindow: null,
     busy: false,
     detailSequence: 0,
     demo: {},
@@ -642,8 +643,8 @@
       review_status: $("reviewFilter").value,
       q: $("auditQuery").value.trim(),
       analyzer: $("auditAnalyzer").value,
-      analyzed_from: utcValue("auditFrom"),
-      analyzed_before: utcValue("auditBefore"),
+      analyzed_from: state.auditWindow?.analyzed_from ?? utcValue("auditFrom"),
+      analyzed_before: state.auditWindow?.analyzed_before ?? utcValue("auditBefore"),
       ...auditRoutingFilters(),
     };
   }
@@ -914,20 +915,32 @@
     container.append(chart);
   }
 
-  function openHybridAudit(route) {
-    for (const id of ["riskFilter", "reviewFilter", "auditQuery", "logSearch", "analyzerFilter", "auditFrom", "auditBefore"]) {
+  function setAuditWindow(bounds) {
+    state.auditWindow = bounds;
+    const localInput = (value) => {
+      if (!value) return "";
+      const parsed = new Date(value);
+      return new Date(parsed.getTime() - parsed.getTimezoneOffset() * 60000).toISOString().slice(0, 19);
+    };
+    $("auditFrom").value = localInput(bounds?.analyzed_from);
+    $("auditBefore").value = localInput(bounds?.analyzed_before);
+  }
+
+  function openHybridAudit(route, bounds) {
+    for (const id of ["riskFilter", "reviewFilter", "auditQuery", "logSearch", "analyzerFilter"]) {
       $(id).value = "";
     }
+    setAuditWindow(bounds);
     $("auditAnalyzer").value = "hybrid";
     $("auditHybridRoute").value = route;
     location.hash = "logs";
   }
 
-  function hybridAuditLink(route, label, count) {
+  function hybridAuditLink(route, label, count, bounds) {
     const link = node("button", count + "건", "row-button");
     link.type = "button";
     link.setAttribute("aria-label", label + " " + count + "건 로그 보기");
-    link.addEventListener("click", () => openHybridAudit(route));
+    link.addEventListener("click", () => openHybridAudit(route, bounds));
     return link;
   }
 
@@ -938,19 +951,28 @@
       ["rule_fallback", "실패 후 규칙 전환"],
       ["unknown_history", "경로 미기록"],
     ];
-    const summary = metrics?.hybrid_routing;
+    const recent = $("hybridRoutingWindow").value === "recent";
+    const recentWindow = metrics?.hybrid_recent_hour;
+    const start = Date.parse(recentWindow?.analyzed_from), end = Date.parse(recentWindow?.analyzed_before);
+    const bounds = recent && end - start === 3600000 ? {
+      analyzed_from: recentWindow.analyzed_from, analyzed_before: recentWindow.analyzed_before,
+    } : null;
+    const summary = recent ? bounds && recentWindow.summary : metrics?.hybrid_routing;
     const reasons = summary?.fallback_reason_counts;
     const validCount = (value) => Number.isSafeInteger(value) && value >= 0;
+    const routeTotal = summary && routes.reduce((total, [key]) => total + summary[key], 0);
+    const expected = metrics?.analyzer_counts?.hybrid ?? 0;
     const valid = summary && routes.every(([key]) => validCount(summary[key])) &&
-      routes.reduce((total, [key]) => total + summary[key], 0) === (metrics.analyzer_counts?.hybrid ?? 0) &&
+      (recent ? routeTotal <= expected : routeTotal === expected) &&
       reasons && typeof reasons === "object" && !Array.isArray(reasons) &&
       Object.entries(reasons).every(([key, count]) => Object.hasOwn(hybridFallbackReasons, key) && validCount(count)) &&
       Object.values(reasons).reduce((total, count) => total + count, 0) === summary.rule_fallback;
-    text("hybridRoutingScope", valid ? "현재 테넌트의 누적 감사 기록" : "분석 경로 집계를 조회할 수 없습니다.");
+    text("hybridRoutingScope", valid ? (bounds ? `${date(bounds.analyzed_from, true)} ~ ${date(bounds.analyzed_before, true)}` :
+      "현재 테넌트의 누적 감사 기록") : "분석 경로 집계를 조회할 수 없습니다.");
     $("hybridRoutingCounts").replaceChildren(...routes.map(([key, label]) => {
       const row = node("div");
       const value = node("dd");
-      if (valid && summary[key] > 0) value.append(hybridAuditLink(key, label, num(summary[key])));
+      if (valid && summary[key] > 0) value.append(hybridAuditLink(key, label, num(summary[key]), bounds));
       else value.textContent = valid ? "0건" : "—";
       row.append(node("dt", label), value);
       return row;
@@ -961,7 +983,7 @@
       Object.entries(hybridFallbackReasons).filter(([key]) => reasons[key] > 0)
         .map(([key, label]) => {
           const item = node("li", label + " ");
-          item.append(hybridAuditLink(key, label, num(reasons[key])));
+          item.append(hybridAuditLink(key, label, num(reasons[key]), bounds));
           return item;
         })));
   }
@@ -1283,17 +1305,20 @@
   $("auditSearchForm").addEventListener("submit", (event) => { event.preventDefault(); loadAuditPage(); });
   $("auditQuery").addEventListener("input", () => { resetAudit(); renderLogs(); });
   for (const id of ["auditFrom", "auditBefore"]) {
-    $(id).addEventListener("input", () => { resetAudit(); renderLogs(); });
+    $(id).addEventListener("input", () => {
+      state.auditWindow = null;
+      resetAudit(); renderLogs();
+    });
   }
   $("auditLastHour").addEventListener("click", () => {
     const end = Math.ceil(Date.now() / 1000) * 1000;
-    const localInput = (timestamp) => new Date(
-      timestamp - new Date(timestamp).getTimezoneOffset() * 60000,
-    ).toISOString().slice(0, 19);
-    $("auditFrom").value = localInput(end - 3600000);
-    $("auditBefore").value = localInput(end);
+    setAuditWindow({
+      analyzed_from: new Date(end - 3600000).toISOString(),
+      analyzed_before: new Date(end).toISOString(),
+    });
     loadAuditPage();
   });
+  $("hybridRoutingWindow").addEventListener("change", () => renderHybridRouting(state.data.metrics));
   $("auditAnalyzer").addEventListener("change", () => {
     if ($("auditAnalyzer").value !== "hybrid") $("auditHybridRoute").value = "";
     resetAudit(); renderLogs();
