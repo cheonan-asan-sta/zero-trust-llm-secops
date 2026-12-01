@@ -19,6 +19,12 @@
     max_uses: "최대 사용 횟수", execution_policy: "실행 주체와 반출 목적지 조건",
     events: "입력 이벤트 목록", event: "입력 이벤트", policy: "상관분석 조건",
     candidate_policy: "후보 정책", evaluated_at: "비교 기준 시각",
+    expected_current_policy_sha256: "비교 기준 정책 지문",
+    require_mfa: "MFA 필요", require_managed: "관리 기기 필요",
+    role_permitted: "역할 범위 충족", action_permitted: "작업 범위 충족",
+    roles: "허용 역할", actions: "허용 작업", resource_type: "자원 종류", sensitivity: "자원 민감도",
+    max_signal_age_seconds: "관측 유효시간(초)", grant_ttl_seconds: "허용 증표 유효시간(초)",
+    matched_rule_ids: "일치한 탐지 규칙",
     analyzer: "분석기", concurrency: "동시 실행 수", runs_per_scenario: "시나리오별 반복 수",
     dataset_id: "자료 ID", control_id: "통제 ID", limit: "조회 건수", due_only: "전송 시각 도래 건만",
     resource_id: "자원 ID", grant_token: "접근 허용 토큰", signature: "서명",
@@ -77,6 +83,7 @@
   const roles = () => current().data.identity?.roles || [];
   const allowed = () => selection && roles().includes(selection.role) && !busy;
   const isWrite = () => selection && selection.method !== "GET";
+  const comparing = () => selection?.path === "/zero-trust/policies/compare";
   const message = (text, bad = false) => {
     const target = document.getElementById("operationMessage");
     if (target) {
@@ -95,6 +102,7 @@
     prepared = null;
     const panel = document.getElementById("operationConfirmation");
     if (panel) { panel.hidden = true; panel.replaceChildren(); }
+    if (comparing()) document.getElementById("operationResult")?.replaceChildren();
   }
   function resolve(schema = {}) {
     if (schema.$ref) return resolve(catalog.schemas[schema.$ref.split("/").pop()]);
@@ -207,7 +215,7 @@
   function showResult(value) {
     resultValue = redact(value);
     const target = document.getElementById("operationResult");
-    if (value?.scope === "standalone_unsigned_session") {
+    if (comparing() && value?.scope === "standalone_unsigned_session") {
       target.replaceChildren(policyComparison(resultValue), rawPanel(resultValue));
       return;
     }
@@ -236,7 +244,36 @@
     const panel = node("section");
     panel.append(node("h3", "정책 비교 결과"),
       node("p", `요청 ${comparison.compared}건 · 판정 변경 ${comparison.decisions_changed}건 · 판단 근거 또는 조건 변경 ${comparison.context_changed}건`),
+      node("p", `새로 허용 ${comparison.newly_allowed}건 · 기존 허용 중 추가 인증·보류·거부로 전환 ${comparison.no_longer_allowed}건`),
       node("p", `현재 ${comparison.current_policy_version} / 후보 ${comparison.candidate_policy_version}`, "muted"));
+    if (comparison.resource_changes.length) {
+      panel.append(node("h4", "바뀐 자원 설정"));
+      const changeNames = {added:"추가", removed:"삭제", updated:"수정"};
+      const valueLabel = (value) => Array.isArray(value) ? value.join(", ") :
+        typeof value === "boolean" ? (value ? "예" : "아니요") : String(value);
+      comparison.resource_changes.forEach((row) => {
+        const item = node("details", null, "operation-record");
+        item.append(node("summary", `${row.resource_id} · ${changeNames[row.change]} · 비교 요청 ${row.request_count}건`));
+        if (row.request_count === 0) item.append(node("p", "이 자원을 검증할 요청이 없습니다.", "muted"));
+        if (row.change === "updated") {
+          const grid = node("dl", null, "operation-result-grid");
+          for (const key of row.fields) {
+            const field = node("div");
+            field.append(node("dt", label(key)),
+              node("dd", `${valueLabel(row.current[key])} → ${valueLabel(row.candidate[key])}`));
+            grid.append(field);
+          }
+          item.append(grid);
+        } else {
+          item.append(describeResult(row.current || row.candidate));
+        }
+        panel.append(item);
+      });
+    }
+    if (comparison.drill_approvals_changed) {
+      panel.append(node("p", "모의 훈련 승인 설정이 변경됐습니다. 이 비교에는 승인 기록을 사용하지 않습니다.", "muted"));
+    }
+    panel.append(node("h4", "요청별 접근 판단"));
     comparison.entries.forEach((entry) => {
       const item = node("details", null, "operation-record");
       const prior = decisionNames[entry.current.decision], next = decisionNames[entry.candidate.decision];
@@ -357,6 +394,7 @@
   function failure(error, writing, review = false) {
     const detail = error.detail ? " (" + redact(error.detail) + ")" : "";
     if (error.reviewCaller) return error.message;
+    if (error.status === 412 && comparing()) return "현재 정책이 바뀌었습니다. 후보를 보관하고 새 정책 지문과 비교할 내용을 다시 확인하세요.";
     if (error.status === 412 || error.status === 428) return "검토 대상의 버전이 변경됐거나 조회 버전이 없습니다. 다시 조회하고 내용을 검토하세요.";
     if (review && error.status === 403) return "검토 신원 또는 권한이 변경됐습니다. 연결을 확인하고 다시 조회하세요.";
     if (review && writing && (!error.status || error.status >= 500)) return "검토 저장 여부를 확인하지 못했습니다. 현재 검토 기록을 다시 조회하세요. 자동 재전송하지 않았습니다.";
@@ -431,7 +469,8 @@
         ifMatch: command.review?.etag,
         reviewIdentity: command.review?.reviewIdentity,
       });
-      if (epoch !== current().epoch || command.ticket !== sequence) return;
+      if (epoch !== current().epoch || command.ticket !== sequence ||
+          (comparing() && revision !== intentRevision)) return;
       if (command.review) observedReview = null;
       showResult(value);
       message(command.path === "/zero-trust/protected-access" ?
@@ -477,6 +516,9 @@
           const value = JSON.parse(await source.text());
           if (epoch !== current().epoch || ticket !== sequence) return;
           if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("JSON 객체가 필요합니다.");
+          if (operation.path === "/zero-trust/policies/compare") {
+            value.expected_current_policy_sha256 ??= "";
+          }
           fillBody(value); message("입력 자료를 불러왔습니다. 실행 전 내용을 검토하세요.");
         } catch { if (epoch === current().epoch) message("입력 파일 형식을 확인하세요.", true); }
         finally { file.value = ""; }
@@ -490,24 +532,29 @@
         scenario.setAttribute("aria-label", "예제 시나리오");
         ["NORMAL-01","ZT-S01","ZT-S02","ZT-S03","ZT-S04","ZT-S05"].forEach((id) => scenario.append(new Option(id,id)));
         controls.append(scenario, button("합성 예제 불러오기", async () => {
-          const epoch = current().epoch, ticket = sequence;
+          const epoch = current().epoch, ticket = sequence, revision = intentRevision;
           try {
             const [rows, policy] = await Promise.all([
               request("/events/simulate", {body: {scenario_id:scenario.value,count:1}}),
-              comparison ? request("/zero-trust/policies") : null,
+              comparison ? request("/zero-trust/policies", {withMetadata:true}) : null,
             ]);
-            if (epoch !== current().epoch || ticket !== sequence) return;
+            if (epoch !== current().epoch || ticket !== sequence ||
+                (comparison && revision !== intentRevision)) return;
             const event = stripLabels(rows[0]);
             event.event_id = "ui-event-" + crypto.randomUUID();
             event.timestamp = new Date().toISOString();
             if (comparison) {
-              const resource = policy.resources.find((row) => row.actions.includes(event.action)) || policy.resources[0];
+              const digest = /^"p1-([a-f0-9]{64})"$/.exec(policy.etag)?.[1];
+              if (!digest) throw new Error("현재 정책의 지문을 확인할 수 없습니다.");
+              const resources = policy.data.resources;
+              const resource = resources.find((row) => row.actions.includes(event.action)) || resources[0];
               event.resource = {resource_id:resource.resource_id, resource_type:resource.resource_type, sensitivity:resource.sensitivity};
               if (scenario.value === "NORMAL-01") {
                 event.user.role = resource.roles[0];
                 event.action = resource.actions[0];
               }
-              fillBody({candidate_policy:policy, events:[event], evaluated_at:event.timestamp});
+              fillBody({candidate_policy:policy.data, events:[event], evaluated_at:event.timestamp,
+                expected_current_policy_sha256:digest});
               message("현재 정책을 후보에 복사했습니다. 후보를 수정한 뒤 비교하세요.");
               return;
             }

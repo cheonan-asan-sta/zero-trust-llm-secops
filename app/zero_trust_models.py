@@ -70,6 +70,7 @@ class PolicyComparisonRequest(StrictModel):
     candidate_policy: ZeroTrustPolicyBundle
     events: list[SecurityEvent] = Field(min_length=1, max_length=32)
     evaluated_at: datetime
+    expected_current_policy_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
 
     @model_validator(mode="after")
     def validate_comparison_inputs(self):
@@ -87,6 +88,7 @@ class PolicyComparisonDecision(StrictModel):
     decision: Literal["ALLOW", "STEP_UP", "HOLD", "DENY"]
     risk_score: int
     reason_codes: list[str]
+    matched_rule_ids: list[str]
     require_mfa: bool | None
     require_managed: bool | None
     role_permitted: bool | None
@@ -102,6 +104,15 @@ class PolicyComparisonEntry(StrictModel):
     context_changed: bool
 
 
+class PolicyResourceChange(StrictModel):
+    resource_id: str
+    change: Literal["added", "removed", "updated"]
+    request_count: int
+    fields: list[str]
+    current: ResourcePolicy | None
+    candidate: ResourcePolicy | None
+
+
 class PolicyComparisonResult(StrictModel):
     scope: Literal["standalone_unsigned_session"] = "standalone_unsigned_session"
     evaluated_at: datetime
@@ -114,6 +125,10 @@ class PolicyComparisonResult(StrictModel):
     compared: int
     decisions_changed: int
     context_changed: int
+    newly_allowed: int
+    no_longer_allowed: int
+    resource_changes: list[PolicyResourceChange]
+    drill_approvals_changed: bool
     entries: list[PolicyComparisonEntry]
 
 

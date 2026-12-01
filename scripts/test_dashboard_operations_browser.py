@@ -224,18 +224,33 @@ def run(args, directory, report):
             for resource in policy["resources"]:
                 if resource["resource_id"] == event["resource"]["resource_id"]:
                     resource["roles"] = ["security-review"]
+                    policy["resources"].append({**resource, "resource_id": "zt-unused-preview"})
+                    break
             fill(page, {"candidate_policy": policy, "events": [event], "evaluated_at": event["timestamp"]})
             preview = execute(page, "/zero-trust/policies/compare")
             expect(page.locator("#operationResult")).to_contain_text("판정 변경 1건")
             expect(page.locator("#operationResult")).to_contain_text("허용 → 접근 거부")
+            no_coverage = page.locator("#operationResult summary").filter(has_text="zt-unused-preview")
+            no_coverage.click()
+            expect(no_coverage.locator("..")).to_contain_text("이 자원을 검증할 요청이 없습니다.")
             check("policy_comparison_shows_reason_and_preserves_session",
                   preview["entries"][0]["candidate"]["reason_codes"] == ["RESOURCE_SCOPE_DENIED"]
+                  and page.locator("#op-body-expected_current_policy_sha256").input_value()
+                  == preview["current_policy_sha256"]
                   and page.request.get(base + policy_history_path, headers=headers).json() == history_before)
             page.set_viewport_size({"width": 390, "height": 1080})
-            page.locator("#operationResult .operation-record summary").first.click()
+            page.locator("#operationResult summary").filter(has_text="허용 → 접근 거부").click()
             check("policy_comparison_result_fits_mobile", page.evaluate(
                 "document.documentElement.scrollWidth <= innerWidth + 1"))
             page.set_viewport_size({"width": 1440, "height": 1080})
+            fill(page, {"expected_current_policy_sha256": "0" * 64})
+            expect(page.locator("#operationResult")).to_be_empty()
+            page.locator("#operationPrepare").click()
+            page.locator("#operationAcknowledge").check()
+            page.locator("#operationExecute").click()
+            expect(page.locator("#operationMessage")).to_contain_text("현재 정책이 바뀌었습니다")
+            expect(page.locator("#operationResult")).to_be_empty()
+            check("policy_comparison_rejects_stale_baseline_and_clears_old_result")
 
             operation(page, "/response/requests")
             fill(page, {"session_id": session_id, "action": "reduce_privilege", "reason": "Review synthetic least privilege proposal"})

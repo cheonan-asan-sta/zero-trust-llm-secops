@@ -270,6 +270,8 @@ def test_policy_comparison_orders_changed_decisions_and_preserves_signal_precede
     assert result.compared == 3
     assert result.decisions_changed == 1
     assert result.context_changed == 3
+    assert result.newly_allowed == 0
+    assert result.no_longer_allowed == 1
     assert [row.event_id for row in result.entries] == ["missing-mfa", "good-always", "signal-too-old"]
     changed, unchanged, stale = result.entries
     assert (changed.current.decision, changed.candidate.decision) == ("ALLOW", "STEP_UP")
@@ -278,6 +280,9 @@ def test_policy_comparison_orders_changed_decisions_and_preserves_signal_precede
     assert stale.current.decision == stale.candidate.decision == "HOLD"
     assert "SIGNAL_EXPIRED_OR_FUTURE" in stale.candidate.reason_codes
     assert result.current_policy_sha256 != result.candidate_policy_sha256
+    relaxed = compare_policy(candidate, request.model_copy(update={"candidate_policy": current}))
+    assert relaxed.newly_allowed == 1
+    assert relaxed.no_longer_allowed == 0
 
 
 def test_policy_preview_never_updates_journal_or_uses_a_live_grant(service):
@@ -298,6 +303,10 @@ def test_policy_preview_never_updates_journal_or_uses_a_live_grant(service):
     with sqlite3.connect(service.path) as conn, TestClient(isolated) as client:
         before = tuple(conn.iterdump())
         endpoint = "/zero-trust/policies/compare"
+        active = client.get("/zero-trust/policies")
+        assert active.json() == policy
+        assert active.headers["etag"] == f'"p1-{service.policy_digest}"'
+        payload["expected_current_policy_sha256"] = service.policy_digest
         response = client.post(endpoint, json=payload)
         assert response.status_code == 200
         original = response.json()
@@ -310,6 +319,9 @@ def test_policy_preview_never_updates_journal_or_uses_a_live_grant(service):
         assert changed["entries"][0]["candidate"]["decision"] == "DENY"
         assert changed["entries"][0]["candidate"]["reason_codes"] == ["RESOURCE_SCOPE_DENIED"]
         assert live.grant_token not in str(changed)
+        assert client.post(endpoint, json={
+            **payload, "expected_current_policy_sha256": "0" * 64,
+        }).status_code == 412
         assert tuple(conn.iterdump()) == before
         assert client.post(endpoint, json={**payload, "events": payload["events"] * 2}).status_code == 422
         assert client.post(endpoint, json={
@@ -321,6 +333,26 @@ def test_policy_preview_never_updates_journal_or_uses_a_live_grant(service):
         assert client.post(endpoint, json=payload).status_code == 403
     assert access(service, live.grant_token).allowed
     assert not access(service, live.grant_token).allowed
+
+
+def test_policy_comparison_reports_changed_resources_with_no_request_coverage(service):
+    current = service.policy
+    documents = next(row for row in current.resources if row.resource_id == "zt-demo-documents")
+    extra_resource = documents.model_copy(update={"resource_id": "zt-new-reports"})
+    updated_ttl = documents.model_copy(update={"grant_ttl_seconds": documents.grant_ttl_seconds + 1})
+    candidate = current.model_copy(update={"resources": [updated_ttl, extra_resource]})
+    result = compare_policy(current, PolicyComparisonRequest(
+        candidate_policy=candidate, events=[event()], evaluated_at=NOW,
+    ))
+    changes = {row.resource_id: row for row in result.resource_changes}
+    assert result.decisions_changed == result.context_changed == 0
+    assert changes["zt-new-reports"].change == "added"
+    assert changes["zt-new-reports"].request_count == 0
+    assert changes[documents.resource_id].fields == ["grant_ttl_seconds"]
+    assert changes[documents.resource_id].request_count == 1
+    assert {key for key, row in changes.items() if row.change == "removed"} == {
+        row.resource_id for row in current.resources if row.resource_id != documents.resource_id
+    }
 
 
 def test_api_closed_loop_and_viewer_cannot_evaluate():

@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+from collections import Counter
 from datetime import UTC, datetime
 
 from app.models import SecurityEvent
@@ -12,6 +13,7 @@ from app.zero_trust_models import (
     PolicyComparisonEntry,
     PolicyComparisonRequest,
     PolicyComparisonResult,
+    PolicyResourceChange,
     ResourcePolicy,
     ZeroTrustPolicyBundle,
 )
@@ -29,11 +31,49 @@ def _compare_event(
         decision=session_policy_decision(signals.deny, signals.hold, signals.step_up),
         risk_score=signals.risk,
         reason_codes=signals.reasons or ["POLICY_SATISFIED"],
+        matched_rule_ids=signals.matched,
         require_mfa=resource.require_mfa if resource else None,
         require_managed=resource.require_managed if resource else None,
         role_permitted=event.user.role in resource.roles if resource else None,
         action_permitted=event.action in resource.actions if resource else None,
     )
+
+
+def _policy_values(resource: ResourcePolicy) -> dict:
+    values = resource.model_dump(exclude={"resource_id"})
+    values["roles"] = set(resource.roles)
+    values["actions"] = set(resource.actions)
+    return values
+
+
+def _resource_changes(
+    current_resources: dict[str, ResourcePolicy],
+    candidate_resources: dict[str, ResourcePolicy],
+    request_counts: Counter[str],
+) -> list[PolicyResourceChange]:
+    changes = []
+    for resource_id in sorted(current_resources.keys() | candidate_resources.keys()):
+        old = current_resources.get(resource_id)
+        new = candidate_resources.get(resource_id)
+        if old is None:
+            kind, fields = "added", []
+        elif new is None:
+            kind, fields = "removed", []
+        else:
+            before, after = _policy_values(old), _policy_values(new)
+            fields = [key for key in before if before[key] != after[key]]
+            if not fields:
+                continue
+            kind = "updated"
+        changes.append(PolicyResourceChange(
+            resource_id=resource_id,
+            change=kind,
+            request_count=request_counts[resource_id],
+            fields=fields,
+            current=old,
+            candidate=new,
+        ))
+    return changes
 
 
 def compare_policy(
@@ -78,5 +118,15 @@ def compare_policy(
         compared=len(entries),
         decisions_changed=sum(entry.decision_changed for entry in entries),
         context_changed=sum(entry.context_changed for entry in entries),
+        newly_allowed=sum(
+            entry.decision_changed and entry.candidate.decision == "ALLOW" for entry in entries
+        ),
+        no_longer_allowed=sum(
+            entry.decision_changed and entry.current.decision == "ALLOW" for entry in entries
+        ),
+        resource_changes=_resource_changes(
+            current_resources, candidate_resources, Counter(entry.resource_id for entry in entries),
+        ),
+        drill_approvals_changed=current.fanout_drill_approvals != candidate.fanout_drill_approvals,
         entries=entries,
     )

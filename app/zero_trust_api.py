@@ -81,13 +81,17 @@ def zero_trust_router(service: ZeroTrustOperations | None,
         return intake.receipt(event_id, principal)
 
     @router.get("/policies", response_model=ZeroTrustPolicyBundle)
-    def policies(_: Viewer, operations: Service):
+    def policies(response: Response, _: Viewer, operations: Service):
+        response.headers["ETag"] = f'"p1-{operations.policy_digest}"'
         return operations.policy
 
     @router.post("/policies/compare", response_model=PolicyComparisonResult)
     def compare_access_policy(
         body: PolicyComparisonRequest, _: Analyst, operations: Service,
     ) -> PolicyComparisonResult:
+        expected = body.expected_current_policy_sha256
+        if expected is not None and expected != operations.policy_digest:
+            raise HTTPException(412, "Active policy differs from the comparison baseline")
         return compare_policy(operations.policy, body)
 
     @router.post("/sessions/evaluate", response_model=SessionEvaluationResult)
