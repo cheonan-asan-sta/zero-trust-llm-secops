@@ -15,6 +15,8 @@ from urllib.request import urlopen
 
 from playwright.sync_api import expect, sync_playwright
 
+from tests.test_api_key_accounts import account
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -464,6 +466,70 @@ def run(args, directory, report):
             check("foreign_request_hidden", foreign.request.get(base + request_url,
                   headers={"X-API-Key": "synthetic-foreign-key"}).status == 404)
             foreign.context.close()
+
+            registry = directory / "data" / "accounts.json"
+            original_registry = registry.read_text(encoding="utf-8")
+            refresh_key = "synthetic-refresh-identity-key"
+
+            def refresh_account(subject, tenant, roles):
+                payload = json.loads(original_registry)
+                if subject is not None:
+                    payload["accounts"].append(account(subject, refresh_key, tenant_id=tenant, roles=roles))
+                pending = registry.with_suffix(".pending")
+                pending.write_text(json.dumps(payload), encoding="utf-8")
+                pending.replace(registry)
+
+            refresh_account("refresh-first", "tenant-a", ["admin"])
+            account_page = login("refresh-identity")
+            try:
+                operation(account_page, "/analysis")
+                account_page.get_by_role("button", name="합성 예제 불러오기").click()
+                execute(account_page, "/analysis")
+                expect(account_page.locator("#operationResult")).to_contain_text("감사 기록 열기")
+
+                def replace_account_after_metrics_read(route):
+                    response = route.fetch()
+                    assert response.ok and response.json()["total_analyses"] > 0
+                    refresh_account("refresh-second", "tenant-b", ["admin"])
+                    route.fulfill(response=response)
+
+                account_page.route("**/metrics", replace_account_after_metrics_read, times=1)
+                account_page.locator("#refresh").click()
+                expect(account_page.locator("#refresh")).to_be_enabled()
+                expect(account_page.locator("#notice")).to_contain_text("조회 중 신원이 변경")
+                expect(account_page.locator("#operationsWorkspace")).to_be_empty()
+                expect(account_page.locator("#authLabel")).to_have_text("조회 신원 확인 필요")
+                check("server_side_identity_change_discards_the_in_flight_dashboard_and_operation")
+
+                account_page.locator("#refresh").click()
+                expect(account_page.locator("#refresh")).to_be_enabled()
+                expect(account_page.locator("#authLabel")).to_have_text("refresh-second")
+                expect(account_page.locator("#workspaceTenant")).to_have_text("테넌트: tenant-b")
+                expect(account_page.locator("#metricTotal")).to_have_text("0")
+                check("dashboard_refresh_reloads_only_the_new_server_tenant")
+
+                operation(account_page, "/analysis")
+                account_page.get_by_role("button", name="합성 예제 불러오기").click()
+                account_page.locator("#operationPrepare").click()
+                expect(account_page.locator("#operationConfirmation")).to_be_visible()
+                refresh_account("refresh-second", "tenant-b", ["viewer"])
+                account_page.locator("#refresh").click()
+                expect(account_page.locator("#refresh")).to_be_enabled()
+                expect(account_page.locator("#operationConfirmation")).not_to_be_visible()
+                operation(account_page, "/analysis")
+                expect(account_page.locator("#operationPrepare")).to_be_disabled()
+                check("server_side_role_change_discards_the_previous_operation_confirmation")
+
+                refresh_account(None, None, [])
+                account_page.locator("#refresh").click()
+                expect(account_page.locator("#refresh")).to_be_enabled()
+                expect(account_page.locator("#authLabel")).to_have_text("조회 신원 확인 필요")
+                expect(account_page.locator("#operationsWorkspace")).to_be_empty()
+                expect(account_page.locator("#notice")).to_contain_text("인증이 필요")
+                check("server_side_revocation_clears_authenticated_views")
+            finally:
+                refresh_account(None, None, [])
+                account_page.context.close()
 
             page.locator('a[href="#operations"]').click()
             capabilities = page.request.get(base + "/dashboard/jobs/capabilities", headers=headers).json()

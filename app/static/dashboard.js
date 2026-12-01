@@ -77,7 +77,6 @@
   };
   const endpoints = {
     health: "/health",
-    identity: "/auth/me",
     metrics: "/metrics",
     logs: "/results?limit=100",
     signals: "/zero-trust/signals/status",
@@ -145,6 +144,7 @@
     validate: row => ["NEW", "TRIAGED", "INVESTIGATING", "CONTAINED", "RESOLVED", "CLOSED"].includes(row.status) && Number.isSafeInteger(row.version) && row.version > 0 && typeof row.updated_at === "string" && Number.isFinite(Date.parse(row.updated_at))});
 
   function errorLabel(error) {
+    if (error.identityChanged) return "조회 중 신원이 변경됐습니다. 다시 조회하세요.";
     if (error.invalidResponse) return "서버 응답 형식이 올바르지 않습니다.";
     if (error.status === 401) return "인증이 필요합니다. 연결 및 인증에서 키를 입력하세요.";
     if (error.status === 403) return "조회 권한이 없습니다. 역할과 전송 신원을 확인하세요.";
@@ -234,6 +234,10 @@
   function sameReviewIdentity(left, right) {
     return Boolean(left && right) && ["subject", "tenant_id", "auth_method"].every((key) =>
       typeof left[key] === "string" && left[key].length > 0 && left[key] === right[key]);
+  }
+  function sameDashboardAuthority(left, right) {
+    return sameReviewIdentity(left, right) && left.roles.length === right.roles.length &&
+      left.roles.every(role => right.roles.includes(role));
   }
   async function readReviewObservation(eventId) {
     const epoch = state.epoch;
@@ -1158,43 +1162,51 @@
   }
   async function refresh(options = {}) {
     if (state.busy) return;
-    const epoch = state.epoch;
+    let epoch = state.epoch;
     const previousIdentity = state.data.identity;
-    let identityChanged = false;
     const reload = options.resetAudit !== false && state.page === "logs";
     if (reload) { resetAudit(); renderLogs(); }
     state.busy = true;
     $("refresh").disabled = true;
-    const urls = {
-      ...endpoints,
-      ...(state.page === "evidence" ? {
-        context: "/detections/context/history",
-        responses: "/response/requests?limit=50"
-      } : {})
+    const read = async (key, url) => {
+      try { return {key, value: checked(key, await request(url))}; }
+      catch (error) { return {key, error}; }
     };
     try {
-      await Promise.all(Object.entries(urls).map(async ([key, url]) => {
-        try {
-          const result = checked(key, await request(url));
-          if (epoch === state.epoch) {
-            state.data[key] = result;
-            delete state.errors[key];
-            if (key === "identity" && previousIdentity && !sameReviewIdentity(previousIdentity, result)) {
-              identityChanged = true;
-              auditIdentityChanged();
-              sessionView.reset();
-              caseView.reset();
-            }
-          }
-        } catch (error) {
-          if (epoch === state.epoch) {
-            delete state.data[key];
-            state.errors[key] = error;
-            if (key === "identity") { resetAudit(); sessionView.reset(); caseView.reset(); state.audit.error = error; renderLogs(); }
-          }
-        }
-      }));
+      const initial = await read("identity", "/auth/me");
       if (epoch !== state.epoch) return;
+      if (previousIdentity && !sameDashboardAuthority(previousIdentity, initial.value)) {
+        clearIdentityBoundViews();
+        epoch = state.epoch;
+        render();
+      }
+      const urls = initial.value ? {
+        ...endpoints,
+        ...(state.page === "evidence" ? {
+          context: "/detections/context/history",
+          responses: "/response/requests?limit=50"
+        } : {}),
+      } : {health: endpoints.health};
+      const results = await Promise.all(Object.entries(urls).map(([key, url]) => read(key, url)));
+      if (epoch !== state.epoch) return;
+      const current = initial.value ? await read("identity", "/auth/me") : initial;
+      if (epoch !== state.epoch) return;
+      if (initial.value && !sameDashboardAuthority(initial.value, current.value)) {
+        clearIdentityBoundViews();
+        epoch = state.epoch;
+        state.errors.identity = current.error || {identityChanged: true};
+        render();
+        return;
+      }
+      for (const {key, value, error} of [current, ...results]) {
+        if (error) {
+          delete state.data[key];
+          state.errors[key] = error;
+        } else {
+          state.data[key] = value;
+          delete state.errors[key];
+        }
+      }
       if (Object.values(state.errors).some((error) => [401, 403].includes(error.status))) {
         state.detailSequence++;
         $("detailDialog").close();
@@ -1202,11 +1214,11 @@
       }
       text("lastUpdated", `마지막 조회 ${date(Date.now())}`);
       render();
-      if (!identityChanged && state.page === "logs" && state.data.identity && !state.audit.busy &&
+      if (state.page === "logs" && state.data.identity && !state.audit.busy &&
           (reload || (!state.audit.page && !state.audit.error))) await loadAuditPage();
-      if (!identityChanged && state.data.identity && !sessionView.busy &&
+      if (state.data.identity && !sessionView.busy &&
           ((!sessionView.page && !sessionView.error) || (state.page === "sessions" && options.resetAudit !== false))) await sessionView.load();
-      if (!identityChanged && state.page === "cases" && state.data.identity && !caseView.busy &&
+      if (state.page === "cases" && state.data.identity && !caseView.busy &&
           ((!caseView.page && !caseView.error) || options.resetAudit !== false)) await caseView.load();
     } finally {
       if (epoch === state.epoch) {
@@ -1259,17 +1271,13 @@
     }
   }
 
-  function resetConnection(type, credential) {
+  function clearIdentityBoundViews() {
     state.epoch++;
     state.controllers.forEach((controller) => controller.abort());
-    state.credentialType = type;
-    state.credential = credential;
     state.data = {};
     sessionView.reset();
     caseView.reset();
     state.errors = {};
-    state.busy = false;
-    state.refreshRequested = false;
     clearAuditTextFilters();
     resetAudit();
     state.demo = {};
@@ -1277,10 +1285,19 @@
     window.dashboardLoginQueue?.reset();
     state.detailSequence++;
     $("detailDialog").close();
+    $("auditShareDialog").close();
     $("detailBody").replaceChildren();
     $("demoHistory").replaceChildren(node("li", "실행 기록이 없습니다.", "empty"));
     text("demoStatus", "대기");
     text("lastUpdated", "마지막 갱신 —");
+  }
+
+  function resetConnection(type, credential) {
+    clearIdentityBoundViews();
+    state.credentialType = type;
+    state.credential = credential;
+    state.busy = false;
+    state.refreshRequested = false;
     $("credential").value = "";
     $("connectionDialog").close();
     render();
