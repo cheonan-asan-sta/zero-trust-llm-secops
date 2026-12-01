@@ -7,7 +7,11 @@ from datetime import UTC, datetime
 
 from app.models import SecurityEvent
 from app.services.sigma import get_sigma_engine
-from app.services.zero_trust import evaluate_policy_signals, session_policy_decision
+from app.services.zero_trust import (
+    evaluate_policy_signals,
+    session_grant_expiry,
+    session_policy_decision,
+)
 from app.zero_trust_models import (
     PolicyComparisonDecision,
     PolicyComparisonEntry,
@@ -31,8 +35,9 @@ def _compare_event(
     event: SecurityEvent, resource: ResourcePolicy | None, when: datetime,
 ) -> PolicyComparisonDecision:
     signals = evaluate_policy_signals(event, resource, when)
+    decision = session_policy_decision(signals.deny, signals.hold, signals.step_up)
     return PolicyComparisonDecision(
-        decision=session_policy_decision(signals.deny, signals.hold, signals.step_up),
+        decision=decision,
         risk_score=signals.risk,
         reason_codes=signals.reasons or ["POLICY_SATISFIED"],
         matched_rule_ids=signals.matched,
@@ -40,6 +45,10 @@ def _compare_event(
         require_managed=resource.require_managed if resource else None,
         role_permitted=event.user.role in resource.roles if resource else None,
         action_permitted=event.action in resource.actions if resource else None,
+        projected_grant_expires_at=(
+            session_grant_expiry(resource, event.timestamp, when)
+            if decision == "ALLOW" and resource else None
+        ),
     )
 
 
@@ -87,6 +96,7 @@ def compare_policy(
     if request.expected_current_policy_sha256 not in (None, current_sha256):
         raise PolicyBaselineChanged("Active policy differs from the comparison baseline")
     candidate = request.candidate_policy
+    candidate_sha256 = _sha256(candidate.model_dump_json())
     evaluated_at = request.evaluated_at.astimezone(UTC)
     current_resources = {resource.resource_id: resource for resource in current.resources}
     candidate_resources = {resource.resource_id: resource for resource in candidate.resources}
@@ -99,8 +109,12 @@ def compare_policy(
     entries = []
     for event in request.events:
         resource_id = event.resource.resource_id
-        old = _compare_event(event, current_resources.get(resource_id), evaluated_at)
-        new = _compare_event(event, candidate_resources.get(resource_id), evaluated_at)
+        current_resource = current_resources.get(resource_id)
+        candidate_resource = candidate_resources.get(resource_id)
+        old = _compare_event(event, current_resource, evaluated_at)
+        new = old if current_resource == candidate_resource else _compare_event(
+            event, candidate_resource, evaluated_at,
+        )
         entries.append(
             PolicyComparisonEntry(
                 event_id=event.event_id,
@@ -120,7 +134,7 @@ def compare_policy(
         current_policy_version=current.version,
         current_policy_sha256=current_sha256,
         candidate_policy_version=candidate.version,
-        candidate_policy_sha256=_sha256(candidate.model_dump_json()),
+        candidate_policy_sha256=candidate_sha256,
         ruleset_sha256=ruleset_sha256,
         compared=len(entries),
         decisions_changed=sum(entry.decision_changed for entry in entries),
@@ -131,6 +145,7 @@ def compare_policy(
         no_longer_allowed=sum(
             entry.decision_changed and entry.current.decision == "ALLOW" for entry in entries
         ),
+        active_grants_require_reevaluation=current_sha256 != candidate_sha256,
         resource_changes=_resource_changes(
             current_resources, candidate_resources, Counter(entry.resource_id for entry in entries),
         ),

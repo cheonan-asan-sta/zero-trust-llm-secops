@@ -93,6 +93,7 @@ class PolicyComparisonDecision(StrictModel):
     require_managed: bool | None
     role_permitted: bool | None
     action_permitted: bool | None
+    projected_grant_expires_at: datetime | None = None
 
 
 class PolicyComparisonEntry(StrictModel):
@@ -127,6 +128,7 @@ class PolicyComparisonResult(StrictModel):
     context_changed: int
     newly_allowed: int
     no_longer_allowed: int
+    active_grants_require_reevaluation: bool
     resource_changes: list[PolicyResourceChange]
     drill_approvals_changed: bool
     entries: list[PolicyComparisonEntry]

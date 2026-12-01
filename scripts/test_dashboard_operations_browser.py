@@ -248,6 +248,7 @@ def run(args, directory, report):
             preview = execute(page, "/zero-trust/policies/compare")
             expect(page.locator("#operationResult")).to_contain_text("판정 변경 1건")
             expect(page.locator("#operationResult")).to_contain_text("허용 → 접근 거부")
+            expect(page.locator("#operationResult")).to_contain_text("증표 재발급이 필요")
             no_coverage = page.locator("#operationResult summary").filter(has_text="zt-unused-preview")
             no_coverage.click()
             expect(no_coverage.locator("..")).to_contain_text("이 자원을 검증할 요청이 없습니다.")

@@ -24,6 +24,7 @@
     role_permitted: "역할 범위 충족", action_permitted: "작업 범위 충족",
     roles: "허용 역할", actions: "허용 작업", resource_type: "자원 종류", sensitivity: "자원 민감도",
     max_signal_age_seconds: "관측 유효시간(초)", grant_ttl_seconds: "허용 증표 유효시간(초)",
+    projected_grant_expires_at: "예상 증표 만료 시각",
     matched_rule_ids: "일치한 탐지 규칙",
     analyzer: "분석기", concurrency: "동시 실행 수", runs_per_scenario: "시나리오별 반복 수",
     dataset_id: "자료 ID", control_id: "통제 ID", limit: "조회 건수", due_only: "전송 시각 도래 건만",
@@ -248,6 +249,9 @@
       node("p", `현재 ${comparison.current_policy_version} / 후보 ${comparison.candidate_policy_version}`, "muted"),
       button("비교 결과 JSON 저장", () => downloadJson(
         comparison, `policy-comparison-${comparison.input_sha256.slice(0, 12)}.json`)));
+    if (comparison.active_grants_require_reevaluation) {
+      panel.append(node("p", "후보 정책 적용 후 기존 허용 증표를 다시 쓰려면 세션 재평가와 증표 재발급이 필요합니다.", "operation-message"));
+    }
     if (comparison.resource_changes.length) {
       panel.append(node("h4", "바뀐 자원 설정"));
       const changeNames = {added:"추가", removed:"삭제", updated:"수정"};

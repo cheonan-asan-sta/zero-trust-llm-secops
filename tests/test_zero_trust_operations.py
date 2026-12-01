@@ -312,12 +312,15 @@ def test_policy_preview_never_updates_journal_or_uses_a_live_grant(service):
         original = response.json()
         assert original == client.post(endpoint, json=payload).json()
         assert original["decisions_changed"] == original["context_changed"] == 0
+        assert original["active_grants_require_reevaluation"] is False
         for resource in policy["resources"]:
             if resource["resource_id"] == live.session.resource_id:
                 resource["roles"] = ["security-review"]
         changed = client.post(endpoint, json=payload).json()
         assert changed["entries"][0]["candidate"]["decision"] == "DENY"
         assert changed["entries"][0]["candidate"]["reason_codes"] == ["RESOURCE_SCOPE_DENIED"]
+        assert changed["entries"][0]["candidate"]["projected_grant_expires_at"] is None
+        assert changed["active_grants_require_reevaluation"] is True
         assert live.grant_token not in str(changed)
         assert client.post(endpoint, json={
             **payload, "expected_current_policy_sha256": "0" * 64,
@@ -326,6 +329,11 @@ def test_policy_preview_never_updates_journal_or_uses_a_live_grant(service):
         assert client.post(endpoint, json={**payload, "events": payload["events"] * 2}).status_code == 422
         assert client.post(endpoint, json={
             **payload, "evaluated_at": NOW.replace(tzinfo=None).isoformat(),
+        }).status_code == 422
+        edge = datetime.max.replace(tzinfo=UTC)
+        assert client.post(endpoint, json={
+            **payload, "events": [event(when=edge).model_dump(mode="json")],
+            "evaluated_at": edge.isoformat(),
         }).status_code == 422
         isolated.dependency_overrides[get_principal] = lambda: Principal(
             "viewer", "local", frozenset({Role.VIEWER}), "api_key",
@@ -345,7 +353,11 @@ def test_policy_comparison_reports_changed_resources_with_no_request_coverage(se
         candidate_policy=candidate, events=[event()], evaluated_at=NOW,
     ))
     changes = {row.resource_id: row for row in result.resource_changes}
-    assert result.decisions_changed == result.context_changed == 0
+    assert result.decisions_changed == 0
+    assert result.context_changed == 1
+    assert result.entries[0].candidate.projected_grant_expires_at == (
+        result.entries[0].current.projected_grant_expires_at + timedelta(seconds=1)
+    )
     assert changes["zt-new-reports"].change == "added"
     assert changes["zt-new-reports"].request_count == 0
     assert changes[documents.resource_id].fields == ["grant_ttl_seconds"]
@@ -353,6 +365,23 @@ def test_policy_comparison_reports_changed_resources_with_no_request_coverage(se
     assert {key for key, row in changes.items() if row.change == "removed"} == {
         row.resource_id for row in current.resources if row.resource_id != documents.resource_id
     }
+
+
+def test_policy_comparison_warns_about_an_existing_grant_even_if_only_version_changes(service, tmp_path):
+    issued = evaluate(service)
+    draft = service.policy.model_copy(update={"version": "digest-only-change"})
+    comparison = compare_policy(service.policy, PolicyComparisonRequest(
+        candidate_policy=draft, events=[event()], evaluated_at=NOW,
+    ))
+    assert comparison.active_grants_require_reevaluation is True
+    assert comparison.decisions_changed == comparison.context_changed == 0
+    candidate_file = tmp_path / "digest-only-change.json"
+    candidate_file.write_text(draft.model_dump_json(), encoding="utf-8")
+    after_policy_switch = ZeroTrustOperations(service.path, candidate_file)
+    denied = access(after_policy_switch, issued.grant_token)
+    assert not denied.allowed
+    assert denied.reason_code == "POLICY_CHANGED"
+    assert access(service, issued.grant_token).allowed
 
 
 def test_policy_comparison_cli_verifies_report_without_replacing_it(service, tmp_path):
@@ -442,6 +471,7 @@ def test_policy_comparison_matches_fresh_session_decisions_in_two_local_journals
             assert actual.reason_codes == decision.reason_codes
             assert actual.risk_score == decision.risk_score
             assert actual.matched_rule_ids == decision.matched_rule_ids
+            assert actual.grant_expires_at == decision.projected_grant_expires_at
 
 
 def test_api_closed_loop_and_viewer_cannot_evaluate():

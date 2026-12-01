@@ -93,6 +93,8 @@ def zero_trust_router(service: ZeroTrustOperations | None,
             return compare_policy(operations.policy, body)
         except PolicyBaselineChanged as error:
             raise HTTPException(412, str(error)) from error
+        except OverflowError as error:
+            raise HTTPException(422, "Policy comparison time outside the supported range") from error
 
     @router.post("/sessions/evaluate", response_model=SessionEvaluationResult)
     def evaluate(request: SessionEvaluationRequest, principal: Analyst, operations: Service):

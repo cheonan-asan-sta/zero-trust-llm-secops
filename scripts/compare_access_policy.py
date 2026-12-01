@@ -47,6 +47,9 @@ def main(argv: list[str] | None = None) -> int:
     except ValidationError as error:
         print(f"Invalid policy, request or report ({error.error_count()} validation errors).", file=sys.stderr)
         return 2
+    except OverflowError:
+        print("Policy comparison time outside the supported range.", file=sys.stderr)
+        return 2
     except (OSError, PolicyBaselineChanged) as error:
         print(error, file=sys.stderr)
         return 2

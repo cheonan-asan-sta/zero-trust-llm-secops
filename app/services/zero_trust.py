@@ -175,6 +175,13 @@ def session_policy_decision(deny: bool, hold: bool, step_up: bool):
     return "STEP_UP" if step_up else "ALLOW"
 
 
+def session_grant_expiry(resource: ResourcePolicy, observed_at: datetime, now: datetime) -> datetime:
+    return min(
+        now + timedelta(seconds=resource.grant_ttl_seconds),
+        observed_at + timedelta(seconds=resource.max_signal_age_seconds),
+    )
+
+
 def evaluate_policy_signals(
     event: SecurityEvent,
     resource: ResourcePolicy | None,
@@ -827,10 +834,7 @@ class ZeroTrustOperations:
                     challenge_id = secrets.token_urlsafe(32)
                     challenge_expires = now + timedelta(seconds=120)
             token = secrets.token_urlsafe(32) if decision == "ALLOW" else None
-            expires = min(
-                now + timedelta(seconds=resource.grant_ttl_seconds),
-                event.timestamp + timedelta(seconds=resource.max_signal_age_seconds),
-            ) if token else None
+            expires = session_grant_expiry(resource, event.timestamp, now) if token else None
             if expires and proof:
                 expires = min(expires, proof.expires_at)
             session = SessionDecision(
