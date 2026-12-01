@@ -55,12 +55,19 @@ Responder = Annotated[Principal, Depends(require_roles(Role.RESPONDER))]
 ApprovalID = Annotated[str, Path(pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")]
 
 
+def _require_policy_baseline(operations: ZeroTrustOperations, expected: str) -> None:
+    if operations.policy_digest != expected:
+        raise HTTPException(412, "Current policy differs from the comparison baseline")
+
+
 def _compare(
     operations: ZeroTrustOperations, body: PolicyComparisonRequest,
     verified_signals: dict[str, VerifiedSignal] | None = None,
 ) -> PolicyComparisonResult:
     try:
-        return compare_policy(operations.policy, body, verified_signals=verified_signals)
+        result = compare_policy(operations.policy, body, verified_signals=verified_signals)
+        _require_policy_baseline(operations, result.current_policy_sha256)
+        return result
     except PolicyBaselineChanged as error:
         raise HTTPException(412, str(error)) from error
     except OverflowError as error:
@@ -112,12 +119,11 @@ def zero_trust_router(service: ZeroTrustOperations | None,
             raise HTTPException(401, "Authenticated analyst required for grant inventory")
         def read_inventory():
             check_caller()
-            if operations.policy_digest != expected_policy_sha256:
-                raise HTTPException(412, "Current policy differs from the comparison baseline")
+            _require_policy_baseline(operations, expected_policy_sha256)
             inventory = operations.current_policy_grants(principal)
             check_caller()
-            if (inventory.policy_digest_sha256 != expected_policy_sha256
-                    or operations.policy_digest != expected_policy_sha256):
+            _require_policy_baseline(operations, expected_policy_sha256)
+            if inventory.policy_digest_sha256 != expected_policy_sha256:
                 raise HTTPException(412, "Current policy differs from the comparison baseline")
             return inventory
 
@@ -160,6 +166,7 @@ def zero_trust_router(service: ZeroTrustOperations | None,
         ):
             raise SignalRejected("signal source changed or expired during comparison")
         check_caller()
+        _require_policy_baseline(operations, result.current_policy_sha256)
         return result
 
     @router.post("/sessions/evaluate", response_model=SessionEvaluationResult)

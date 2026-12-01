@@ -411,6 +411,29 @@ def test_signed_policy_preview_revalidates_analyst_credentials_at_delivery(setup
         assert service.integrity()["verified_entries"] == 0
 
 
+def test_signed_policy_preview_rejects_replaced_policy_at_delivery(setup, monkeypatch):
+    service, key, _, _ = setup
+    proof = signal(key, when=datetime.now(UTC))
+    snapshot_key = service.policy_digest
+    read_sources = service.signal_verifier.current_source_digests
+
+    def read_sources_then_replace(when):
+        result = read_sources(when)
+        service.policy = service.policy.model_copy(update={"version": "replacement-during-review"})
+        service.policy_digest = hashlib.sha256(service.policy.model_dump_json().encode()).hexdigest()
+        return result
+
+    monkeypatch.setattr(service.signal_verifier, "current_source_digests", read_sources_then_replace)
+    with signed_preview_client(service, monkeypatch) as client:
+        rejected = client.post("/zero-trust/policies/compare-signed", json={
+            "candidate_policy": service.policy.model_dump(mode="json"),
+            "expected_current_policy_sha256": snapshot_key,
+            "signed_events": [proof.model_dump(mode="json")],
+        })
+        assert rejected.status_code == 412 and "entries" not in rejected.json()
+        assert service.integrity()["verified_entries"] == 0
+
+
 def test_collector_private_key_stays_out_of_public_registry_and_existing_files_are_preserved(tmp_path):
     result = initialize(tmp_path, "local")
     private = (tmp_path / "private.pem").read_bytes()
