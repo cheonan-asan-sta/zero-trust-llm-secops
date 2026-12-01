@@ -463,7 +463,8 @@ def test_current_grant_inventory_checks_baseline_and_current_caller(service, mon
 
     from app.zero_trust_api import zero_trust_router
 
-    candidate = evaluate(service)
+    issued_at = datetime.now(UTC)
+    candidate = evaluate(service, event(when=issued_at), now=issued_at)
     isolated = FastAPI()
     isolated.include_router(zero_trust_router(service))
     settings = Settings(
