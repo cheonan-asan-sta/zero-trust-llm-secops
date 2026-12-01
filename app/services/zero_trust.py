@@ -25,6 +25,7 @@ from app.services.trusted_signals import SignalVerifier, VerifiedSignal, canonic
 from app.zero_trust_models import (
     MAX_EVALUATION_VERSION,
     MAX_SECURITY_VERSION,
+    CurrentPolicyGrantInventory,
     ProtectedAccessRequest,
     ProtectedAccessResult,
     ResourcePolicy,
@@ -287,9 +288,9 @@ class ZeroTrustOperations:
         policy_journal.initialize(path, self.journal_limits)
 
     @contextmanager
-    def _transaction(self):
+    def _transaction(self, *, write: bool = True):
         try:
-            with policy_journal.transaction(self.path, self.journal_limits) as transaction:
+            with policy_journal.transaction(self.path, self.journal_limits, write=write) as transaction:
                 latest = {}
                 for entry in transaction[1]:
                     if entry["kind"] == "decision":
@@ -350,14 +351,54 @@ class ZeroTrustOperations:
 
     def sessions(self, principal: Principal, *, limit: int = 100) -> list[SessionDecision]:
         with self._transaction() as (_, entries, _):
-            latest = {}
-            for entry in entries:
-                if entry["kind"] == "decision" and entry["session"]["tenant_id"] == principal.tenant_id:
-                    latest[entry["session"]["session_id"]] = entry["session"]
+            latest = self._tenant_latest(entries, principal.tenant_id)
             return sorted(
-                (SessionDecision.model_validate(value) for value in latest.values()),
+                (SessionDecision.model_validate(entry["session"]) for entry in latest.values()),
                 key=lambda value: (value.evaluated_at, value.session_id), reverse=True,
             )[:limit]
+
+    @staticmethod
+    def _tenant_latest(entries, tenant_id):
+        latest = {}
+        for entry in entries:
+            if entry["kind"] == "decision" and entry["session"]["tenant_id"] == tenant_id:
+                latest[entry["session"]["session_id"]] = entry
+        return latest
+
+    def current_policy_grants(self, principal: Principal, *, now: datetime | None = None) -> CurrentPolicyGrantInventory:
+        """Count a tenant's unused grants from the validated, read-only journal snapshot."""
+        with self._transaction(write=False) as (_, entries, _):
+            measured_at = now or datetime.now(UTC)
+            digest = self.policy_digest
+            consumed = {entry.get("grant_hash") for entry in entries if entry["kind"] == "access" and entry.get("allowed")}
+            latest = self._tenant_latest(entries, principal.tenant_id)
+            pending = []
+            for entry in latest.values():
+                grant_hash = entry.get("grant_hash")
+                if not grant_hash or grant_hash in consumed:
+                    continue
+                session = SessionDecision.model_validate(entry["session"])
+                if (session.decision == "ALLOW" and session.status == "ACTIVE"
+                    and session.policy_digest_sha256 == digest and session.grant_expires_at is not None
+                    and session.evaluated_at <= measured_at < session.grant_expires_at
+                    and (session.signal_expires_at is None or measured_at < session.signal_expires_at)):
+                    pending.append(session)
+            sources = (self.signal_verifier.current_source_digests(measured_at)
+                       if any(item.signal_trust == "verified_source" for item in pending) else {})
+            verified, demo, expirations = 0, 0, []
+            for session in pending:
+                if session.signal_trust == "verified_source":
+                    key = (principal.tenant_id, session.signal_source_id, session.signal_key_id)
+                    if not session.signal_source_digest or sources.get(key) != session.signal_source_digest:
+                        continue
+                    verified += 1
+                else:
+                    demo += 1
+                expirations.append(session.grant_expires_at)
+            return CurrentPolicyGrantInventory(
+                policy_digest_sha256=digest, measured_at=measured_at, verified_grants=verified,
+                demo_grants=demo, earliest_expires_at=min(expirations, default=None),
+            )
 
     def history(self, session_id: str, principal: Principal) -> list[SessionDecision]:
         with self._transaction() as (_, entries, _):

@@ -324,6 +324,14 @@ def run(args, directory, report):
             expect(page.locator("#operationResult")).to_contain_text("판정 변경 1건")
             expect(page.locator("#operationResult")).to_contain_text("허용 → 접근 거부")
             expect(page.locator("#operationResult")).to_contain_text("증표 재발급이 필요")
+            with page.expect_response(lambda response: "/zero-trust/policies/active-grants?" in response.url) as grant_read:
+                page.get_by_role("button", name="현재 사용 대기 증표 확인").click()
+            expect(page.locator("#operationResult")).to_contain_text("서명 증거 0개 · 모의 신호 1개")
+            observed = grant_read.value.json()
+            check("policy_change_shows_read_only_grant_impact",
+                  grant_read.value.status == 200 and observed["policy_digest_sha256"] == preview["current_policy_sha256"]
+                  and observed["demo_grants"] == 1 and session["grant_token"] not in grant_read.value.text()
+                  and page.request.get(base + policy_history_path, headers=headers).json() == history_before)
             no_coverage = page.locator("#operationResult summary").filter(has_text="zt-unused-preview")
             no_coverage.click()
             expect(no_coverage.locator("..")).to_contain_text("이 자원을 검증할 요청이 없습니다.")

@@ -245,6 +245,51 @@
       lastSession = value.session;
     }
   }
+  function policyGrantInventory(comparison) {
+    const section = node("section");
+    const status = node("p", "", "muted");
+    status.setAttribute("role", "status");
+    const observe = button("현재 사용 대기 증표 확인", async () => {
+      const {epoch, data} = current();
+      const identity = data.identity;
+      const digest = comparison.current_policy_sha256;
+      const active = () => section.isConnected && epoch === current().epoch;
+      const same = (observed) => ctx.sameReviewIdentity(observed, identity) &&
+        ctx.sameReviewIdentity(observed, current().data.identity);
+      observe.disabled = true;
+      status.textContent = "현재 증표를 확인하고 있습니다.";
+      try {
+        const before = await request("/auth/me");
+        if (!active()) return;
+        if (!same(before)) throw new Error("조회 신원이 달라졌습니다.");
+        const result = await request("/zero-trust/policies/active-grants?" + new URLSearchParams({
+          expected_policy_sha256: digest,
+        }));
+        if (!active()) return;
+        const after = await request("/auth/me");
+        if (!active()) return;
+        if (!same(after)) throw new Error("조회 신원이 달라졌습니다.");
+        const counts = [result.verified_grants, result.demo_grants];
+        const measured = new Date(result.measured_at), expires = Date.parse(result.earliest_expires_at);
+        if (result.policy_digest_sha256 !== digest || !Number.isFinite(measured.getTime()) ||
+            !counts.every((count) => Number.isSafeInteger(count) && count >= 0) ||
+            (counts.some(Boolean) ? !(expires > measured.getTime()) : result.earliest_expires_at !== null)) {
+          throw new Error("현재 증표 집계를 확인할 수 없습니다.");
+        }
+        const observedAt = measured.toLocaleString("ko-KR");
+        const expiry = counts.some(Boolean) ? ` · 첫 만료 ${new Date(expires).toLocaleString("ko-KR")}` : "";
+        status.textContent = `${observedAt} 기준 · 서명 증거 ${counts[0]}개 · 모의 신호 ${counts[1]}개${expiry}`;
+      } catch (error) {
+        if (active()) status.textContent = error.status === 412 ? "현재 정책이 달라졌습니다. 정책 비교를 다시 실행하세요." :
+          error.status ? errorLabel(error) : error.message;
+      } finally {
+        if (active()) observe.disabled = false;
+      }
+    });
+    section.append(observe, status);
+    return section;
+  }
+
   function policyComparison(comparison) {
     const decisionNames = {ALLOW:"허용", STEP_UP:"추가 인증", HOLD:"보류", DENY:"접근 거부"};
     const panel = node("section");
@@ -257,6 +302,7 @@
         comparison, `policy-comparison-${comparison.input_sha256.slice(0, 12)}.json`)));
     if (comparison.active_grants_require_reevaluation) {
       panel.append(node("p", "후보 정책 적용 후 기존 허용 증표를 다시 쓰려면 세션 재평가와 증표 재발급이 필요합니다.", "operation-message"));
+      if (["api_key", "oidc"].includes(current().data.identity?.auth_method)) panel.append(policyGrantInventory(comparison));
     }
     if (comparison.resource_changes.length) {
       panel.append(node("h4", "바뀐 자원 설정"));

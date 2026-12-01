@@ -2,10 +2,12 @@ import json
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
+from hashlib import sha256
 
 import pytest
 from fastapi.testclient import TestClient
 
+from app.config import Settings
 from app.main import app
 from app.models import EventAction, SecurityEvent
 from app.scenarios import synthetic_events
@@ -415,6 +417,90 @@ def test_policy_comparison_warns_about_an_existing_grant_even_if_only_version_ch
     assert not denied.allowed
     assert denied.reason_code == "POLICY_CHANGED"
     assert access(service, issued.grant_token).allowed
+
+
+def test_current_grant_inventory_counts_only_unused_live_current_policy_grants(service, tmp_path):
+    def access_issued(result, resource="zt-demo-documents"):
+        return service.access(ProtectedAccessRequest(
+            session_id=result.session.session_id, resource_id=resource,
+            action="READ", grant_token=result.grant_token,
+        ), PRINCIPAL, now=NOW)
+
+    active = evaluate(service, event("inventory-active"), session_id="still-usable")
+    consumed = evaluate(service, event("inventory-used"), session_id="already-used")
+    assert access_issued(consumed).allowed
+    assert not access_issued(active, "zt-demo-vault").allowed
+    revoked = evaluate(service, event("inventory-revoked"), session_id="revoked-session")
+    service.revoke(revoked.session.session_id, SessionRevocationRequest(
+        expected_version=1, note="Synthetic operator revocation",
+    ), PRINCIPAL, now=NOW)
+    earlier = NOW - timedelta(minutes=2)
+    timed = evaluate(service, event("inventory-expired", when=earlier), session_id="expired-session", now=earlier)
+    assert timed.grant_token
+    foreign = Principal("operator-b", "tenant-b", frozenset({Role.ADMIN}), "api_key")
+    evaluate(service, event("inventory-foreign"), session_id="other-tenant", principal=foreign)
+
+    original = service.policy.model_copy(update={"version": "older-installation"})
+    old_config = tmp_path / "old-policy.json"
+    old_config.write_text(original.model_dump_json(), encoding="utf-8")
+    older_worker = ZeroTrustOperations(service.path, old_config)
+    evaluate(older_worker, event("inventory-old-policy"), session_id="old-policy-session")
+
+    before = service.path.read_bytes()
+    inventory = service.current_policy_grants(PRINCIPAL, now=NOW)
+    assert inventory.policy_digest_sha256 == service.policy_digest and inventory.measured_at == NOW
+    assert inventory.demo_grants == 1 and inventory.verified_grants == 0
+    assert inventory.earliest_expires_at == active.session.grant_expires_at
+    assert service.current_policy_grants(foreign, now=NOW).demo_grants == 1
+    assert service.current_policy_grants(PRINCIPAL, now=active.session.grant_expires_at).demo_grants == 0
+    assert service.path.read_bytes() == before
+    assert access_issued(active).allowed
+    assert service.current_policy_grants(PRINCIPAL, now=NOW).demo_grants == 0
+
+
+def test_current_grant_inventory_checks_baseline_and_current_caller(service, monkeypatch):
+    from fastapi import FastAPI
+
+    from app.zero_trust_api import zero_trust_router
+
+    candidate = evaluate(service)
+    isolated = FastAPI()
+    isolated.include_router(zero_trust_router(service))
+    settings = Settings(
+        _env_file=None, app_environment="test", auth_mode="api_key", api_key_tenant_id="tenant-a",
+        api_key_roles="analyst", api_key_sha256=sha256(b"synthetic-grant-reader").hexdigest(),
+    )
+    monkeypatch.setattr("app.security.get_settings", lambda: settings)
+    headers = {"X-API-Key": "synthetic-grant-reader"}
+    path = "/zero-trust/policies/active-grants"
+    params = {"expected_policy_sha256": service.policy_digest}
+    with TestClient(isolated) as client:
+        assert client.get(path, params=params).status_code == 401
+        assert client.get(path, params={"expected_policy_sha256": "0" * 64}, headers=headers).status_code == 412
+        response = client.get(path, params=params, headers=headers)
+        assert response.status_code == 200
+        assert response.json()["demo_grants"] == 1
+        assert candidate.grant_token not in response.text and candidate.session.session_id not in response.text
+        before = service.path.read_bytes()
+        original = service.current_policy_grants
+
+        def read_then_withdraw(principal):
+            result = original(principal)
+            settings.api_key_roles = "viewer"
+            return result
+
+        monkeypatch.setattr(service, "current_policy_grants", read_then_withdraw)
+        assert client.get(path, params=params, headers=headers).status_code == 401
+        assert client.get(path, params=params, headers=headers).status_code == 403
+        assert service.path.read_bytes() == before
+
+
+def test_current_grant_inventory_does_not_create_a_missing_journal(service, monkeypatch):
+    missing = service.path.with_name("missing-inventory.sqlite3")
+    monkeypatch.setattr(service, "path", missing)
+    with pytest.raises(JournalUnavailable):
+        service.current_policy_grants(PRINCIPAL, now=NOW)
+    assert not missing.exists()
 
 
 def test_policy_comparison_cli_verifies_report_without_replacing_it(service, tmp_path):

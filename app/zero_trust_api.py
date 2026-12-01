@@ -1,3 +1,4 @@
+from contextlib import nullcontext
 from datetime import UTC, datetime
 from typing import Annotated, Literal
 
@@ -18,6 +19,7 @@ from app.services.collection_paging import CollectionPage, read_collection
 from app.services.continuous_signals import ContinuousSignalService
 from app.services.federated_audit import AuditQueryUnavailable
 from app.services.policy_comparison import PolicyBaselineChanged, compare_policy
+from app.services.settled_io import settled_io
 from app.services.signal_inbox import (
     InboxConflict,
     InboxFull,
@@ -32,6 +34,7 @@ from app.services.zero_trust import (
     ZeroTrustOperations,
 )
 from app.zero_trust_models import (
+    CurrentPolicyGrantInventory,
     FanoutDrillApproval,
     PolicyComparisonRequest,
     PolicyComparisonResult,
@@ -98,6 +101,28 @@ def zero_trust_router(service: ZeroTrustOperations | None,
     def policies(response: Response, _: Viewer, operations: Service):
         response.headers["ETag"] = f'"p1-{operations.policy_digest}"'
         return operations.policy
+
+    @router.get("/policies/active-grants", response_model=CurrentPolicyGrantInventory)
+    async def current_policy_grants(
+        request: Request, principal: Analyst, operations: Service,
+        expected_policy_sha256: Annotated[str, Query(pattern=r"^[a-f0-9]{64}$")],
+    ) -> CurrentPolicyGrantInventory:
+        check_caller = getattr(request.state, "authentication_revalidator", None)
+        if principal.auth_method not in {"api_key", "oidc"} or check_caller is None:
+            raise HTTPException(401, "Authenticated analyst required for grant inventory")
+        def read_inventory():
+            check_caller()
+            if operations.policy_digest != expected_policy_sha256:
+                raise HTTPException(412, "Current policy differs from the comparison baseline")
+            inventory = operations.current_policy_grants(principal)
+            check_caller()
+            if (inventory.policy_digest_sha256 != expected_policy_sha256
+                    or operations.policy_digest != expected_policy_sha256):
+                raise HTTPException(412, "Current policy differs from the comparison baseline")
+            return inventory
+
+        async with (page_slot() if page_slot is not None else nullcontext()):
+            return await settled_io(read_inventory)
 
     @router.post("/policies/compare", response_model=PolicyComparisonResult)
     def compare_access_policy(

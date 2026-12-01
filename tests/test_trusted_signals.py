@@ -201,6 +201,9 @@ def test_exact_replay_is_idempotent_and_changed_signed_metadata_conflicts(setup)
 def test_source_revocation_and_scope_change_invalidate_outstanding_grants(setup, change):
     service, key, registry, path = setup
     result = evaluate(service, signal(key))
+    before = service.current_policy_grants(OPERATOR, now=NOW)
+    assert before.verified_grants == 1 and before.demo_grants == 0
+    assert before.earliest_expires_at == result.session.grant_expires_at
     source = registry["sources"][0]
     if change == "source_disabled":
         source["enabled"] = False
@@ -211,6 +214,8 @@ def test_source_revocation_and_scope_change_invalidate_outstanding_grants(setup,
     else:
         source["keys"][0]["not_after"] = NOW.isoformat()
     path.write_text(json.dumps(registry), encoding="utf-8")
+    after = service.current_policy_grants(OPERATOR, now=NOW)
+    assert after.verified_grants == 0 and after.earliest_expires_at is None
     assert access(service, result.grant_token).reason_code == "SIGNAL_SOURCE_REVOKED"
 
 
@@ -218,6 +223,8 @@ def test_registry_failure_blocks_access_and_readiness(setup):
     service, key, _, path = setup
     result = evaluate(service, signal(key))
     path.write_text("broken JSON", encoding="utf-8")
+    with pytest.raises(SignalRegistryUnavailable):
+        service.current_policy_grants(OPERATOR, now=NOW)
     with pytest.raises(SignalRegistryUnavailable):
         access(service, result.grant_token)
     assert not service.integrity()["ok"]

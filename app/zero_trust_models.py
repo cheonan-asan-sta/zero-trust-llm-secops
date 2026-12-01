@@ -170,6 +170,14 @@ class PolicyComparisonResult(StrictModel):
     entries: list[PolicyComparisonEntry]
 
 
+class CurrentPolicyGrantInventory(StrictModel):
+    policy_digest_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    measured_at: datetime
+    verified_grants: int = Field(ge=0)
+    demo_grants: int = Field(ge=0)
+    earliest_expires_at: datetime | None = None
+
+
 class SessionDecision(StrictModel):
     session_id: str
     tenant_id: str
