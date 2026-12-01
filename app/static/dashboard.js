@@ -278,6 +278,16 @@
     return details;
   }
 
+  function downloadJson(value, filename) {
+    const blob = new Blob([JSON.stringify(value, null, 2)], {type:"application/json"});
+    const url = URL.createObjectURL(blob);
+    const link = node("a");
+    link.href = url;
+    link.download = filename;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   function fields(items) {
     const grid = node("div", null, "detail-grid");
     items.forEach(([key, value]) => {
@@ -1187,7 +1197,7 @@
   function exportAuditPage() {
     const audit = state.audit;
     if (!audit.page || !filteredLogs().length) return;
-    const blob = new Blob([JSON.stringify({
+    downloadJson({
       scope: "current_tenant_audit_snapshot_page_filtered",
       historical_audit_snapshot: true,
       snapshot_id: audit.page.snapshot_id,
@@ -1201,15 +1211,7 @@
         page_search: $("logSearch").value, page_analyzer: $("analyzerFilter").value},
       exported_at: new Date().toISOString(),
       records: redact(filteredLogs())
-    }, null, 2)], {
-      type: "application/json"
-    });
-    const url = URL.createObjectURL(blob);
-    const link = node("a");
-    link.href = url;
-    link.download = `security-logs-${new Date().toISOString().slice(0, 10)}.json`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }, `security-logs-${new Date().toISOString().slice(0, 10)}.json`);
     notify(`현재 페이지의 검색 결과 ${filteredLogs().length}건을 저장했습니다.`);
   }
   $("connectionButton").addEventListener("click", () => $("connectionDialog").showModal());
@@ -1233,7 +1235,7 @@
   $("demoAccess").addEventListener("click", () => runDemo("access"));
   $("demoCompromise").addEventListener("click", () => runDemo("compromise"));
   const tick = () => text("clock", `${new Date().toLocaleDateString("ko-KR")} ${date(Date.now())}`);
-  window.dashboardContext = {request, node, redact, rawPanel, analysisEvidence, analysisRouting, refresh, notify, errorLabel,
+  window.dashboardContext = {request, node, redact, rawPanel, downloadJson, analysisEvidence, analysisRouting, refresh, notify, errorLabel,
     readReviewObservation, sameReviewIdentity,
     openRecordedAnalysis: (record) => showRecord(record, "log", {expectedAnalysisId: record.analysis_id}),
     openReplayAnalysis: (record) => showRecord(record, "log", {replay: true}),

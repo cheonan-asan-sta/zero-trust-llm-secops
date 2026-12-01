@@ -16,7 +16,7 @@ from app.services.behavior_context_store import ContextRecordConflict, ContextSt
 from app.services.collection_paging import CollectionPage, read_collection
 from app.services.continuous_signals import ContinuousSignalService
 from app.services.federated_audit import AuditQueryUnavailable
-from app.services.policy_comparison import compare_policy
+from app.services.policy_comparison import PolicyBaselineChanged, compare_policy
 from app.services.signal_inbox import (
     InboxConflict,
     InboxFull,
@@ -89,10 +89,10 @@ def zero_trust_router(service: ZeroTrustOperations | None,
     def compare_access_policy(
         body: PolicyComparisonRequest, _: Analyst, operations: Service,
     ) -> PolicyComparisonResult:
-        expected = body.expected_current_policy_sha256
-        if expected is not None and expected != operations.policy_digest:
-            raise HTTPException(412, "Active policy differs from the comparison baseline")
-        return compare_policy(operations.policy, body)
+        try:
+            return compare_policy(operations.policy, body)
+        except PolicyBaselineChanged as error:
+            raise HTTPException(412, str(error)) from error
 
     @router.post("/sessions/evaluate", response_model=SessionEvaluationResult)
     def evaluate(request: SessionEvaluationRequest, principal: Analyst, operations: Service):

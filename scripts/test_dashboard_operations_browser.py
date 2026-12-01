@@ -238,6 +238,10 @@ def run(args, directory, report):
                   and page.locator("#op-body-expected_current_policy_sha256").input_value()
                   == preview["current_policy_sha256"]
                   and page.request.get(base + policy_history_path, headers=headers).json() == history_before)
+            with page.expect_download() as downloaded:
+                page.get_by_role("button", name="비교 결과 JSON 저장").click()
+            check("policy_comparison_exports_the_exact_result",
+                  json.loads(downloaded.value.path().read_text(encoding="utf-8")) == preview)
             page.set_viewport_size({"width": 390, "height": 1080})
             page.locator("#operationResult summary").filter(has_text="허용 → 접근 거부").click()
             check("policy_comparison_result_fits_mobile", page.evaluate(

@@ -3,7 +3,7 @@
   "use strict";
   const ctx = window.dashboardContext;
   delete window.dashboardContext;
-  const {request, node, redact, rawPanel, analysisEvidence, analysisRouting, errorLabel} = ctx;
+  const {request, node, redact, rawPanel, downloadJson, analysisEvidence, analysisRouting, errorLabel} = ctx;
   const current = () => ctx.state;
   const root = document.getElementById("operationsWorkspace");
   const groups = new Set(["analysis", "evaluation", "cases", "context", "signals", "responses", "assurance", "operations"]);
@@ -245,7 +245,9 @@
     panel.append(node("h3", "정책 비교 결과"),
       node("p", `요청 ${comparison.compared}건 · 판정 변경 ${comparison.decisions_changed}건 · 판단 근거 또는 조건 변경 ${comparison.context_changed}건`),
       node("p", `새로 허용 ${comparison.newly_allowed}건 · 기존 허용 중 추가 인증·보류·거부로 전환 ${comparison.no_longer_allowed}건`),
-      node("p", `현재 ${comparison.current_policy_version} / 후보 ${comparison.candidate_policy_version}`, "muted"));
+      node("p", `현재 ${comparison.current_policy_version} / 후보 ${comparison.candidate_policy_version}`, "muted"),
+      button("비교 결과 JSON 저장", () => downloadJson(
+        comparison, `policy-comparison-${comparison.input_sha256.slice(0, 12)}.json`)));
     if (comparison.resource_changes.length) {
       panel.append(node("h4", "바뀐 자원 설정"));
       const changeNames = {added:"추가", removed:"삭제", updated:"수정"};
@@ -476,9 +478,10 @@
       message(command.path === "/zero-trust/protected-access" ?
         (value.data?.allowed ? "접근 허용" : "접근 거부") + " (HTTP " + value.status + ")" :
         command.path.endsWith("/execute") ? "모의 실행 결과를 확인하세요. 실제 외부 조치는 수행하지 않습니다." : "서버 처리 완료");
-      ctx.refresh();
+      if (!comparing()) ctx.refresh();
     } catch (error) {
-      if (epoch === current().epoch && command.ticket === sequence) {
+      if (epoch === current().epoch && command.ticket === sequence &&
+          (!comparing() || revision === intentRevision)) {
         if (command.review) observedReview = null;
         message(failure(error, true, Boolean(command.review)), true);
       }

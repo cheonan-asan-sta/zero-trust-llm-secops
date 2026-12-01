@@ -355,6 +355,95 @@ def test_policy_comparison_reports_changed_resources_with_no_request_coverage(se
     }
 
 
+def test_policy_comparison_cli_verifies_report_without_replacing_it(service, tmp_path):
+    from scripts.compare_access_policy import main
+
+    current_path = tmp_path / "current.json"
+    request_path = tmp_path / "request.json"
+    report_path = tmp_path / "report.json"
+    current_path.write_text(service.policy.model_dump_json(), encoding="utf-8")
+    request = PolicyComparisonRequest(
+        candidate_policy=service.policy, events=[event()], evaluated_at=NOW,
+        expected_current_policy_sha256=service.policy_digest,
+    )
+    request_path.write_text(request.model_dump_json(), encoding="utf-8")
+    inputs = ["--current", str(current_path), "--request", str(request_path)]
+    outputs = ["--output", str(report_path)]
+    assert main(inputs + outputs) == 0
+    previous = report_path.read_bytes()
+    verification = ["--verify", str(report_path)]
+    assert main(inputs + verification) == 0
+    assert main(inputs + outputs) == 2
+    request_path.write_text(request.model_copy(update={
+        "evaluated_at": NOW + timedelta(seconds=1),
+    }).model_dump_json(), encoding="utf-8")
+    assert main(inputs + verification) == 1
+    assert report_path.read_bytes() == previous
+
+
+def test_policy_comparison_matches_fresh_session_decisions_in_two_local_journals(service, tmp_path):
+    current = service.policy
+    candidate = current.model_copy(update={
+        "version": "policy-parity-draft",
+        "resources": [
+            resource.model_copy(update={
+                "max_signal_age_seconds": 180,
+                "roles": ["employee"],
+                "require_mfa": False,
+            }) if resource.resource_id == "zt-demo-documents" else resource
+            for resource in current.resources
+        ],
+    })
+    candidate_file = tmp_path / "candidate.json"
+    candidate_file.write_text(candidate.model_dump_json(), encoding="utf-8")
+    isolated = ZeroTrustOperations(tmp_path / "candidate.sqlite3", candidate_file)
+    events = [
+        event(f"policy-case-{index:02}", when=NOW + timedelta(seconds=offset), **updates)
+        for index, (offset, updates) in enumerate([
+            (0, {}),
+            (-179, {}),
+            (-180, {}),
+            (-299, {}),
+            (-300, {}),
+            (30, {}),
+            (31, {}),
+            (0, {"auth_context": {"mfa": "unknown"}}),
+            (0, {"auth_context": {"mfa": "failed", "failed_attempts": 1}}),
+            (0, {"auth_context": {"authentication_result": "failure"}}),
+            (0, {"auth_context": {"authentication_result": "unknown"}}),
+            (0, {"device": {"managed": False}}),
+            (0, {"device": {"security_posture": "at_risk"}}),
+            (0, {"device": {"security_posture": "unknown"}}),
+            (0, {"device": {"security_posture": "compromised"}}),
+            (0, {"user": {"active": False}}),
+            (0, {"user": {"role": "guest"}}),
+            (0, {"user": {"role": "administrator"}}),
+            (0, {"action": "ADMIN"}),
+            (0, {"action": "DOWNLOAD"}),
+            (0, {"network": {"location_anomaly": True}}),
+            (0, {"network": {"access_method": "vpn"}}),
+            (0, {"resource": {"resource_id": "zt-demo-vault"}}),
+            (0, {"resource": {"resource_id": "not-registered"}}),
+        ])
+    ]
+    preview = compare_policy(current, PolicyComparisonRequest(
+        candidate_policy=candidate, events=events, evaluated_at=NOW,
+    ))
+    assert preview.compared == 24
+    assert preview.newly_allowed == 2
+    assert preview.no_longer_allowed == 3
+    assert service.integrity()["verified_entries"] == isolated.integrity()["verified_entries"] == 0
+    by_id = {item.event_id: item for item in preview.entries}
+    for observed in events:
+        row = by_id[observed.event_id]
+        for journal, decision in [(service, row.current), (isolated, row.candidate)]:
+            actual = evaluate(journal, observed, session_id=observed.event_id).session
+            assert actual.decision == decision.decision
+            assert actual.reason_codes == decision.reason_codes
+            assert actual.risk_score == decision.risk_score
+            assert actual.matched_rule_ids == decision.matched_rule_ids
+
+
 def test_api_closed_loop_and_viewer_cannot_evaluate():
     from uuid import uuid4
 

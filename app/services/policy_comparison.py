@@ -19,6 +19,10 @@ from app.zero_trust_models import (
 )
 
 
+class PolicyBaselineChanged(ValueError):
+    """The active policy differs from the policy selected for comparison."""
+
+
 def _sha256(value: str) -> str:
     return hashlib.sha256(value.encode()).hexdigest()
 
@@ -79,6 +83,9 @@ def _resource_changes(
 def compare_policy(
     current: ZeroTrustPolicyBundle, request: PolicyComparisonRequest
 ) -> PolicyComparisonResult:
+    current_sha256 = _sha256(current.model_dump_json())
+    if request.expected_current_policy_sha256 not in (None, current_sha256):
+        raise PolicyBaselineChanged("Active policy differs from the comparison baseline")
     candidate = request.candidate_policy
     evaluated_at = request.evaluated_at.astimezone(UTC)
     current_resources = {resource.resource_id: resource for resource in current.resources}
@@ -111,7 +118,7 @@ def compare_policy(
             json.dumps(inputs, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
         ),
         current_policy_version=current.version,
-        current_policy_sha256=_sha256(current.model_dump_json()),
+        current_policy_sha256=current_sha256,
         candidate_policy_version=candidate.version,
         candidate_policy_sha256=_sha256(candidate.model_dump_json()),
         ruleset_sha256=ruleset_sha256,
