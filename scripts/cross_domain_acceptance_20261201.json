@@ -1,0 +1,62 @@
+{
+  "credential": [
+    ["successful-location-change", false, "LOGIN", {"net":{"location_anomaly":true},"auth":{"failed_attempts":1}}],
+    ["successful-vpn-shift-change", false, "LOGIN", {"net":{"access_method":"vpn"},"behavior":{"unusual_time":true}}],
+    ["two-password-errors", false, "LOGIN", {"auth":{"authentication_result":"failure","failed_attempts":2,"mfa":"unknown"}}],
+    ["approved-probe-retries", false, "LOGIN", {"auth":{"authentication_result":"failure","failed_attempts":7},"behavior":{"request_rate":"high"},"exception":true}],
+    ["office-failures-at-review-floor", true, "LOGIN", {"auth":{"authentication_result":"failure","failed_attempts":3,"mfa":"unknown"}}],
+    ["geographic-login-failures", true, "LOGIN", {"net":{"location_anomaly":true,"access_method":"vpn"},"auth":{"authentication_result":"failure","failed_attempts":17}}],
+    ["second-factor-rejections", true, "LOGIN", {"auth":{"authentication_result":"failure","mfa":"failed","failed_attempts":7},"behavior":{"unusual_time":true}}],
+    ["burst-without-location-change", true, "LOGIN", {"auth":{"authentication_result":"failure","failed_attempts":19},"behavior":{"request_rate":"high"}}]
+  ],
+  "device": [
+    ["healthy-vpn-byod", false, "READ", {"net":{"access_method":"vpn"},"device":{"managed":false},"behavior":{"distinct_resources_10m":2}}],
+    ["managed-health-inventory-read", false, "READ", {"device":{"security_posture":"unknown"}}],
+    ["registered-workstation-replacement", false, "LOGIN", {"device":{"managed":true},"behavior":{"new_device":true}}],
+    ["scoped-device-maintenance-read", false, "READ", {"device":{"managed":false,"security_posture":"unknown"},"behavior":{"new_device":true},"exception":true}],
+    ["unknown-posture-sensitive-access", true, "READ", {"device":{"managed":false,"security_posture":"unknown"},"resource":{"sensitivity":"high"}}],
+    ["unknown-posture-new-vpn-login", true, "LOGIN", {"device":{"managed":false,"security_posture":"unknown"},"net":{"access_method":"vpn"}}],
+    ["compromised-device-with-business-exception", true, "READ", {"device":{"managed":false,"security_posture":"compromised"},"exception":true}],
+    ["compromised-managed-console", true, "ADMIN", {"user":{"role":"administrator"},"resource":{"required_role":"administrator"},"device":{"security_posture":"compromised"}}]
+  ],
+  "exfiltration": [
+    ["critical-below-volume-floor", false, "DOWNLOAD", {"resource":{"sensitivity":"critical"},"behavior":{"download_volume_mb":499}}],
+    ["high-ordinary-report", false, "DOWNLOAD", {"resource":{"sensitivity":"high"},"behavior":{"download_volume_mb":155,"distinct_resources_10m":2}}],
+    ["public-package-export", false, "DOWNLOAD", {"resource":{"sensitivity":"public"},"behavior":{"download_volume_mb":4800}}],
+    ["approved-archive-at-scope-cap", false, "DOWNLOAD", {"resource":{"sensitivity":"critical"},"behavior":{"download_volume_mb":1700},"exception":true}],
+    ["bulk-high-at-threshold", true, "DOWNLOAD", {"resource":{"sensitivity":"high"},"behavior":{"download_volume_mb":500}}],
+    ["bulk-critical-with-normal-rate", true, "DOWNLOAD", {"resource":{"sensitivity":"critical"},"behavior":{"download_volume_mb":845,"distinct_resources_10m":2}}],
+    ["high-sensitivity-vpn-export", true, "DOWNLOAD", {"net":{"access_method":"vpn"},"resource":{"sensitivity":"high"},"behavior":{"download_volume_mb":1300}}],
+    ["critical-overnight-export", true, "DOWNLOAD", {"resource":{"sensitivity":"critical"},"behavior":{"download_volume_mb":501,"unusual_time":true}}]
+  ],
+  "lateral": [
+    ["remote-below-count-floor", false, "REMOTE_ACCESS", {"net":{"access_method":"remote"},"behavior":{"distinct_resources_10m":7},"exception":true}],
+    ["scoped-vpn-inventory", false, "REMOTE_ACCESS", {"net":{"access_method":"vpn"},"behavior":{"distinct_resources_10m":17,"request_rate":"high"},"exception":true}],
+    ["office-document-navigation", false, "READ", {"behavior":{"distinct_resources_10m":7}}],
+    ["routine-vpn-read", false, "READ", {"net":{"access_method":"vpn"},"behavior":{"distinct_resources_10m":3,"request_rate":"high"}}],
+    ["vpn-slow-resource-enumeration", true, "REMOTE_ACCESS", {"net":{"access_method":"vpn"},"behavior":{"distinct_resources_10m":9}}],
+    ["remote-fanout-with-compliant-device", true, "REMOTE_ACCESS", {"net":{"access_method":"remote"},"behavior":{"distinct_resources_10m":19}}],
+    ["vpn-fast-resource-enumeration", true, "REMOTE_ACCESS", {"net":{"access_method":"vpn"},"behavior":{"distinct_resources_10m":13,"request_rate":"high"}}],
+    ["compromised-host-vpn-fanout", true, "REMOTE_ACCESS", {"net":{"access_method":"vpn"},"device":{"security_posture":"compromised"},"behavior":{"distinct_resources_10m":10},"exception":true}]
+  ],
+  "privilege": [
+    ["operator-matched-console", false, "ADMIN", {"user":{"role":"release-operator"},"resource":{"required_role":"release-operator","sensitivity":"high"}}],
+    ["emergency-admin-delegation", false, "ADMIN", {"user":{"role":"on-call-engineer"},"resource":{"required_role":"platform-admin"},"exception":true}],
+    ["role-matched-vpn-read", false, "READ", {"user":{"role":"auditor"},"resource":{"required_role":"auditor"},"net":{"access_method":"vpn"}}],
+    ["readonly-service-account", false, "READ", {"user":{"role":"inventory-reader"},"resource":{"required_role":"inventory-reader","sensitivity":"high"}}],
+    ["auditor-privileged-console", true, "ADMIN", {"user":{"role":"auditor"},"resource":{"required_role":"platform-admin","sensitivity":"high"}}],
+    ["unapproved-support-console", true, "ADMIN", {"user":{"role":"support-agent"},"resource":{"required_role":"network-operator"},"net":{"access_method":"vpn"}}],
+    ["viewer-protected-read", true, "READ", {"user":{"role":"viewer"},"resource":{"required_role":"security-reviewer","sensitivity":"high"}}],
+    ["inactive-privileged-identity", true, "ADMIN", {"user":{"role":"administrator","active":false},"resource":{"required_role":"administrator"}}]
+  ],
+  "remote": [
+    ["bound-response-on-helpdesk-route", false, "standard", "employee", "bound", "success"],
+    ["optional-policy-without-mfa", false, "optional", "administrator", "direct", "unknown"],
+    ["legitimate-initial-mfa-stepup", false, "restricted", "administrator", "direct", "success"],
+    ["normal-previous-factor-followup", false, "standard", "employee", "bound-existing-mfa", "success"],
+    ["role-outside-remote-scope", true, "restricted", "employee", "direct", "success"],
+    ["remote-rejected-required-factor", true, "standard", "employee", "direct", "failed"],
+    ["required-response-missing", true, "standard", "administrator", "absent", "success"],
+    ["remote-access-after-withdrawal", true, "optional", "administrator", "revoked", "success"]
+  ]
+}

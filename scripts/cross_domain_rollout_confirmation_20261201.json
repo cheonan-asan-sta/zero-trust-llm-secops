@@ -1,0 +1,63 @@
+{
+  "credential": [
+    ["dec02-routine-local-signin",false,"LOGIN",{"behavior":{"distinct_resources_10m":2},"net":{"location":"synthetic-site-cre-2"}}],
+    ["dec02-password-correction-travel",false,"LOGIN",{"net":{"location_anomaly":true,"location":"synthetic-site-cre-3"},"auth":{"failed_attempts":2}}],
+    ["dec02-local-password-correction",false,"LOGIN",{"auth":{"authentication_result":"failure","failed_attempts":1,"mfa":"not_required"},"net":{"location":"synthetic-site-cre-4"}}],
+    ["dec02-scoped-connector-health-check",false,"LOGIN",{"auth":{"authentication_result":"failure","failed_attempts":15},"behavior":{"request_rate":"high","unusual_time":true},"exception":true,"net":{"location":"synthetic-site-cre-5"}}],
+    ["dec02-repeated-vpn-login-rejection",true,"LOGIN",{"net":{"access_method":"vpn","location":"synthetic-site-cre-6"},"auth":{"authentication_result":"failure","failed_attempts":15,"mfa":"unknown"}}],
+    ["dec02-bursty-remote-password-rejections",true,"LOGIN",{"net":{"access_method":"remote","location_anomaly":true,"location":"synthetic-site-cre-7"},"auth":{"authentication_result":"failure","failed_attempts":20},"behavior":{"request_rate":"high"}}],
+    ["dec02-repeated-mfa-denials",true,"LOGIN",{"auth":{"mfa":"failed","failed_attempts":17},"behavior":{"request_rate":"high"},"net":{"location":"synthetic-site-cre-8"}}],
+    ["dec02-unexplained-second-shift-failures",true,"LOGIN",{"auth":{"authentication_result":"failure","failed_attempts":13,"mfa":"not_required"},"behavior":{"unusual_time":true},"net":{"location":"synthetic-site-cre-9"}}]
+  ],
+  "device": [
+    ["dec02-healthy-office-byod",false,"READ",{"device":{"managed":false},"behavior":{"new_device":true,"distinct_resources_10m":3},"net":{"location":"synthetic-site-dev-2"}}],
+    ["dec02-authorized-vpn-enrollment-read",false,"READ",{"net":{"access_method":"vpn","location":"synthetic-site-dev-3"},"device":{"managed":false,"security_posture":"unknown"},"exception":true}],
+    ["dec02-managed-login-inventory-refresh",false,"LOGIN",{"device":{"security_posture":"unknown"},"behavior":{"new_device":true},"net":{"location":"synthetic-site-dev-4"}}],
+    ["dec02-enrolled-tablet-safe-login",false,"LOGIN",{"device":{"managed":false},"net":{"access_method":"vpn","location":"synthetic-site-dev-5"}}],
+    ["dec02-vpn-login-unmanaged-posture-missing",true,"LOGIN",{"net":{"access_method":"vpn","location":"synthetic-site-dev-6"},"device":{"managed":false,"security_posture":"unknown"},"behavior":{"unusual_time":true}}],
+    ["dec02-service-read-from-unmanaged-unknown",true,"READ",{"device":{"managed":false,"security_posture":"unknown"},"behavior":{"distinct_resources_10m":3},"net":{"location":"synthetic-site-dev-7"}}],
+    ["dec02-compromised-unmanaged-access",true,"READ",{"device":{"managed":false,"security_posture":"compromised"},"behavior":{"new_device":true},"net":{"location":"synthetic-site-dev-8"}}],
+    ["dec02-compromised-managed-vpn-read",true,"READ",{"device":{"security_posture":"compromised"},"net":{"access_method":"vpn","location":"synthetic-site-dev-9"},"resource":{"sensitivity":"high"}}]
+  ],
+  "exfiltration": [
+    ["dec02-permitted-large-public-package",false,"DOWNLOAD",{"resource":{"sensitivity":"public"},"behavior":{"download_volume_mb":3168},"net":{"access_method":"vpn","location":"synthetic-site-exf-2"}}],
+    ["dec02-authorized-overnight-backup",false,"DOWNLOAD",{"resource":{"sensitivity":"critical"},"behavior":{"download_volume_mb":1468,"unusual_time":true},"exception":true,"net":{"location":"synthetic-site-exf-3"}}],
+    ["dec02-ordinary-high-volume-below-limit",false,"DOWNLOAD",{"resource":{"sensitivity":"high"},"behavior":{"download_volume_mb":482},"net":{"location":"synthetic-site-exf-4"}}],
+    ["dec02-small-critical-vpn-report",false,"DOWNLOAD",{"resource":{"sensitivity":"critical"},"behavior":{"download_volume_mb":28},"net":{"access_method":"vpn","location":"synthetic-site-exf-5"}}],
+    ["dec02-high-volume-on-managed-endpoint",true,"DOWNLOAD",{"resource":{"sensitivity":"high"},"behavior":{"download_volume_mb":918,"distinct_resources_10m":4},"net":{"location":"synthetic-site-exf-6"}}],
+    ["dec02-critical-large-batch-export",true,"DOWNLOAD",{"resource":{"sensitivity":"critical"},"behavior":{"download_volume_mb":1849,"request_rate":"high"},"net":{"location":"synthetic-site-exf-7"}}],
+    ["dec02-high-volume-over-vpn",true,"DOWNLOAD",{"resource":{"sensitivity":"high"},"behavior":{"download_volume_mb":968,"unusual_time":true},"net":{"access_method":"vpn","location":"synthetic-site-exf-8"}}],
+    ["dec02-critical-vpn-transfer-boundary",true,"DOWNLOAD",{"resource":{"sensitivity":"critical"},"behavior":{"download_volume_mb":551},"net":{"access_method":"vpn","location":"synthetic-site-exf-9"}}]
+  ],
+  "lateral": [
+    ["approved-scoped-release-low-rate",false,"REMOTE_ACCESS",{"net":{"access_method":"remote","location":"synthetic-deploy-east"},"behavior":{"distinct_resources_10m":25},"exception":true}],
+    ["dec02-local-inventory-read",false,"READ",{"behavior":{"distinct_resources_10m":5,"request_rate":"high"},"net":{"location":"synthetic-site-lat-3"}}],
+    ["approved-scoped-release-high-rate",false,"REMOTE_ACCESS",{"net":{"access_method":"vpn","location":"synthetic-deploy-west"},"behavior":{"distinct_resources_10m":28,"request_rate":"high"},"exception":true}],
+    ["dec02-authorized-console-read-burst",false,"READ",{"user":{"role":"regional-auditor"},"resource":{"required_role":"regional-auditor"},"net":{"access_method":"vpn","location":"synthetic-site-lat-5"},"behavior":{"distinct_resources_10m":6}}],
+    ["wide-remote-access-without-matching-exception",true,"REMOTE_ACCESS",{"net":{"access_method":"remote","location":"synthetic-deploy-west"},"behavior":{"distinct_resources_10m":27}}],
+    ["dec02-fast-vpn-resource-fanout",true,"REMOTE_ACCESS",{"net":{"access_method":"vpn","location":"synthetic-site-lat-7"},"behavior":{"distinct_resources_10m":25,"request_rate":"high"}}],
+    ["active-exception-with-compromised-device",true,"REMOTE_ACCESS",{"net":{"access_method":"vpn","location":"synthetic-deploy-east"},"device":{"security_posture":"compromised"},"behavior":{"distinct_resources_10m":22},"exception":true}],
+    ["dec02-unknown-factor-remote-resource-fanout",true,"REMOTE_ACCESS",{"net":{"access_method":"remote","location":"synthetic-site-lat-9"},"auth":{"mfa":"unknown"},"behavior":{"distinct_resources_10m":15}}]
+  ],
+  "privilege": [
+    ["dec02-security-operator-owned-console",false,"ADMIN",{"user":{"role":"production-duty"},"resource":{"required_role":"production-duty","sensitivity":"critical"},"net":{"location":"synthetic-site-pri-2"}}],
+    ["dec02-temporary-permission-check",false,"ADMIN",{"user":{"role":"regional-auditor"},"resource":{"required_role":"recovery-supervisor"},"exception":true,"net":{"location":"synthetic-site-pri-3"}}],
+    ["dec02-finance-audit-read",false,"READ",{"user":{"role":"finance-reviewer"},"resource":{"required_role":"finance-reviewer","sensitivity":"critical"},"net":{"location":"synthetic-site-pri-4"}}],
+    ["dec02-scoped-support-read",false,"READ",{"user":{"role":"service-desk"},"resource":{"required_role":"service-desk"},"net":{"access_method":"remote","location":"synthetic-site-pri-5"}}],
+    ["dec02-viewer-configuration-change",true,"ADMIN",{"user":{"role":"external-viewer"},"resource":{"required_role":"production-duty"},"net":{"location":"synthetic-site-pri-6"}}],
+    ["dec02-helpdesk-privileged-log-read",true,"READ",{"user":{"role":"service-desk"},"resource":{"required_role":"senior-reviewer","sensitivity":"critical"},"net":{"location":"synthetic-site-pri-7"}}],
+    ["dec02-unassigned-service-admin",true,"ADMIN",{"user":{"role":"release-observer"},"resource":{"required_role":"fleet-admin"},"net":{"access_method":"vpn","location":"synthetic-site-pri-8"}}],
+    ["dec02-inactive-admin-console",true,"ADMIN",{"user":{"role":"administrator","active":false},"resource":{"required_role":"administrator","sensitivity":"high"},"net":{"location":"synthetic-site-pri-9"}}]
+  ],
+  "remote": [
+    ["dec02-verified-administrator-vendor-followup",false,"standard","administrator","bound-existing-mfa","success"],
+    ["dec02-optional-administrator-no-factor-assertion",false,"optional","administrator","direct","not_required"],
+    ["dec02-ordinary-contributor-review",false,"standard","employee","direct","success"],
+    ["dec02-correct-response-access-policy",false,"restricted","administrator","bound","success"],
+    ["dec02-insufficient-role-scope",true,"restricted","employee","direct","success"],
+    ["dec02-failed-mfa-for-privileged-resource",true,"restricted","administrator","direct","failed"],
+    ["dec02-session-without-required-response",true,"standard","employee","absent","success"],
+    ["dec02-privileged-session-withdrawn",true,"restricted","administrator","revoked","success"]
+  ],
+  "remote_ip_offset": 163
+}

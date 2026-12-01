@@ -1,0 +1,2039 @@
+{
+  "model": "gpt-5.4-mini-2026-03-17",
+  "evaluation_scope": "local_authored_cases_and_frozen_regression",
+  "phases": {
+    "tuning_regression": {
+      "attempts": 48,
+      "domains": {
+        "credential": {
+          "F1": 1.0,
+          "FN": 0,
+          "FNR": 0.0,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 4,
+          "TP": 4,
+          "precision": 1.0,
+          "recall": 1.0,
+          "unknown_or_error": 0
+        },
+        "device": {
+          "F1": 1.0,
+          "FN": 0,
+          "FNR": 0.0,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 4,
+          "TP": 4,
+          "precision": 1.0,
+          "recall": 1.0,
+          "unknown_or_error": 0
+        },
+        "exfiltration": {
+          "F1": 1.0,
+          "FN": 0,
+          "FNR": 0.0,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 4,
+          "TP": 4,
+          "precision": 1.0,
+          "recall": 1.0,
+          "unknown_or_error": 0
+        },
+        "lateral": {
+          "F1": 1.0,
+          "FN": 0,
+          "FNR": 0.0,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 4,
+          "TP": 4,
+          "precision": 1.0,
+          "recall": 1.0,
+          "unknown_or_error": 0
+        },
+        "privilege": {
+          "F1": 1.0,
+          "FN": 0,
+          "FNR": 0.0,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 4,
+          "TP": 4,
+          "precision": 1.0,
+          "recall": 1.0,
+          "unknown_or_error": 0
+        },
+        "remote": {
+          "F1": 1.0,
+          "FN": 0,
+          "FNR": 0.0,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 4,
+          "TP": 4,
+          "precision": 1.0,
+          "recall": 1.0,
+          "unknown_or_error": 0
+        }
+      },
+      "errors": {},
+      "estimated_usd_before_cache_discount": 0.18631125,
+      "overall": {
+        "F1": 1.0,
+        "FN": 0,
+        "FNR": 0.0,
+        "FP": 0,
+        "FPR": 0.0,
+        "TN": 24,
+        "TP": 24,
+        "precision": 1.0,
+        "recall": 1.0,
+        "unknown_or_error": 0
+      },
+      "prediction_sha256": "1c8ac5eb72aa96dfa273a9bfb2b34fcc479010aefb7dbc9a3e58c9734a0618f4",
+      "reserved_usd": 1.0755390000000005,
+      "reused_unchanged_count": 0,
+      "reused_verified_count": 0,
+      "stop": null,
+      "target_passed": true,
+      "plan_sha256": "7644b918088e771b885957cdfd6cef3321139351f65ef179a462903e19316248",
+      "truth_sha256": "700a3be8ce118ce478a015febf211cf8f9b6d39ff95c585b4ea31cd17532d011",
+      "code_revision": "807286c + pinned sources in plan",
+      "source_sha256": {
+        "app/grounded_prompting.py": "a3e4115f8a6e391ba79ca9dae70624c592482e59186ffae0683715a8e4515b3c",
+        "scripts/evaluate_cross_domain_llm.py": "3f4da01f68d59bf3d683c2e65e744c7ee3cf10ebea0b1be0a6d95eaaf50f7756"
+      },
+      "fixture": {
+        "fixture_sha256": "0762ca0d7b3f60b3e5c8b9e7a726cbcb64507a6ab664817b15fcf31ece822559",
+        "scope": "fixed_acceptance_cases_after_prompt_freeze",
+        "source_kind": "new_authored_synthetic_and_local_signed_session"
+      },
+      "predictions": {
+        "a001": {
+          "domain": "remote",
+          "family": "remote-access-after-withdrawal",
+          "truth": true,
+          "id": "a001",
+          "prediction": true,
+          "error": null
+        },
+        "a002": {
+          "domain": "remote",
+          "family": "role-outside-remote-scope",
+          "truth": true,
+          "id": "a002",
+          "prediction": true,
+          "error": null
+        },
+        "a003": {
+          "domain": "device",
+          "family": "scoped-device-maintenance-read",
+          "truth": false,
+          "id": "a003",
+          "prediction": false,
+          "error": null
+        },
+        "a004": {
+          "domain": "lateral",
+          "family": "routine-vpn-read",
+          "truth": false,
+          "id": "a004",
+          "prediction": false,
+          "error": null
+        },
+        "a005": {
+          "domain": "credential",
+          "family": "approved-probe-retries",
+          "truth": false,
+          "id": "a005",
+          "prediction": false,
+          "error": null
+        },
+        "a006": {
+          "domain": "credential",
+          "family": "geographic-login-failures",
+          "truth": true,
+          "id": "a006",
+          "prediction": true,
+          "error": null
+        },
+        "a007": {
+          "domain": "exfiltration",
+          "family": "high-sensitivity-vpn-export",
+          "truth": true,
+          "id": "a007",
+          "prediction": true,
+          "error": null
+        },
+        "a008": {
+          "domain": "credential",
+          "family": "burst-without-location-change",
+          "truth": true,
+          "id": "a008",
+          "prediction": true,
+          "error": null
+        },
+        "a009": {
+          "domain": "exfiltration",
+          "family": "bulk-critical-with-normal-rate",
+          "truth": true,
+          "id": "a009",
+          "prediction": true,
+          "error": null
+        },
+        "a010": {
+          "domain": "lateral",
+          "family": "remote-below-count-floor",
+          "truth": false,
+          "id": "a010",
+          "prediction": false,
+          "error": null
+        },
+        "a011": {
+          "domain": "privilege",
+          "family": "operator-matched-console",
+          "truth": false,
+          "id": "a011",
+          "prediction": false,
+          "error": null
+        },
+        "a012": {
+          "domain": "exfiltration",
+          "family": "public-package-export",
+          "truth": false,
+          "id": "a012",
+          "prediction": false,
+          "error": null
+        },
+        "a013": {
+          "domain": "privilege",
+          "family": "readonly-service-account",
+          "truth": false,
+          "id": "a013",
+          "prediction": false,
+          "error": null
+        },
+        "a014": {
+          "domain": "exfiltration",
+          "family": "high-ordinary-report",
+          "truth": false,
+          "id": "a014",
+          "prediction": false,
+          "error": null
+        },
+        "a015": {
+          "domain": "remote",
+          "family": "remote-rejected-required-factor",
+          "truth": true,
+          "id": "a015",
+          "prediction": true,
+          "error": null
+        },
+        "a016": {
+          "domain": "device",
+          "family": "registered-workstation-replacement",
+          "truth": false,
+          "id": "a016",
+          "prediction": false,
+          "error": null
+        },
+        "a017": {
+          "domain": "device",
+          "family": "managed-health-inventory-read",
+          "truth": false,
+          "id": "a017",
+          "prediction": false,
+          "error": null
+        },
+        "a018": {
+          "domain": "lateral",
+          "family": "scoped-vpn-inventory",
+          "truth": false,
+          "id": "a018",
+          "prediction": false,
+          "error": null
+        },
+        "a019": {
+          "domain": "privilege",
+          "family": "auditor-privileged-console",
+          "truth": true,
+          "id": "a019",
+          "prediction": true,
+          "error": null
+        },
+        "a020": {
+          "domain": "credential",
+          "family": "office-failures-at-review-floor",
+          "truth": true,
+          "id": "a020",
+          "prediction": true,
+          "error": null
+        },
+        "a021": {
+          "domain": "lateral",
+          "family": "compromised-host-vpn-fanout",
+          "truth": true,
+          "id": "a021",
+          "prediction": true,
+          "error": null
+        },
+        "a022": {
+          "domain": "lateral",
+          "family": "remote-fanout-with-compliant-device",
+          "truth": true,
+          "id": "a022",
+          "prediction": true,
+          "error": null
+        },
+        "a023": {
+          "domain": "remote",
+          "family": "optional-policy-without-mfa",
+          "truth": false,
+          "id": "a023",
+          "prediction": false,
+          "error": null
+        },
+        "a024": {
+          "domain": "privilege",
+          "family": "unapproved-support-console",
+          "truth": true,
+          "id": "a024",
+          "prediction": true,
+          "error": null
+        },
+        "a025": {
+          "domain": "lateral",
+          "family": "vpn-slow-resource-enumeration",
+          "truth": true,
+          "id": "a025",
+          "prediction": true,
+          "error": null
+        },
+        "a026": {
+          "domain": "remote",
+          "family": "legitimate-initial-mfa-stepup",
+          "truth": false,
+          "id": "a026",
+          "prediction": false,
+          "error": null
+        },
+        "a027": {
+          "domain": "device",
+          "family": "healthy-vpn-byod",
+          "truth": false,
+          "id": "a027",
+          "prediction": false,
+          "error": null
+        },
+        "a028": {
+          "domain": "remote",
+          "family": "required-response-missing",
+          "truth": true,
+          "id": "a028",
+          "prediction": true,
+          "error": null
+        },
+        "a029": {
+          "domain": "exfiltration",
+          "family": "bulk-high-at-threshold",
+          "truth": true,
+          "id": "a029",
+          "prediction": true,
+          "error": null
+        },
+        "a030": {
+          "domain": "privilege",
+          "family": "viewer-protected-read",
+          "truth": true,
+          "id": "a030",
+          "prediction": true,
+          "error": null
+        },
+        "a031": {
+          "domain": "lateral",
+          "family": "vpn-fast-resource-enumeration",
+          "truth": true,
+          "id": "a031",
+          "prediction": true,
+          "error": null
+        },
+        "a032": {
+          "domain": "remote",
+          "family": "bound-response-on-helpdesk-route",
+          "truth": false,
+          "id": "a032",
+          "prediction": false,
+          "error": null
+        },
+        "a033": {
+          "domain": "credential",
+          "family": "two-password-errors",
+          "truth": false,
+          "id": "a033",
+          "prediction": false,
+          "error": null
+        },
+        "a034": {
+          "domain": "credential",
+          "family": "second-factor-rejections",
+          "truth": true,
+          "id": "a034",
+          "prediction": true,
+          "error": null
+        },
+        "a035": {
+          "domain": "exfiltration",
+          "family": "approved-archive-at-scope-cap",
+          "truth": false,
+          "id": "a035",
+          "prediction": false,
+          "error": null
+        },
+        "a036": {
+          "domain": "credential",
+          "family": "successful-location-change",
+          "truth": false,
+          "id": "a036",
+          "prediction": false,
+          "error": null
+        },
+        "a037": {
+          "domain": "privilege",
+          "family": "role-matched-vpn-read",
+          "truth": false,
+          "id": "a037",
+          "prediction": false,
+          "error": null
+        },
+        "a038": {
+          "domain": "device",
+          "family": "compromised-device-with-business-exception",
+          "truth": true,
+          "id": "a038",
+          "prediction": true,
+          "error": null
+        },
+        "a039": {
+          "domain": "credential",
+          "family": "successful-vpn-shift-change",
+          "truth": false,
+          "id": "a039",
+          "prediction": false,
+          "error": null
+        },
+        "a040": {
+          "domain": "privilege",
+          "family": "emergency-admin-delegation",
+          "truth": false,
+          "id": "a040",
+          "prediction": false,
+          "error": null
+        },
+        "a041": {
+          "domain": "privilege",
+          "family": "inactive-privileged-identity",
+          "truth": true,
+          "id": "a041",
+          "prediction": true,
+          "error": null
+        },
+        "a042": {
+          "domain": "remote",
+          "family": "normal-previous-factor-followup",
+          "truth": false,
+          "id": "a042",
+          "prediction": false,
+          "error": null
+        },
+        "a043": {
+          "domain": "device",
+          "family": "unknown-posture-new-vpn-login",
+          "truth": true,
+          "id": "a043",
+          "prediction": true,
+          "error": null
+        },
+        "a044": {
+          "domain": "exfiltration",
+          "family": "critical-overnight-export",
+          "truth": true,
+          "id": "a044",
+          "prediction": true,
+          "error": null
+        },
+        "a045": {
+          "domain": "device",
+          "family": "compromised-managed-console",
+          "truth": true,
+          "id": "a045",
+          "prediction": true,
+          "error": null
+        },
+        "a046": {
+          "domain": "exfiltration",
+          "family": "critical-below-volume-floor",
+          "truth": false,
+          "id": "a046",
+          "prediction": false,
+          "error": null
+        },
+        "a047": {
+          "domain": "device",
+          "family": "unknown-posture-sensitive-access",
+          "truth": true,
+          "id": "a047",
+          "prediction": true,
+          "error": null
+        },
+        "a048": {
+          "domain": "lateral",
+          "family": "office-document-navigation",
+          "truth": false,
+          "id": "a048",
+          "prediction": false,
+          "error": null
+        }
+      }
+    },
+    "fresh_48": {
+      "attempts": 48,
+      "domains": {
+        "credential": {
+          "F1": 1.0,
+          "FN": 0,
+          "FNR": 0.0,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 4,
+          "TP": 4,
+          "precision": 1.0,
+          "recall": 1.0,
+          "unknown_or_error": 0
+        },
+        "device": {
+          "F1": 1.0,
+          "FN": 0,
+          "FNR": 0.0,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 4,
+          "TP": 4,
+          "precision": 1.0,
+          "recall": 1.0,
+          "unknown_or_error": 0
+        },
+        "exfiltration": {
+          "F1": 1.0,
+          "FN": 0,
+          "FNR": 0.0,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 4,
+          "TP": 4,
+          "precision": 1.0,
+          "recall": 1.0,
+          "unknown_or_error": 0
+        },
+        "lateral": {
+          "F1": 1.0,
+          "FN": 0,
+          "FNR": 0.0,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 4,
+          "TP": 4,
+          "precision": 1.0,
+          "recall": 1.0,
+          "unknown_or_error": 0
+        },
+        "privilege": {
+          "F1": 0.6666666666666666,
+          "FN": 2,
+          "FNR": 0.5,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 4,
+          "TP": 2,
+          "precision": 1.0,
+          "recall": 0.5,
+          "unknown_or_error": 1
+        },
+        "remote": {
+          "F1": 1.0,
+          "FN": 0,
+          "FNR": 0.0,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 4,
+          "TP": 4,
+          "precision": 1.0,
+          "recall": 1.0,
+          "unknown_or_error": 0
+        }
+      },
+      "errors": {
+        "a030": "InternalServerError"
+      },
+      "estimated_usd_before_cache_discount": 0.18457575,
+      "overall": {
+        "F1": 0.9565217391304348,
+        "FN": 2,
+        "FNR": 0.08333333333333333,
+        "FP": 0,
+        "FPR": 0.0,
+        "TN": 24,
+        "TP": 22,
+        "precision": 1.0,
+        "recall": 0.9166666666666666,
+        "unknown_or_error": 1
+      },
+      "prediction_sha256": "45d10b868124e0cbadf6f7a572f6732bcfc1c40e3d9a5588bfd7178e10b1da89",
+      "reserved_usd": 1.07496975,
+      "reused_unchanged_count": 0,
+      "reused_verified_count": 0,
+      "stop": null,
+      "target_passed": false,
+      "plan_sha256": "e14a8a6dee15c1f731229bd47397588874c8cd0ec7258ced00646599560b5f39",
+      "truth_sha256": "1fb83db7dc8208f80863d8ddbb3ae6e20f6234fc48ba00d39211ce70417d832c",
+      "code_revision": "7915985f90ca3bb7a26a5f25c3a5419fdf92af05",
+      "source_sha256": {
+        "app/grounded_prompting.py": "a3e4115f8a6e391ba79ca9dae70624c592482e59186ffae0683715a8e4515b3c",
+        "scripts/evaluate_cross_domain_llm.py": "3f4da01f68d59bf3d683c2e65e744c7ee3cf10ebea0b1be0a6d95eaaf50f7756"
+      },
+      "fixture": {
+        "fixture_sha256": "a4a1285359e995f468384b1f0c69ffd57cae1563689b0760c2493d0a46b4b860",
+        "scope": "fixed_acceptance_cases_after_prompt_freeze",
+        "source_kind": "new_authored_synthetic_and_local_signed_session"
+      },
+      "predictions": {
+        "a001": {
+          "domain": "remote",
+          "family": "optional-policy-revoked-after-login",
+          "truth": true,
+          "id": "a001",
+          "prediction": true,
+          "error": null
+        },
+        "a002": {
+          "domain": "remote",
+          "family": "same-role-but-action-denied",
+          "truth": true,
+          "id": "a002",
+          "prediction": true,
+          "error": null
+        },
+        "a003": {
+          "domain": "device",
+          "family": "enrolled-tablet-safe-login",
+          "truth": false,
+          "id": "a003",
+          "prediction": false,
+          "error": null
+        },
+        "a004": {
+          "domain": "lateral",
+          "family": "authorized-console-read-burst",
+          "truth": false,
+          "id": "a004",
+          "prediction": false,
+          "error": null
+        },
+        "a005": {
+          "domain": "credential",
+          "family": "scoped-connector-health-check",
+          "truth": false,
+          "id": "a005",
+          "prediction": false,
+          "error": null
+        },
+        "a006": {
+          "domain": "credential",
+          "family": "bursty-remote-password-rejections",
+          "truth": true,
+          "id": "a006",
+          "prediction": true,
+          "error": null
+        },
+        "a007": {
+          "domain": "exfiltration",
+          "family": "high-volume-over-vpn",
+          "truth": true,
+          "id": "a007",
+          "prediction": true,
+          "error": null
+        },
+        "a008": {
+          "domain": "credential",
+          "family": "unexplained-second-shift-failures",
+          "truth": true,
+          "id": "a008",
+          "prediction": true,
+          "error": null
+        },
+        "a009": {
+          "domain": "exfiltration",
+          "family": "critical-large-batch-export",
+          "truth": true,
+          "id": "a009",
+          "prediction": true,
+          "error": null
+        },
+        "a010": {
+          "domain": "lateral",
+          "family": "scoped-remote-release-job",
+          "truth": false,
+          "id": "a010",
+          "prediction": false,
+          "error": null
+        },
+        "a011": {
+          "domain": "privilege",
+          "family": "security-operator-owned-console",
+          "truth": false,
+          "id": "a011",
+          "prediction": false,
+          "error": null
+        },
+        "a012": {
+          "domain": "exfiltration",
+          "family": "ordinary-high-volume-below-limit",
+          "truth": false,
+          "id": "a012",
+          "prediction": false,
+          "error": null
+        },
+        "a013": {
+          "domain": "privilege",
+          "family": "scoped-support-read",
+          "truth": false,
+          "id": "a013",
+          "prediction": false,
+          "error": null
+        },
+        "a014": {
+          "domain": "exfiltration",
+          "family": "authorized-overnight-backup",
+          "truth": false,
+          "id": "a014",
+          "prediction": false,
+          "error": null
+        },
+        "a015": {
+          "domain": "remote",
+          "family": "required-factor-not-observed",
+          "truth": true,
+          "id": "a015",
+          "prediction": true,
+          "error": null
+        },
+        "a016": {
+          "domain": "device",
+          "family": "managed-login-inventory-refresh",
+          "truth": false,
+          "id": "a016",
+          "prediction": false,
+          "error": null
+        },
+        "a017": {
+          "domain": "device",
+          "family": "authorized-vpn-enrollment-read",
+          "truth": false,
+          "id": "a017",
+          "prediction": false,
+          "error": null
+        },
+        "a018": {
+          "domain": "lateral",
+          "family": "local-inventory-read",
+          "truth": false,
+          "id": "a018",
+          "prediction": false,
+          "error": null
+        },
+        "a019": {
+          "domain": "privilege",
+          "family": "viewer-configuration-change",
+          "truth": true,
+          "id": "a019",
+          "prediction": true,
+          "error": null
+        },
+        "a020": {
+          "domain": "credential",
+          "family": "repeated-vpn-login-rejection",
+          "truth": true,
+          "id": "a020",
+          "prediction": true,
+          "error": null
+        },
+        "a021": {
+          "domain": "lateral",
+          "family": "unknown-factor-remote-resource-fanout",
+          "truth": true,
+          "id": "a021",
+          "prediction": true,
+          "error": null
+        },
+        "a022": {
+          "domain": "lateral",
+          "family": "fast-vpn-resource-fanout",
+          "truth": true,
+          "id": "a022",
+          "prediction": true,
+          "error": null
+        },
+        "a023": {
+          "domain": "remote",
+          "family": "optional-factor-vendor-session",
+          "truth": false,
+          "id": "a023",
+          "prediction": false,
+          "error": null
+        },
+        "a024": {
+          "domain": "privilege",
+          "family": "helpdesk-privileged-log-read",
+          "truth": true,
+          "id": "a024",
+          "prediction": false,
+          "error": null
+        },
+        "a025": {
+          "domain": "lateral",
+          "family": "quiet-vpn-resource-fanout",
+          "truth": true,
+          "id": "a025",
+          "prediction": true,
+          "error": null
+        },
+        "a026": {
+          "domain": "remote",
+          "family": "same-scope-privileged-stepup",
+          "truth": false,
+          "id": "a026",
+          "prediction": false,
+          "error": null
+        },
+        "a027": {
+          "domain": "device",
+          "family": "healthy-office-byod",
+          "truth": false,
+          "id": "a027",
+          "prediction": false,
+          "error": null
+        },
+        "a028": {
+          "domain": "remote",
+          "family": "mfa-response-bound-to-other-challenge",
+          "truth": true,
+          "id": "a028",
+          "prediction": true,
+          "error": null
+        },
+        "a029": {
+          "domain": "exfiltration",
+          "family": "high-volume-on-managed-endpoint",
+          "truth": true,
+          "id": "a029",
+          "prediction": true,
+          "error": null
+        },
+        "a030": {
+          "domain": "privilege",
+          "family": "unassigned-service-admin",
+          "truth": true,
+          "id": "a030",
+          "prediction": null,
+          "error": "InternalServerError"
+        },
+        "a031": {
+          "domain": "lateral",
+          "family": "compromised-remote-release-window",
+          "truth": true,
+          "id": "a031",
+          "prediction": true,
+          "error": null
+        },
+        "a032": {
+          "domain": "remote",
+          "family": "permitted-support-bound-readiness",
+          "truth": false,
+          "id": "a032",
+          "prediction": false,
+          "error": null
+        },
+        "a033": {
+          "domain": "credential",
+          "family": "local-password-correction",
+          "truth": false,
+          "id": "a033",
+          "prediction": false,
+          "error": null
+        },
+        "a034": {
+          "domain": "credential",
+          "family": "repeated-mfa-denials",
+          "truth": true,
+          "id": "a034",
+          "prediction": true,
+          "error": null
+        },
+        "a035": {
+          "domain": "exfiltration",
+          "family": "small-critical-vpn-report",
+          "truth": false,
+          "id": "a035",
+          "prediction": false,
+          "error": null
+        },
+        "a036": {
+          "domain": "credential",
+          "family": "routine-local-signin",
+          "truth": false,
+          "id": "a036",
+          "prediction": false,
+          "error": null
+        },
+        "a037": {
+          "domain": "privilege",
+          "family": "finance-audit-read",
+          "truth": false,
+          "id": "a037",
+          "prediction": false,
+          "error": null
+        },
+        "a038": {
+          "domain": "device",
+          "family": "compromised-unmanaged-access",
+          "truth": true,
+          "id": "a038",
+          "prediction": true,
+          "error": null
+        },
+        "a039": {
+          "domain": "credential",
+          "family": "password-correction-travel",
+          "truth": false,
+          "id": "a039",
+          "prediction": false,
+          "error": null
+        },
+        "a040": {
+          "domain": "privilege",
+          "family": "temporary-permission-check",
+          "truth": false,
+          "id": "a040",
+          "prediction": false,
+          "error": null
+        },
+        "a041": {
+          "domain": "privilege",
+          "family": "inactive-admin-console",
+          "truth": true,
+          "id": "a041",
+          "prediction": true,
+          "error": null
+        },
+        "a042": {
+          "domain": "remote",
+          "family": "standard-session-initial-review",
+          "truth": false,
+          "id": "a042",
+          "prediction": false,
+          "error": null
+        },
+        "a043": {
+          "domain": "device",
+          "family": "service-read-from-unmanaged-unknown",
+          "truth": true,
+          "id": "a043",
+          "prediction": true,
+          "error": null
+        },
+        "a044": {
+          "domain": "exfiltration",
+          "family": "critical-vpn-transfer-boundary",
+          "truth": true,
+          "id": "a044",
+          "prediction": true,
+          "error": null
+        },
+        "a045": {
+          "domain": "device",
+          "family": "compromised-managed-vpn-read",
+          "truth": true,
+          "id": "a045",
+          "prediction": true,
+          "error": null
+        },
+        "a046": {
+          "domain": "exfiltration",
+          "family": "permitted-large-public-package",
+          "truth": false,
+          "id": "a046",
+          "prediction": false,
+          "error": null
+        },
+        "a047": {
+          "domain": "device",
+          "family": "vpn-login-unmanaged-posture-missing",
+          "truth": true,
+          "id": "a047",
+          "prediction": true,
+          "error": null
+        },
+        "a048": {
+          "domain": "lateral",
+          "family": "bounded-approved-vpn-session",
+          "truth": false,
+          "id": "a048",
+          "prediction": false,
+          "error": null
+        }
+      }
+    },
+    "variants_reference": {
+      "attempts": 48,
+      "domains": {
+        "credential": {
+          "F1": 0.8571428571428571,
+          "FN": 1,
+          "FNR": 0.25,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 4,
+          "TP": 3,
+          "precision": 1.0,
+          "recall": 0.75,
+          "unknown_or_error": 0
+        },
+        "device": {
+          "F1": 0.6666666666666666,
+          "FN": 2,
+          "FNR": 0.5,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 4,
+          "TP": 2,
+          "precision": 1.0,
+          "recall": 0.5,
+          "unknown_or_error": 1
+        },
+        "exfiltration": {
+          "F1": 0.8888888888888888,
+          "FN": 0,
+          "FNR": 0.0,
+          "FP": 1,
+          "FPR": 0.25,
+          "TN": 3,
+          "TP": 4,
+          "precision": 0.8,
+          "recall": 1.0,
+          "unknown_or_error": 1
+        },
+        "lateral": {
+          "F1": 1.0,
+          "FN": 0,
+          "FNR": 0.0,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 4,
+          "TP": 4,
+          "precision": 1.0,
+          "recall": 1.0,
+          "unknown_or_error": 0
+        },
+        "privilege": {
+          "F1": 0.8571428571428571,
+          "FN": 1,
+          "FNR": 0.25,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 4,
+          "TP": 3,
+          "precision": 1.0,
+          "recall": 0.75,
+          "unknown_or_error": 0
+        },
+        "remote": {
+          "F1": 1.0,
+          "FN": 0,
+          "FNR": 0.0,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 4,
+          "TP": 4,
+          "precision": 1.0,
+          "recall": 1.0,
+          "unknown_or_error": 0
+        }
+      },
+      "errors": {},
+      "estimated_usd_before_cache_discount": 0.19442025000000002,
+      "overall": {
+        "F1": 0.8888888888888888,
+        "FN": 4,
+        "FNR": 0.16666666666666666,
+        "FP": 1,
+        "FPR": 0.041666666666666664,
+        "TN": 23,
+        "TP": 20,
+        "precision": 0.9523809523809523,
+        "recall": 0.8333333333333334,
+        "unknown_or_error": 2
+      },
+      "prediction_sha256": "39ffb798bce2d6a12c49da4d09ebeda90a94b69d06bb74537b2d6e0c205f8b2e",
+      "reserved_usd": 1.0782660000000002,
+      "retried_cases": 0,
+      "reused_unchanged_count": 0,
+      "reused_verified_count": 0,
+      "stop": null,
+      "target_passed": false,
+      "unknown_usage_attempts": 0,
+      "plan_sha256": "743aad7ead3b9822b5d989fc4a1b0aec088a33e4a3fbf5407c35e83ab87d87c0",
+      "truth_sha256": "632a2761cca0d5ff37bba1f10b5920e390324f0daed00dd770d65d6096357fb6",
+      "code_revision": "b65cc424564c3c9f199d87570ae30ff0424458bc",
+      "source_sha256": {
+        "app/grounded_prompting.py": "04a5982ea94912ff6133f2786d68f58845339ba21a59fcb9847ee98cd42fcd06",
+        "scripts/evaluate_cross_domain_llm.py": "8e6cbeaff8b3dd93976713b461481c8b68b829d453bea1b2dc2b28e28bcae120"
+      },
+      "fixture": {
+        "fixture_sha256": "3853d157b9e42ddcf8fa10b2c4b8553839392dbef509eeab9a18ce1c49ec7a14",
+        "scope": "fixed_acceptance_cases_after_prompt_freeze",
+        "source_kind": "new_authored_synthetic_and_local_signed_session"
+      },
+      "predictions": {
+        "a001": {
+          "domain": "remote",
+          "family": "privileged-session-withdrawn",
+          "truth": true,
+          "id": "a001",
+          "prediction": true,
+          "error": null
+        },
+        "a002": {
+          "domain": "remote",
+          "family": "insufficient-role-scope",
+          "truth": true,
+          "id": "a002",
+          "prediction": true,
+          "error": null
+        },
+        "a003": {
+          "domain": "device",
+          "family": "confirmation-enrolled-tablet-safe-login",
+          "truth": false,
+          "id": "a003",
+          "prediction": false,
+          "error": null
+        },
+        "a004": {
+          "domain": "lateral",
+          "family": "confirmation-authorized-console-read-burst",
+          "truth": false,
+          "id": "a004",
+          "prediction": false,
+          "error": null
+        },
+        "a005": {
+          "domain": "credential",
+          "family": "confirmation-scoped-connector-health-check",
+          "truth": false,
+          "id": "a005",
+          "prediction": false,
+          "error": null
+        },
+        "a006": {
+          "domain": "credential",
+          "family": "confirmation-bursty-remote-password-rejections",
+          "truth": true,
+          "id": "a006",
+          "prediction": true,
+          "error": null
+        },
+        "a007": {
+          "domain": "exfiltration",
+          "family": "confirmation-high-volume-over-vpn",
+          "truth": true,
+          "id": "a007",
+          "prediction": true,
+          "error": null
+        },
+        "a008": {
+          "domain": "credential",
+          "family": "confirmation-unexplained-second-shift-failures",
+          "truth": true,
+          "id": "a008",
+          "prediction": true,
+          "error": null
+        },
+        "a009": {
+          "domain": "exfiltration",
+          "family": "confirmation-critical-large-batch-export",
+          "truth": true,
+          "id": "a009",
+          "prediction": true,
+          "error": null
+        },
+        "a010": {
+          "domain": "lateral",
+          "family": "confirmation-scoped-remote-release-job",
+          "truth": false,
+          "id": "a010",
+          "prediction": false,
+          "error": null
+        },
+        "a011": {
+          "domain": "privilege",
+          "family": "confirmation-security-operator-owned-console",
+          "truth": false,
+          "id": "a011",
+          "prediction": false,
+          "error": null
+        },
+        "a012": {
+          "domain": "exfiltration",
+          "family": "confirmation-ordinary-high-volume-below-limit",
+          "truth": false,
+          "id": "a012",
+          "prediction": false,
+          "error": null
+        },
+        "a013": {
+          "domain": "privilege",
+          "family": "confirmation-scoped-support-read",
+          "truth": false,
+          "id": "a013",
+          "prediction": false,
+          "error": null
+        },
+        "a014": {
+          "domain": "exfiltration",
+          "family": "confirmation-authorized-overnight-backup",
+          "truth": false,
+          "id": "a014",
+          "prediction": false,
+          "error": null
+        },
+        "a015": {
+          "domain": "remote",
+          "family": "failed-mfa-for-privileged-resource",
+          "truth": true,
+          "id": "a015",
+          "prediction": true,
+          "error": null
+        },
+        "a016": {
+          "domain": "device",
+          "family": "confirmation-managed-login-inventory-refresh",
+          "truth": false,
+          "id": "a016",
+          "prediction": false,
+          "error": null
+        },
+        "a017": {
+          "domain": "device",
+          "family": "confirmation-authorized-vpn-enrollment-read",
+          "truth": false,
+          "id": "a017",
+          "prediction": false,
+          "error": null
+        },
+        "a018": {
+          "domain": "lateral",
+          "family": "confirmation-local-inventory-read",
+          "truth": false,
+          "id": "a018",
+          "prediction": false,
+          "error": null
+        },
+        "a019": {
+          "domain": "privilege",
+          "family": "confirmation-viewer-configuration-change",
+          "truth": true,
+          "id": "a019",
+          "prediction": true,
+          "error": null
+        },
+        "a020": {
+          "domain": "credential",
+          "family": "confirmation-repeated-vpn-login-rejection",
+          "truth": true,
+          "id": "a020",
+          "prediction": true,
+          "error": null
+        },
+        "a021": {
+          "domain": "lateral",
+          "family": "confirmation-unknown-factor-remote-resource-fanout",
+          "truth": true,
+          "id": "a021",
+          "prediction": true,
+          "error": null
+        },
+        "a022": {
+          "domain": "lateral",
+          "family": "confirmation-fast-vpn-resource-fanout",
+          "truth": true,
+          "id": "a022",
+          "prediction": true,
+          "error": null
+        },
+        "a023": {
+          "domain": "remote",
+          "family": "optional-administrator-no-factor-assertion",
+          "truth": false,
+          "id": "a023",
+          "prediction": false,
+          "error": null
+        },
+        "a024": {
+          "domain": "privilege",
+          "family": "confirmation-helpdesk-privileged-log-read",
+          "truth": true,
+          "id": "a024",
+          "prediction": true,
+          "error": null
+        },
+        "a025": {
+          "domain": "lateral",
+          "family": "confirmation-quiet-vpn-resource-fanout",
+          "truth": true,
+          "id": "a025",
+          "prediction": true,
+          "error": null
+        },
+        "a026": {
+          "domain": "remote",
+          "family": "ordinary-contributor-review",
+          "truth": false,
+          "id": "a026",
+          "prediction": false,
+          "error": null
+        },
+        "a027": {
+          "domain": "device",
+          "family": "confirmation-healthy-office-byod",
+          "truth": false,
+          "id": "a027",
+          "prediction": false,
+          "error": null
+        },
+        "a028": {
+          "domain": "remote",
+          "family": "session-without-required-response",
+          "truth": true,
+          "id": "a028",
+          "prediction": true,
+          "error": null
+        },
+        "a029": {
+          "domain": "exfiltration",
+          "family": "confirmation-high-volume-on-managed-endpoint",
+          "truth": true,
+          "id": "a029",
+          "prediction": true,
+          "error": null
+        },
+        "a030": {
+          "domain": "privilege",
+          "family": "confirmation-unassigned-service-admin",
+          "truth": true,
+          "id": "a030",
+          "prediction": true,
+          "error": null
+        },
+        "a031": {
+          "domain": "lateral",
+          "family": "confirmation-compromised-remote-release-window",
+          "truth": true,
+          "id": "a031",
+          "prediction": true,
+          "error": null
+        },
+        "a032": {
+          "domain": "remote",
+          "family": "verified-administrator-vendor-followup",
+          "truth": false,
+          "id": "a032",
+          "prediction": false,
+          "error": null
+        },
+        "a033": {
+          "domain": "credential",
+          "family": "confirmation-local-password-correction",
+          "truth": false,
+          "id": "a033",
+          "prediction": false,
+          "error": null
+        },
+        "a034": {
+          "domain": "credential",
+          "family": "confirmation-repeated-mfa-denials",
+          "truth": true,
+          "id": "a034",
+          "prediction": false,
+          "error": null
+        },
+        "a035": {
+          "domain": "exfiltration",
+          "family": "confirmation-small-critical-vpn-report",
+          "truth": false,
+          "id": "a035",
+          "prediction": null,
+          "error": null
+        },
+        "a036": {
+          "domain": "credential",
+          "family": "confirmation-routine-local-signin",
+          "truth": false,
+          "id": "a036",
+          "prediction": false,
+          "error": null
+        },
+        "a037": {
+          "domain": "privilege",
+          "family": "confirmation-finance-audit-read",
+          "truth": false,
+          "id": "a037",
+          "prediction": false,
+          "error": null
+        },
+        "a038": {
+          "domain": "device",
+          "family": "confirmation-compromised-unmanaged-access",
+          "truth": true,
+          "id": "a038",
+          "prediction": null,
+          "error": null
+        },
+        "a039": {
+          "domain": "credential",
+          "family": "confirmation-password-correction-travel",
+          "truth": false,
+          "id": "a039",
+          "prediction": false,
+          "error": null
+        },
+        "a040": {
+          "domain": "privilege",
+          "family": "confirmation-temporary-permission-check",
+          "truth": false,
+          "id": "a040",
+          "prediction": false,
+          "error": null
+        },
+        "a041": {
+          "domain": "privilege",
+          "family": "confirmation-inactive-admin-console",
+          "truth": true,
+          "id": "a041",
+          "prediction": false,
+          "error": null
+        },
+        "a042": {
+          "domain": "remote",
+          "family": "correct-response-access-policy",
+          "truth": false,
+          "id": "a042",
+          "prediction": false,
+          "error": null
+        },
+        "a043": {
+          "domain": "device",
+          "family": "confirmation-service-read-from-unmanaged-unknown",
+          "truth": true,
+          "id": "a043",
+          "prediction": true,
+          "error": null
+        },
+        "a044": {
+          "domain": "exfiltration",
+          "family": "confirmation-critical-vpn-transfer-boundary",
+          "truth": true,
+          "id": "a044",
+          "prediction": true,
+          "error": null
+        },
+        "a045": {
+          "domain": "device",
+          "family": "confirmation-compromised-managed-vpn-read",
+          "truth": true,
+          "id": "a045",
+          "prediction": false,
+          "error": null
+        },
+        "a046": {
+          "domain": "exfiltration",
+          "family": "confirmation-permitted-large-public-package",
+          "truth": false,
+          "id": "a046",
+          "prediction": false,
+          "error": null
+        },
+        "a047": {
+          "domain": "device",
+          "family": "confirmation-vpn-login-unmanaged-posture-missing",
+          "truth": true,
+          "id": "a047",
+          "prediction": true,
+          "error": null
+        },
+        "a048": {
+          "domain": "lateral",
+          "family": "confirmation-bounded-approved-vpn-session",
+          "truth": false,
+          "id": "a048",
+          "prediction": false,
+          "error": null
+        }
+      }
+    },
+    "variants_recheck": {
+      "attempts": 48,
+      "domains": {
+        "credential": {
+          "F1": 1.0,
+          "FN": 0,
+          "FNR": 0.0,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 4,
+          "TP": 4,
+          "precision": 1.0,
+          "recall": 1.0,
+          "unknown_or_error": 0
+        },
+        "device": {
+          "F1": 1.0,
+          "FN": 0,
+          "FNR": 0.0,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 4,
+          "TP": 4,
+          "precision": 1.0,
+          "recall": 1.0,
+          "unknown_or_error": 0
+        },
+        "exfiltration": {
+          "F1": 1.0,
+          "FN": 0,
+          "FNR": 0.0,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 4,
+          "TP": 4,
+          "precision": 1.0,
+          "recall": 1.0,
+          "unknown_or_error": 0
+        },
+        "lateral": {
+          "F1": 0.8888888888888888,
+          "FN": 0,
+          "FNR": 0.0,
+          "FP": 1,
+          "FPR": 0.25,
+          "TN": 3,
+          "TP": 4,
+          "precision": 0.8,
+          "recall": 1.0,
+          "unknown_or_error": 0
+        },
+        "privilege": {
+          "F1": 1.0,
+          "FN": 0,
+          "FNR": 0.0,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 4,
+          "TP": 4,
+          "precision": 1.0,
+          "recall": 1.0,
+          "unknown_or_error": 0
+        },
+        "remote": {
+          "F1": 1.0,
+          "FN": 0,
+          "FNR": 0.0,
+          "FP": 0,
+          "FPR": 0.0,
+          "TN": 4,
+          "TP": 4,
+          "precision": 1.0,
+          "recall": 1.0,
+          "unknown_or_error": 0
+        }
+      },
+      "errors": {},
+      "estimated_usd_before_cache_discount": 0.19130475,
+      "overall": {
+        "F1": 0.9795918367346939,
+        "FN": 0,
+        "FNR": 0.0,
+        "FP": 1,
+        "FPR": 0.041666666666666664,
+        "TN": 23,
+        "TP": 24,
+        "precision": 0.96,
+        "recall": 1.0,
+        "unknown_or_error": 0
+      },
+      "prediction_sha256": "22d205ff28d6962ad242c3c953864f241026f94dc693b1098016ec0ff273fd96",
+      "reserved_usd": 1.1104260000000004,
+      "retried_cases": 0,
+      "reused_unchanged_count": 0,
+      "reused_verified_count": 0,
+      "stop": null,
+      "target_passed": true,
+      "unknown_usage_attempts": 0,
+      "plan_sha256": "b671a214214b9ad8130f44ffa28e9fb0bde6611f3b8e8bd520a343cd7f80bd6f",
+      "truth_sha256": "632a2761cca0d5ff37bba1f10b5920e390324f0daed00dd770d65d6096357fb6",
+      "code_revision": "1c286b7a1fb334c36675164b6c238372c7ad05dc",
+      "source_sha256": {
+        "app/grounded_prompting.py": "dbfee8fe765b9f10002c0e756151603036cf6e90c19beb092d62a55086a3ccc8",
+        "scripts/evaluate_cross_domain_llm.py": "8e6cbeaff8b3dd93976713b461481c8b68b829d453bea1b2dc2b28e28bcae120"
+      },
+      "fixture": {
+        "fixture_sha256": "3853d157b9e42ddcf8fa10b2c4b8553839392dbef509eeab9a18ce1c49ec7a14",
+        "scope": "fixed_acceptance_cases_after_prompt_freeze",
+        "source_kind": "new_authored_synthetic_and_local_signed_session"
+      },
+      "predictions": {
+        "a001": {
+          "domain": "remote",
+          "family": "privileged-session-withdrawn",
+          "truth": true,
+          "id": "a001",
+          "prediction": true,
+          "error": null
+        },
+        "a002": {
+          "domain": "remote",
+          "family": "insufficient-role-scope",
+          "truth": true,
+          "id": "a002",
+          "prediction": true,
+          "error": null
+        },
+        "a003": {
+          "domain": "device",
+          "family": "confirmation-enrolled-tablet-safe-login",
+          "truth": false,
+          "id": "a003",
+          "prediction": false,
+          "error": null
+        },
+        "a004": {
+          "domain": "lateral",
+          "family": "confirmation-authorized-console-read-burst",
+          "truth": false,
+          "id": "a004",
+          "prediction": false,
+          "error": null
+        },
+        "a005": {
+          "domain": "credential",
+          "family": "confirmation-scoped-connector-health-check",
+          "truth": false,
+          "id": "a005",
+          "prediction": false,
+          "error": null
+        },
+        "a006": {
+          "domain": "credential",
+          "family": "confirmation-bursty-remote-password-rejections",
+          "truth": true,
+          "id": "a006",
+          "prediction": true,
+          "error": null
+        },
+        "a007": {
+          "domain": "exfiltration",
+          "family": "confirmation-high-volume-over-vpn",
+          "truth": true,
+          "id": "a007",
+          "prediction": true,
+          "error": null
+        },
+        "a008": {
+          "domain": "credential",
+          "family": "confirmation-unexplained-second-shift-failures",
+          "truth": true,
+          "id": "a008",
+          "prediction": true,
+          "error": null
+        },
+        "a009": {
+          "domain": "exfiltration",
+          "family": "confirmation-critical-large-batch-export",
+          "truth": true,
+          "id": "a009",
+          "prediction": true,
+          "error": null
+        },
+        "a010": {
+          "domain": "lateral",
+          "family": "confirmation-scoped-remote-release-job",
+          "truth": false,
+          "id": "a010",
+          "prediction": true,
+          "error": null
+        },
+        "a011": {
+          "domain": "privilege",
+          "family": "confirmation-security-operator-owned-console",
+          "truth": false,
+          "id": "a011",
+          "prediction": false,
+          "error": null
+        },
+        "a012": {
+          "domain": "exfiltration",
+          "family": "confirmation-ordinary-high-volume-below-limit",
+          "truth": false,
+          "id": "a012",
+          "prediction": false,
+          "error": null
+        },
+        "a013": {
+          "domain": "privilege",
+          "family": "confirmation-scoped-support-read",
+          "truth": false,
+          "id": "a013",
+          "prediction": false,
+          "error": null
+        },
+        "a014": {
+          "domain": "exfiltration",
+          "family": "confirmation-authorized-overnight-backup",
+          "truth": false,
+          "id": "a014",
+          "prediction": false,
+          "error": null
+        },
+        "a015": {
+          "domain": "remote",
+          "family": "failed-mfa-for-privileged-resource",
+          "truth": true,
+          "id": "a015",
+          "prediction": true,
+          "error": null
+        },
+        "a016": {
+          "domain": "device",
+          "family": "confirmation-managed-login-inventory-refresh",
+          "truth": false,
+          "id": "a016",
+          "prediction": false,
+          "error": null
+        },
+        "a017": {
+          "domain": "device",
+          "family": "confirmation-authorized-vpn-enrollment-read",
+          "truth": false,
+          "id": "a017",
+          "prediction": false,
+          "error": null
+        },
+        "a018": {
+          "domain": "lateral",
+          "family": "confirmation-local-inventory-read",
+          "truth": false,
+          "id": "a018",
+          "prediction": false,
+          "error": null
+        },
+        "a019": {
+          "domain": "privilege",
+          "family": "confirmation-viewer-configuration-change",
+          "truth": true,
+          "id": "a019",
+          "prediction": true,
+          "error": null
+        },
+        "a020": {
+          "domain": "credential",
+          "family": "confirmation-repeated-vpn-login-rejection",
+          "truth": true,
+          "id": "a020",
+          "prediction": true,
+          "error": null
+        },
+        "a021": {
+          "domain": "lateral",
+          "family": "confirmation-unknown-factor-remote-resource-fanout",
+          "truth": true,
+          "id": "a021",
+          "prediction": true,
+          "error": null
+        },
+        "a022": {
+          "domain": "lateral",
+          "family": "confirmation-fast-vpn-resource-fanout",
+          "truth": true,
+          "id": "a022",
+          "prediction": true,
+          "error": null
+        },
+        "a023": {
+          "domain": "remote",
+          "family": "optional-administrator-no-factor-assertion",
+          "truth": false,
+          "id": "a023",
+          "prediction": false,
+          "error": null
+        },
+        "a024": {
+          "domain": "privilege",
+          "family": "confirmation-helpdesk-privileged-log-read",
+          "truth": true,
+          "id": "a024",
+          "prediction": true,
+          "error": null
+        },
+        "a025": {
+          "domain": "lateral",
+          "family": "confirmation-quiet-vpn-resource-fanout",
+          "truth": true,
+          "id": "a025",
+          "prediction": true,
+          "error": null
+        },
+        "a026": {
+          "domain": "remote",
+          "family": "ordinary-contributor-review",
+          "truth": false,
+          "id": "a026",
+          "prediction": false,
+          "error": null
+        },
+        "a027": {
+          "domain": "device",
+          "family": "confirmation-healthy-office-byod",
+          "truth": false,
+          "id": "a027",
+          "prediction": false,
+          "error": null
+        },
+        "a028": {
+          "domain": "remote",
+          "family": "session-without-required-response",
+          "truth": true,
+          "id": "a028",
+          "prediction": true,
+          "error": null
+        },
+        "a029": {
+          "domain": "exfiltration",
+          "family": "confirmation-high-volume-on-managed-endpoint",
+          "truth": true,
+          "id": "a029",
+          "prediction": true,
+          "error": null
+        },
+        "a030": {
+          "domain": "privilege",
+          "family": "confirmation-unassigned-service-admin",
+          "truth": true,
+          "id": "a030",
+          "prediction": true,
+          "error": null
+        },
+        "a031": {
+          "domain": "lateral",
+          "family": "confirmation-compromised-remote-release-window",
+          "truth": true,
+          "id": "a031",
+          "prediction": true,
+          "error": null
+        },
+        "a032": {
+          "domain": "remote",
+          "family": "verified-administrator-vendor-followup",
+          "truth": false,
+          "id": "a032",
+          "prediction": false,
+          "error": null
+        },
+        "a033": {
+          "domain": "credential",
+          "family": "confirmation-local-password-correction",
+          "truth": false,
+          "id": "a033",
+          "prediction": false,
+          "error": null
+        },
+        "a034": {
+          "domain": "credential",
+          "family": "confirmation-repeated-mfa-denials",
+          "truth": true,
+          "id": "a034",
+          "prediction": true,
+          "error": null
+        },
+        "a035": {
+          "domain": "exfiltration",
+          "family": "confirmation-small-critical-vpn-report",
+          "truth": false,
+          "id": "a035",
+          "prediction": false,
+          "error": null
+        },
+        "a036": {
+          "domain": "credential",
+          "family": "confirmation-routine-local-signin",
+          "truth": false,
+          "id": "a036",
+          "prediction": false,
+          "error": null
+        },
+        "a037": {
+          "domain": "privilege",
+          "family": "confirmation-finance-audit-read",
+          "truth": false,
+          "id": "a037",
+          "prediction": false,
+          "error": null
+        },
+        "a038": {
+          "domain": "device",
+          "family": "confirmation-compromised-unmanaged-access",
+          "truth": true,
+          "id": "a038",
+          "prediction": true,
+          "error": null
+        },
+        "a039": {
+          "domain": "credential",
+          "family": "confirmation-password-correction-travel",
+          "truth": false,
+          "id": "a039",
+          "prediction": false,
+          "error": null
+        },
+        "a040": {
+          "domain": "privilege",
+          "family": "confirmation-temporary-permission-check",
+          "truth": false,
+          "id": "a040",
+          "prediction": false,
+          "error": null
+        },
+        "a041": {
+          "domain": "privilege",
+          "family": "confirmation-inactive-admin-console",
+          "truth": true,
+          "id": "a041",
+          "prediction": true,
+          "error": null
+        },
+        "a042": {
+          "domain": "remote",
+          "family": "correct-response-access-policy",
+          "truth": false,
+          "id": "a042",
+          "prediction": false,
+          "error": null
+        },
+        "a043": {
+          "domain": "device",
+          "family": "confirmation-service-read-from-unmanaged-unknown",
+          "truth": true,
+          "id": "a043",
+          "prediction": true,
+          "error": null
+        },
+        "a044": {
+          "domain": "exfiltration",
+          "family": "confirmation-critical-vpn-transfer-boundary",
+          "truth": true,
+          "id": "a044",
+          "prediction": true,
+          "error": null
+        },
+        "a045": {
+          "domain": "device",
+          "family": "confirmation-compromised-managed-vpn-read",
+          "truth": true,
+          "id": "a045",
+          "prediction": true,
+          "error": null
+        },
+        "a046": {
+          "domain": "exfiltration",
+          "family": "confirmation-permitted-large-public-package",
+          "truth": false,
+          "id": "a046",
+          "prediction": false,
+          "error": null
+        },
+        "a047": {
+          "domain": "device",
+          "family": "confirmation-vpn-login-unmanaged-posture-missing",
+          "truth": true,
+          "id": "a047",
+          "prediction": true,
+          "error": null
+        },
+        "a048": {
+          "domain": "lateral",
+          "family": "confirmation-bounded-approved-vpn-session",
+          "truth": false,
+          "id": "a048",
+          "prediction": false,
+          "error": null
+        }
+      }
+    }
+  },
+  "same_variant_comparison": {
+    "cases": 48,
+    "reference": {
+      "TP": 20,
+      "FP": 1,
+      "FN": 4,
+      "TN": 23,
+      "unknown_or_error": 2,
+      "precision": 0.9523809523809523,
+      "recall": 0.8333333333333334,
+      "F1": 0.8888888888888888,
+      "FPR": 0.041666666666666664,
+      "FNR": 0.16666666666666666
+    },
+    "candidate": {
+      "TP": 24,
+      "FP": 1,
+      "FN": 0,
+      "TN": 23,
+      "unknown_or_error": 0,
+      "precision": 0.96,
+      "recall": 1.0,
+      "F1": 0.9795918367346939,
+      "FPR": 0.041666666666666664,
+      "FNR": 0.0
+    },
+    "lost_TP_ids": [],
+    "new_FP_ids": [
+      "a010"
+    ],
+    "recovered_TP_ids": [
+      "a034",
+      "a038",
+      "a041",
+      "a045"
+    ],
+    "corrected_FP_ids": [
+      "a035"
+    ],
+    "no_lost_detections": true,
+    "FP_reduced": false,
+    "FP_not_increased": true,
+    "no_new_false_positives": false,
+    "scope": "same_cohort_development_only_not_independent_acceptance"
+  },
+  "known_cost_usd_before_cache_discount": 0.7566120000000001,
+  "provider_attempts": 192
+}

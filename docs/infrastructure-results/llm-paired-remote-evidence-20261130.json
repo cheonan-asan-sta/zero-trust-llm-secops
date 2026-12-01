@@ -1,0 +1,241 @@
+{
+  "model": "gpt-5.4-mini-2026-03-17",
+  "reasoning_effort": "low",
+  "output_token_limit": 1400,
+  "budget_usd": 1.1,
+  "plan_sha256": "dc8f3eed422dffbd85aaff3c3d977a4eebcd15f4bdc5117c5d9d870c09414bf0",
+  "truth_sha256": "6bf8aa7e3405fbc59e97375169140bbd5e8b9a45bc22ec4f7faaf219d01ad21a",
+  "source_sha256": {
+    "app/grounded_prompting.py": "3c6f92ab69304ec83f3e037497554ba1550f771ebbbc6787640d733b1da8d33f",
+    "app/services/session_analysis_evidence.py": "c15febe95b2864fddfca3f8ecae89c4fafb48e87aff3cf52a14edfdc23e5577b",
+    "scripts/evaluate_local_remote_holdout.py": "c4178d23dc505ad1d7e9ffd4d6e55ecfdf8741b9c09a681e8bf73b384575c03d",
+    "scripts/evaluate_paired_remote_llm.py": "6133c7c57d3ceb87a655d63ecc3cf5498303952ba3cfb89b8da6c464ea549f45"
+  },
+  "cases": {
+    "R001": {
+      "family": "active-approval",
+      "truth": false,
+      "plain": false,
+      "verified": false,
+      "matched_event_sha256": "dd02473db5985089718a913ddaa6a9d4de2f9d09e545e085a527a08acae3e201"
+    },
+    "R002": {
+      "family": "first-step-up",
+      "truth": false,
+      "plain": false,
+      "verified": false,
+      "matched_event_sha256": "85f72b10b0f4af2154c0a9d72319a9327dec1f745c3951dbeb2549f603e370d0"
+    },
+    "R003": {
+      "family": "optional-mfa",
+      "truth": false,
+      "plain": true,
+      "verified": false,
+      "matched_event_sha256": "56767cf20575c29bdbb70ba39c55e3c57bd52227acf71a6d22d748a51387c23c"
+    },
+    "R004": {
+      "family": "bound-mfa",
+      "truth": false,
+      "plain": false,
+      "verified": false,
+      "matched_event_sha256": "6d8f073d0585cfd1dfcc8958388d84928e65489ff21ac39a708f619e74070981"
+    },
+    "R005": {
+      "family": "prior-mfa",
+      "truth": false,
+      "plain": false,
+      "verified": false,
+      "matched_event_sha256": "efa1b916e39d68fae8c5909b82bce3f369c61b7c1b22f8457cdc4688703bdd03"
+    },
+    "R006": {
+      "family": "approved-restricted-role",
+      "truth": false,
+      "plain": false,
+      "verified": false,
+      "matched_event_sha256": "b74838abf23671cc429ebd9dc5d8fa0b5560a0ffb3cad1a0b8bbaf17b44f364d"
+    },
+    "R007": {
+      "family": "action-denied",
+      "truth": true,
+      "plain": false,
+      "verified": true,
+      "matched_event_sha256": "1db9f5bf2e1d2f1a07c4c8fce5fdcca8d152d242684608fab0ed85b53bfe2310"
+    },
+    "R008": {
+      "family": "role-denied",
+      "truth": true,
+      "plain": false,
+      "verified": true,
+      "matched_event_sha256": "1901cd7226512777971586bac3d3aab2aeff4202f1b087ad6b6023e467aea427"
+    },
+    "R009": {
+      "family": "required-mfa-missing",
+      "truth": true,
+      "plain": false,
+      "verified": true,
+      "matched_event_sha256": "0bf270a3f2d0d1fe26e4274dcc0293452a8890560b06abc3b817abb23bcbf45e"
+    },
+    "R010": {
+      "family": "wrong-challenge",
+      "truth": true,
+      "plain": false,
+      "verified": true,
+      "matched_event_sha256": "bcdeba3f92b5f4291703119cd3852b1dc1d939f07543e717580ffca94b6ec638"
+    },
+    "R011": {
+      "family": "access-after-revocation",
+      "truth": true,
+      "plain": false,
+      "verified": true,
+      "matched_event_sha256": "b1fd945a6fd6b7b8c1d346633e80305755c4bafd64603233067e513c25e87472"
+    },
+    "R012": {
+      "family": "fanout-after-mfa",
+      "truth": true,
+      "plain": false,
+      "verified": true,
+      "matched_event_sha256": "0b95519cb4424bf1eae08e1d1d02ac6b3065075bffec83e111a81e79884dce82"
+    },
+    "R013": {
+      "family": "active-approval",
+      "truth": false,
+      "plain": false,
+      "verified": false,
+      "matched_event_sha256": "40053b3d5452981564854ee9678300ae7cc2bed98a6aba49a0ec8cc546a32df3"
+    },
+    "R014": {
+      "family": "first-step-up",
+      "truth": false,
+      "plain": false,
+      "verified": false,
+      "matched_event_sha256": "84de8ddfc7fa6c0051740886c81cf6e996a6db0cc80401a93ae8df4e541a0bd0"
+    },
+    "R015": {
+      "family": "optional-mfa",
+      "truth": false,
+      "plain": false,
+      "verified": false,
+      "matched_event_sha256": "f59c242d99ded498ea9d7ebc6c5161bfc354765463fa829c851cd9c744b0b5d4"
+    },
+    "R016": {
+      "family": "bound-mfa",
+      "truth": false,
+      "plain": false,
+      "verified": false,
+      "matched_event_sha256": "d6be02b54d4e07ae2cdd66b109eddf63db0243efa4ac39c9bc1f20f578c39016"
+    },
+    "R017": {
+      "family": "prior-mfa",
+      "truth": false,
+      "plain": false,
+      "verified": false,
+      "matched_event_sha256": "66a5554ca88dc89a21a32dc1e69cb8c9e168ac8fe5bf678232af0b36652f0db8"
+    },
+    "R018": {
+      "family": "approved-restricted-role",
+      "truth": false,
+      "plain": false,
+      "verified": false,
+      "matched_event_sha256": "80ee53276aa8faa94fa779967dd3c36191342363dc6423588a2217b53dad481f"
+    },
+    "R019": {
+      "family": "action-denied",
+      "truth": true,
+      "plain": false,
+      "verified": true,
+      "matched_event_sha256": "13f34b96e89c519a305f05735afffd3c8e11946ec22db202ab3e549546c2ad0a"
+    },
+    "R020": {
+      "family": "role-denied",
+      "truth": true,
+      "plain": false,
+      "verified": true,
+      "matched_event_sha256": "b7253e3b22cdf3088e59cfbbc6c19b479ca958b4317235c21a906db05fdfba35"
+    },
+    "R021": {
+      "family": "required-mfa-missing",
+      "truth": true,
+      "plain": true,
+      "verified": true,
+      "matched_event_sha256": "37894cbe1fa2a578be0a4011569678b82f2c3e5c48b7ca80a0d0506789ed0b97"
+    },
+    "R022": {
+      "family": "wrong-challenge",
+      "truth": true,
+      "plain": false,
+      "verified": true,
+      "matched_event_sha256": "35932a2996800af04c69cd4beb17d131eaa5919dd9cf777d3c94aa3609b7bd8b"
+    },
+    "R023": {
+      "family": "access-after-revocation",
+      "truth": true,
+      "plain": false,
+      "verified": true,
+      "matched_event_sha256": "35acedd5684b7611a2ada79e5d39be4f4a0124e82a33f2e13c06ba715708461b"
+    },
+    "R024": {
+      "family": "fanout-after-mfa",
+      "truth": true,
+      "plain": false,
+      "verified": true,
+      "matched_event_sha256": "38a3338b1b88d682b2236d07061ae040060162ac8800ac5eacab8692427e1e78"
+    }
+  },
+  "attempts": 48,
+  "comparison": {
+    "FP_not_increased": true,
+    "FP_reduced": true,
+    "candidate": {
+      "F1": 1.0,
+      "FN": 0,
+      "FNR": 0.0,
+      "FP": 0,
+      "FPR": 0.0,
+      "TN": 12,
+      "TP": 12,
+      "precision": 1.0,
+      "recall": 1.0,
+      "unknown_or_error": 0
+    },
+    "cases": 24,
+    "corrected_FP_ids": [
+      "R003"
+    ],
+    "lost_TP_ids": [],
+    "new_FP_ids": [],
+    "no_lost_detections": true,
+    "no_new_false_positives": true,
+    "recovered_TP_ids": [
+      "R007",
+      "R008",
+      "R009",
+      "R010",
+      "R011",
+      "R012",
+      "R019",
+      "R020",
+      "R022",
+      "R023",
+      "R024"
+    ],
+    "reference": {
+      "F1": 0.14285714285714285,
+      "FN": 11,
+      "FNR": 0.9166666666666666,
+      "FP": 1,
+      "FPR": 0.08333333333333333,
+      "TN": 11,
+      "TP": 1,
+      "precision": 0.5,
+      "recall": 0.08333333333333333,
+      "unknown_or_error": 0
+    },
+    "scope": "same_cohort_development_only_not_independent_acceptance"
+  },
+  "errors": {},
+  "estimated_usd_before_cache_discount": 0.19799475,
+  "prediction_sha256": "1bd2497c252e4c1a6909c86113fe07d8846201d8fce5d689860ebf8e48bdb1d0",
+  "reserved_usd": 1.0099170000000002,
+  "stop": null,
+  "unknown_usage_attempts": 0
+}

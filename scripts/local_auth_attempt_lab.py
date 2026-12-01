@@ -47,7 +47,7 @@ class LocalAuthAttemptLab:
         )
         session_lab.save_registry()
 
-    def open(self, event_id, *, failed_attempts=0, action="READ"):
+    def open(self, event_id, *, failed_attempts=0, action="READ", resource_id="remote-read"):
         if event_id in self.pending or event_id in self.closed:
             raise ValueError("duplicate local authentication attempt")
         event = SecurityEvent.model_validate(
@@ -62,7 +62,7 @@ class LocalAuthAttemptLab:
                 },
                 "network": {"ip": "192.0.2.80", "location": "local-lab", "access_method": "vpn"},
                 "resource": {
-                    "resource_id": "remote-read",
+                    "resource_id": resource_id,
                     "resource_type": "document",
                     "sensitivity": "internal",
                 },

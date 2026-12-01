@@ -20,6 +20,7 @@ from app.analysis_metrics import ANALYSIS_PHASE_DURATION
 from app.analyzers import HybridAnalyzer, OpenAIAnalyzer, RuleBasedAnalyzer
 from app.analyzers.base import Analyzer
 from app.analyzers.evidence_agent import EvidenceReviewAgent
+from app.analyzers.hybrid import assess_verified_session_policy
 from app.behavior_context_api import behavior_context_router
 from app.config import get_settings
 from app.dashboard_api import router as dashboard_router
@@ -1125,8 +1126,10 @@ async def _analyze_verified_session_in_slot(
     analyzer = await _load_analysis_provider_in_slot(
         request, principal, get_analyzer, "Verified-session analysis provider is not configured"
     )
-    if get_settings().openai_prompt_mode != "grounded" or not callable(
-        getattr(analyzer, "analyze_with_evidence", None)
+    rule_only = isinstance(analyzer, RuleBasedAnalyzer)
+    if not rule_only and (
+        get_settings().openai_prompt_mode != "grounded"
+        or not callable(getattr(analyzer, "analyze_with_evidence", None))
     ):
         raise HTTPException(
             503, "Configure grounded OpenAI or hybrid analysis for verified sessions"
@@ -1136,7 +1139,12 @@ async def _analyze_verified_session_in_slot(
         name = analyzer.name
 
         async def analyze(self, event):
-            result = await analyzer.analyze_with_evidence(event, context)
+            if rule_only:
+                result = assess_verified_session_policy(
+                    event, context.for_event(event), analyzer.assess(event)
+                )
+            else:
+                result = await analyzer.analyze_with_evidence(event, context)
             # Source/key withdrawal, policy changes or revocation during a paid call
             # must not publish a result as if the original snapshot were still current.
             await context.revalidate(event)

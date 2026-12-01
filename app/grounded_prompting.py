@@ -77,6 +77,97 @@ Separate authentication results from session assurance and operational abuse:
 The server's session_assurance_context compares observations only and grants no authority.
 """.strip()
 
+OBSERVATION_TRIAGE_INSTRUCTIONS = """
+For an event without a verified session, evaluate these stand-alone observations as triage
+findings. They can establish risk without matching every precondition of a separate Sigma rule.
+They do not prove compromise or change access policy.
+- A failed LOGIN with at least 3 recorded failures supports CREDENTIAL_ANOMALY even with
+  ordinary location and rate. Check for an applicable operational retry exception. An isolated
+  typo or a successful login alone does not meet this condition. Successful MFA can describe a
+  different authentication stage and does not erase the recorded failures.
+- An unmanaged device with unknown posture attempting LOGIN or READ supports UNMANAGED_DEVICE
+  unless the event documents a matching enrollment or onboarding exception. A healthy BYOD
+  observation and an unknown posture are distinct. Successful credentials do not verify posture.
+- REMOTE_ACCESS across at least 8 distinct resources in ten minutes supports LATERAL_MOVEMENT
+  even with ordinary request rate or successful MFA, unless a matching operational exception
+  explains the activity and no independent threat evidence remains. Remote transport alone and
+  counts below 8 do not establish this pattern.
+- DOWNLOAD of at least 500 MB from a high or critical resource without a matching exception
+  supports DATA_EXFILTRATION as an unapproved bulk transfer finding. This includes exactly
+  500 MB. Public data volume alone and smaller sensitive reads do not establish this pattern.
+Keep the outcome and rationale aligned. If the observed fields establish one of these findings
+and it remains unexplained, return its specific violation type with the decisive evidence.
+""".strip()
+
+EXPLICIT_OBSERVATION_REVIEW = """
+Apply these explicit observation checks before using NORMAL or UNKNOWN:
+1. If user.active=false on an attempted action, report ACCESS_POLICY_VIOLATION and cite
+   user.active. Matching roles, successful credentials and documented exceptions do not
+   make that identity active.
+2. If device.security_posture=compromised, report ACCESS_POLICY_VIOLATION and cite that
+   observed value. For an established remote fanout use LATERAL_MOVEMENT as the more
+   specific finding. Managed status, successful MFA and an operational exception do not
+   remove explicit compromise. Do not infer compromise from unknown posture.
+3. If action=LOGIN, mfa=failed and failed_attempts is at least 3, report
+   CREDENTIAL_ANOMALY even when primary authentication succeeded. Cite the factor
+   outcome and recorded attempt count.
+If your rationale finds the observable conditions normal and the policy checks show no
+violation, use NORMAL with HOLD_FOR_REVIEW. Missing proof of independent approval for
+an otherwise ordinary observation is not grounds for UNKNOWN on its own.
+""".strip()
+
+OBSERVATION_ACTION_REVIEW = {
+    "LOGIN": (
+        "Review credentials and device posture separately. For a LOGIN on an unmanaged "
+        "device with explicitly unknown security posture, return UNMANAGED_DEVICE unless "
+        "a matching enrollment or maintenance scope explains that observation and there "
+        "is no independent concern. A successful password, MFA, or a known device ID "
+        "does not verify its posture. Cite device.managed and device.security_posture."
+    ),
+    "DOWNLOAD": (
+        "Check the standalone transfer finding even if the narrower critical-only Sigma "
+        "selector did not match. High and critical sensitivity both qualify. For either, "
+        "a download of at least 500 MB without a matching scope is DATA_EXFILTRATION "
+        "triage. Cite resource.sensitivity and behavior.download_volume_mb. Preserve "
+        "an applicable backup exception and distinguish public or sub-threshold data."
+    ),
+    "READ": (
+        "For READ, first compare an explicit resource.required_role with user.role. "
+        "A mismatch without a matching authorization exception is ACCESS_POLICY_VIOLATION; "
+        "this standalone scope check applies to READ even if an ADMIN-only Sigma rule "
+        "did not match. Cite resource.required_role and user.role. A missing required role "
+        "is not a mismatch. If the roles match, continue checking the other signals. "
+        "Also check the active exception scope before labeling device risk. "
+        "When exception_context.matches_event_context is true, the recorded operational "
+        "exception covers the same READ, and the only concern is unmanaged plus unknown "
+        "posture, return NORMAL with HOLD_FOR_REVIEW. Unverified issuer authority is a "
+        "review limitation and does not itself create an UNMANAGED_DEVICE finding. "
+        "Keep any independent compromise, role misuse, or out-of-scope risk. "
+        "Without a matching explanation, device.managed=false with "
+        "device.security_posture=unknown supports UNMANAGED_DEVICE for the read. "
+        "The separate Sigma new_device selector does not gate this triage check. "
+        "Cite device.managed and device.security_posture when reporting it."
+    ),
+    "REMOTE_ACCESS": (
+        "Before returning a NORMAL label, compare behavior.distinct_resources_10m with 8. "
+        "For an unexplained count of 8 or more, record LATERAL_MOVEMENT as a triage finding. "
+        "The independent Sigma high-rate selector does not gate this count check. "
+        "Successful MFA and ordinary request rate may coexist with unusual resource breadth. "
+        "Check the documented exception against the current request. "
+        "When exception_context.matches_event_context is true and the only concern is "
+        "aggregate resource breadth or rate, return NORMAL with HOLD_FOR_REVIEW. "
+        "The aggregate count contains no resource identities. A scope listing one resource "
+        "and a count greater than one can coexist; do not infer an out-of-scope request "
+        "from those two numbers. Treat a typed role mismatch, explicit server denial, or "
+        "observed compromise as separate evidence. An exception covers only its documented "
+        "request; it grants no access and does not establish issuer authority. If the "
+        "device posture is explicitly compromised and at least 8 resources were touched, "
+        "record LATERAL_MOVEMENT even when a rollout exception covers the request. Cite "
+        "device.security_posture and behavior.distinct_resources_10m. UNKNOWN is reserved "
+        "for an unestablished finding; a recorded compromised posture is affirmative evidence."
+    ),
+}
+
 VERIFIED_SESSION_INSTRUCTIONS = """
 The verified_session catalog prefix is an exact, current server-collected snapshot.
 Use its server policy for MFA and permitted role/action requirements, rather than event claims.
@@ -276,7 +367,10 @@ def grounded_system_instructions(
     event: SecurityEvent, context: VerifiedSessionContext | None
 ) -> str:
     if context is None:
-        return GROUNDED_INSTRUCTIONS
+        instructions = f"{GROUNDED_INSTRUCTIONS}\n\n{OBSERVATION_TRIAGE_INSTRUCTIONS}"
+        if review := OBSERVATION_ACTION_REVIEW.get(event.action):
+            instructions = f"{instructions}\n\n{review}"
+        return f"{instructions}\n\n{EXPLICIT_OBSERVATION_REVIEW}"
     facts = context.for_event(event)
     if uses_verified_remote_triage(event, facts):
         return VERIFIED_REMOTE_TRIAGE_INSTRUCTIONS

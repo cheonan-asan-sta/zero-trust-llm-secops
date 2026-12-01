@@ -5,10 +5,13 @@ import asyncio
 import hashlib
 from collections import Counter
 from pathlib import Path
+from types import SimpleNamespace
 
+from app.analyzers.rule_based import RuleBasedAnalyzer
 from app.grounded_prompting import exception_context
 from scripts.compare_llm_grounded import compare_rows
 from scripts.evaluate_llm_development import write_json
+from scripts.evaluate_llm_grounded import prediction
 from scripts.replay_hybrid_development import load_published, replay_arm
 
 
@@ -28,6 +31,7 @@ def review_reason(event, llm_prediction, rule_prediction):
 
 
 def compare_routes(source, cases, rule_rows):
+    # Cases keep their original binary verdict when queued for review.
     rules = {row["id"]: row["prediction"] for row in rule_rows}
     queue = []
     reasons = {}
@@ -62,8 +66,29 @@ def compare_routes(source, cases, rule_rows):
         ]
         return compare_rows(source, candidate)
 
+    retained = compare_rows(source, source)
+    baseline = retained["reference"]
+    threats = baseline["TP"] + baseline["FN"]
+    target_tp = (95 * threats + 99) // 100
     return {
         "cases": len(source),
+        "review_only": retained,
+        "target": {
+            "recall_and_F1": 0.95,
+            "required_true_positives_for_recall": target_tp,
+            "additional_true_positives_for_recall": max(0, target_tp - baseline["TP"]),
+            "review_only_meets_target": all(
+                baseline[metric] is not None and baseline[metric] >= 0.95
+                for metric in ("recall", "F1")
+            ),
+        },
+        "review_scope_counts": {
+            reason: {
+                "total": sum(row["reason"] == reason for row in queue),
+                "source_misses": sum(row["reason"] == reason and row["truth"] for row in queue),
+            }
+            for reason in sorted(set(reasons.values()))
+        },
         "review_queue": queue,
         "reasons": dict(sorted(Counter(reasons.values()).items())),
         "queued_normal_cases": sum(not row["truth"] for row in queue),
@@ -78,6 +103,44 @@ def compare_routes(source, cases, rule_rows):
         "runtime_adoption": False,
         "independent_acceptance": False,
     }
+
+
+def missing_evidence_controls(cases, source, rule_rows):
+    """Score separate paired controls with the same visible event and different hidden facts."""
+    rules = {row["id"]: row["prediction"] for row in rule_rows}
+    controls, control_cases, control_rules = [], {}, []
+    analyzer = RuleBasedAnalyzer()
+    for label, reason in (
+        ("approval", "approval_requires_verification"),
+        ("mfa_and_approval", "mfa_and_approval_require_verification"),
+    ):
+        # Select by observed fields and prior predictions. Labels only enter at scoring.
+        template = next(
+            row
+            for row in source
+            if row["prediction"] is False
+            and review_reason(cases[row["id"]].event, False, rules[row["id"]]) == reason
+        )
+        event = cases[template["id"]].event.model_copy(
+            update={"event_id": f"local-control-{label}", "ground_truth": None}
+        )
+        rule_prediction = prediction(analyzer.assess(event))
+        for outcome, truth in (("requirements-satisfied", False), ("violation", True)):
+            key = f"{label}-{outcome}"
+            controls.append(
+                {
+                    "id": key,
+                    "domain": template["domain"],
+                    "family_id": label,
+                    "truth": truth,
+                    "prediction": False,
+                }
+            )
+            control_cases[key] = SimpleNamespace(event=event)
+            control_rules.append({"id": key, "prediction": rule_prediction})
+    result = compare_routes(controls, control_cases, control_rules)
+    result["scope"] = "paired_synthetic_controls_not_part_of_the_development_cohort"
+    return result
 
 
 def run(directory):
@@ -97,6 +160,7 @@ def run(directory):
     _, _, source, cases = load_published()
     rules = asyncio.run(replay_arm(source, cases, mode="rule"))
     result = compare_routes(source, cases, rules)
+    result["missing_evidence_controls"] = missing_evidence_controls(cases, source, rules)
     if any(
         hashlib.sha256((root / name).read_bytes()).hexdigest() != pin for name, pin in pins.items()
     ):

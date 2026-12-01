@@ -105,7 +105,8 @@ def _approved_administrator_action(event, facts, baseline):
     )
 
 
-def _verified_session_baseline(event, facts, baseline):
+def assess_verified_session_policy(event, facts, baseline):
+    """Apply trusted session policy to a rule assessment without invoking a model."""
     if facts.get("scope") != LIVE_SESSION_SCOPE:
         return baseline
     policy, signal, session = facts["policy"], facts["signal"], facts["session"]
@@ -117,7 +118,10 @@ def _verified_session_baseline(event, facts, baseline):
         (policy["role_permitted"] is False, ("policy.role_permitted",)),
         (policy["action_permitted"] is False, ("policy.action_permitted",)),
         (
-            session["status"] == "REVOKED" and "SESSION_ALREADY_REVOKED" in session["reason_codes"],
+            session["status"] == "REVOKED"
+            and not {"SESSION_ALREADY_REVOKED", "OPERATOR_REVOKED"}.isdisjoint(
+                session["reason_codes"]
+            ),
             ("session.status", "session.reason_codes"),
         ),
         (
@@ -195,23 +199,35 @@ def _verified_session_baseline(event, facts, baseline):
         or event.auth_context.failed_attempts != 0
         or event.device.security_posture != "healthy"
         or signal["authentication_observation"] != "success"
-        or (session["version"] != 1 and not followup_verified)
-        or session["decision"] != "STEP_UP"
-        or session["reason_codes"] != ["ELEVATED_RISK"]
-        or session.get("only_generic_remote_logon_rule_matched") is not True
     ):
         return baseline
-    evidence = [
-        _GENERIC_REMOTE_RULE,
-        "verified_session.session.reason_codes",
-        *baseline.evidence,
-    ]
-    rationale = (
-        "일반 원격 접속 신호로 추가 인증이 대기 중입니다. 별도 규칙 경보는 확인되지 않았습니다."
-    )
-    if followup_verified:
-        evidence.append("verified_session.session.same_scope_mfa_response_verified")
-        rationale = "같은 접근 범위의 MFA 응답을 확인했습니다. 일반 원격 접속 규칙만 일치해 검토를 유지합니다."
+    if (
+        session["reason_codes"] == ["POLICY_SATISFIED"]
+        and _active_server_approval(policy, signal, session)
+        and "execution" not in facts
+        and "native_execution" not in facts
+    ):
+        evidence = ["verified_session.session.approval_currently_usable", *baseline.evidence]
+        rationale = "현재 세션의 원격 접속 승인을 확인했습니다."
+    elif (
+        (session["version"] == 1 or followup_verified)
+        and session["decision"] == "STEP_UP"
+        and session["reason_codes"] == ["ELEVATED_RISK"]
+        and session.get("only_generic_remote_logon_rule_matched") is True
+    ):
+        evidence = [
+            _GENERIC_REMOTE_RULE,
+            "verified_session.session.reason_codes",
+            *baseline.evidence,
+        ]
+        rationale = (
+            "일반 원격 접속 신호로 추가 인증이 대기 중입니다. 별도 규칙 경보는 확인되지 않았습니다."
+        )
+        if followup_verified:
+            evidence.append("verified_session.session.same_scope_mfa_response_verified")
+            rationale = "같은 접근 범위의 MFA 응답을 확인했습니다. 일반 원격 접속 규칙만 일치해 검토를 유지합니다."
+    else:
+        return baseline
     return baseline.model_copy(
         update={
             "violation_type": ViolationType.NORMAL,
@@ -294,7 +310,7 @@ class HybridAnalyzer:
         facts = None
         if context is not None:
             facts = context.for_event(event)
-            verified = _verified_session_baseline(event, facts, baseline)
+            verified = assess_verified_session_policy(event, facts, baseline)
             adjusted = verified is not baseline
             baseline = verified
         if (

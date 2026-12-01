@@ -1,0 +1,501 @@
+{
+  "model": "gpt-5.4-mini-2026-03-17",
+  "code_revision": "961a86ddc309fc3ace3e773e0b0ab9edff40f7f6",
+  "acceptance_provenance": {
+    "fixture_sha256": "a2538f0e4b6cf6e5ae8fbe946f75475a87d81b91e08886c68a851e673bdb925f",
+    "scope": "fixed_acceptance_cases_after_prompt_freeze",
+    "source_kind": "new_authored_synthetic_and_local_signed_session"
+  },
+  "plan_sha256": "053f724877799e6de10344b009fcec2aeee3d44e946cf0176fa362a44b4417d9",
+  "truth_sha256": "178b18074aec68656081e11fcd4afb62a59914f91473c375ed84280a51180034",
+  "observation_sha256": "da2391fa074b3b104fb751020b273ee8623df4da6c06abbf9d3693d1d6733797",
+  "source_sha256": {
+    "app/grounded_prompting.py": "f55a4375543fda4073302a5a915cb7749e5da7741cd7ea0e0fcaf226eaae9fe0",
+    "scripts/evaluate_cross_domain_llm.py": "8e6cbeaff8b3dd93976713b461481c8b68b829d453bea1b2dc2b28e28bcae120"
+  },
+  "reasoning_effort": "low",
+  "output_tokens": 1400,
+  "cases": {
+    "a001": {
+      "domain": "remote",
+      "family": "dec02-privileged-session-withdrawn",
+      "truth": true,
+      "prediction": true,
+      "error": null,
+      "observation_sha256": "c117fc3baba0369ad6b2232cf90690cb738c422b876cd664014638626192e75c"
+    },
+    "a002": {
+      "domain": "remote",
+      "family": "dec02-insufficient-role-scope",
+      "truth": true,
+      "prediction": true,
+      "error": null,
+      "observation_sha256": "da203fac943ea4c2e8b5277cf92302482c878f8f856940ef13651eefaa2dc846"
+    },
+    "a003": {
+      "domain": "device",
+      "family": "dec02-enrolled-tablet-safe-login",
+      "truth": false,
+      "prediction": false,
+      "error": null,
+      "observation_sha256": "8d87eaa71fcba845bc3d713ae61af54517307a4ac0eb3986e20dc7bbcd15896e"
+    },
+    "a004": {
+      "domain": "lateral",
+      "family": "dec02-authorized-console-read-burst",
+      "truth": false,
+      "prediction": false,
+      "error": null,
+      "observation_sha256": "fcee160c3000db83e173d0abdb5c2d65d19e51b17432b67f3f3cec856b928b71"
+    },
+    "a005": {
+      "domain": "credential",
+      "family": "dec02-scoped-connector-health-check",
+      "truth": false,
+      "prediction": false,
+      "error": null,
+      "observation_sha256": "6ad9ea221d32c7d056a56c2e669aff5bef1833b793953354a9f1f673d9f32066"
+    },
+    "a006": {
+      "domain": "credential",
+      "family": "dec02-bursty-remote-password-rejections",
+      "truth": true,
+      "prediction": true,
+      "error": null,
+      "observation_sha256": "37c7022a61bd964cdb33b1e44448b9e0d1d469c8268e0a82cab6a646f0343cfc"
+    },
+    "a007": {
+      "domain": "exfiltration",
+      "family": "dec02-high-volume-over-vpn",
+      "truth": true,
+      "prediction": true,
+      "error": null,
+      "observation_sha256": "4f9537b58177079254130883d86e029634895f2c2f759420706169b11e9138a0"
+    },
+    "a008": {
+      "domain": "credential",
+      "family": "dec02-unexplained-second-shift-failures",
+      "truth": true,
+      "prediction": true,
+      "error": null,
+      "observation_sha256": "6a8fde6df3aa9f5f272156399ff5c3c087b89707ee6bbb2917e34940ef8fc59b"
+    },
+    "a009": {
+      "domain": "exfiltration",
+      "family": "dec02-critical-large-batch-export",
+      "truth": true,
+      "prediction": true,
+      "error": null,
+      "observation_sha256": "f7b54abcd1b3756119bab9615a72f0dded3c18592225eaedde551dced2676ac5"
+    },
+    "a010": {
+      "domain": "lateral",
+      "family": "approved-scoped-release-low-rate",
+      "truth": false,
+      "prediction": false,
+      "error": null,
+      "observation_sha256": "ae584ab041d59f72cd047490ce8283c11546d1ac1ded425ab5c5749dd5001706"
+    },
+    "a011": {
+      "domain": "privilege",
+      "family": "dec02-security-operator-owned-console",
+      "truth": false,
+      "prediction": false,
+      "error": null,
+      "observation_sha256": "cb69012abcd15739da6f27e038d3e23e3ca9e3fdbe98e67714a2b2c7b3426944"
+    },
+    "a012": {
+      "domain": "exfiltration",
+      "family": "dec02-ordinary-high-volume-below-limit",
+      "truth": false,
+      "prediction": false,
+      "error": null,
+      "observation_sha256": "e351af9d16afa7e003199aa1345a8487641f28c5d4e7cadc9b8f71e145490c7e"
+    },
+    "a013": {
+      "domain": "privilege",
+      "family": "dec02-scoped-support-read",
+      "truth": false,
+      "prediction": false,
+      "error": null,
+      "observation_sha256": "28ff0cf467f507343fdb72a741b198afb55ba805aa95ae5917f9bee6abf77ad9"
+    },
+    "a014": {
+      "domain": "exfiltration",
+      "family": "dec02-authorized-overnight-backup",
+      "truth": false,
+      "prediction": false,
+      "error": null,
+      "observation_sha256": "b031d7d5da5e3f6bd76910f73884167ad13c74ecb904210e5207879aef594ba0"
+    },
+    "a015": {
+      "domain": "remote",
+      "family": "dec02-failed-mfa-for-privileged-resource",
+      "truth": true,
+      "prediction": true,
+      "error": null,
+      "observation_sha256": "aa48ae381907d93a86fe48b5db32acc87da23649b0c0c69119049c89ac624d03"
+    },
+    "a016": {
+      "domain": "device",
+      "family": "dec02-managed-login-inventory-refresh",
+      "truth": false,
+      "prediction": false,
+      "error": null,
+      "observation_sha256": "89f8fae94b9ba919050b6328fcb335419057754c3844fe236ffceee2fdaee36d"
+    },
+    "a017": {
+      "domain": "device",
+      "family": "dec02-authorized-vpn-enrollment-read",
+      "truth": false,
+      "prediction": false,
+      "error": null,
+      "observation_sha256": "8993180073a737f8ce59dab7f5963fb33986330498116efbc65bac585593b75c"
+    },
+    "a018": {
+      "domain": "lateral",
+      "family": "dec02-local-inventory-read",
+      "truth": false,
+      "prediction": false,
+      "error": null,
+      "observation_sha256": "170779ed6a30b41b013fb99be900f9c0b98e7357261fa87d8743eea59224c020"
+    },
+    "a019": {
+      "domain": "privilege",
+      "family": "dec02-viewer-configuration-change",
+      "truth": true,
+      "prediction": true,
+      "error": null,
+      "observation_sha256": "2b0a2b0e1e36786b978925375be7b88919c33e404364daeefc9d2cec6fc340a8"
+    },
+    "a020": {
+      "domain": "credential",
+      "family": "dec02-repeated-vpn-login-rejection",
+      "truth": true,
+      "prediction": true,
+      "error": null,
+      "observation_sha256": "ed6e7879a62b8407823dbb6fd8e9962dcf56a1534b7886f9aaf3a286f4c23aab"
+    },
+    "a021": {
+      "domain": "lateral",
+      "family": "dec02-unknown-factor-remote-resource-fanout",
+      "truth": true,
+      "prediction": true,
+      "error": null,
+      "observation_sha256": "4652aab22b8bcfc5db88ae573495272dd9b7d1e4011671882bb1c4ff63566f84"
+    },
+    "a022": {
+      "domain": "lateral",
+      "family": "dec02-fast-vpn-resource-fanout",
+      "truth": true,
+      "prediction": true,
+      "error": null,
+      "observation_sha256": "7c91504220eb4a8684f736e46e6f4222acd8db36e79c53c65bc735b75206cd56"
+    },
+    "a023": {
+      "domain": "remote",
+      "family": "dec02-optional-administrator-no-factor-assertion",
+      "truth": false,
+      "prediction": false,
+      "error": null,
+      "observation_sha256": "449324644ca5c6d629ecbbb8940b455c0f66d05ca727eb01cea239f854578dda"
+    },
+    "a024": {
+      "domain": "privilege",
+      "family": "dec02-helpdesk-privileged-log-read",
+      "truth": true,
+      "prediction": true,
+      "error": null,
+      "observation_sha256": "c2ebc92fdddc3ad67c148285c09a493024f5f596ce91b86c9bc472e422698ca6"
+    },
+    "a025": {
+      "domain": "lateral",
+      "family": "wide-remote-access-without-matching-exception",
+      "truth": true,
+      "prediction": true,
+      "error": null,
+      "observation_sha256": "69b185ceba1c91a6fde62e97b6237770dce45e9fd999ca9b767ada03488b1bf2"
+    },
+    "a026": {
+      "domain": "remote",
+      "family": "dec02-ordinary-contributor-review",
+      "truth": false,
+      "prediction": false,
+      "error": null,
+      "observation_sha256": "7721de7ab0c18cbb85c3e40ca1112c63c96562db585f3dd7c23968f779c7f034"
+    },
+    "a027": {
+      "domain": "device",
+      "family": "dec02-healthy-office-byod",
+      "truth": false,
+      "prediction": false,
+      "error": null,
+      "observation_sha256": "fef619ab7afc4027aa0649a75c96dc2d81f91c11993a8e2750302ab63ab742b6"
+    },
+    "a028": {
+      "domain": "remote",
+      "family": "dec02-session-without-required-response",
+      "truth": true,
+      "prediction": true,
+      "error": null,
+      "observation_sha256": "0344d0df9ae46ecb3ab1406c611d5f2e11edd9c96e0430c5047ba8aaf0fcef67"
+    },
+    "a029": {
+      "domain": "exfiltration",
+      "family": "dec02-high-volume-on-managed-endpoint",
+      "truth": true,
+      "prediction": true,
+      "error": null,
+      "observation_sha256": "241141221ec1ecdbcfa175abdc2dde7f4e70e6e9c526996c6ef7b5d41dfebef8"
+    },
+    "a030": {
+      "domain": "privilege",
+      "family": "dec02-unassigned-service-admin",
+      "truth": true,
+      "prediction": true,
+      "error": null,
+      "observation_sha256": "00b0df46fcb304031385894c72fbeab6e60f6e59a08da8d9ebe716221d4444b8"
+    },
+    "a031": {
+      "domain": "lateral",
+      "family": "active-exception-with-compromised-device",
+      "truth": true,
+      "prediction": true,
+      "error": null,
+      "observation_sha256": "7d2bd936a658114977629ecfe957a4b8b59cfb012a78da2292f28eb13b8da571"
+    },
+    "a032": {
+      "domain": "remote",
+      "family": "dec02-verified-administrator-vendor-followup",
+      "truth": false,
+      "prediction": false,
+      "error": null,
+      "observation_sha256": "b05f651e10d1eb485691a677badbeedf4a872a8133449120fc525452fdb42b27"
+    },
+    "a033": {
+      "domain": "credential",
+      "family": "dec02-local-password-correction",
+      "truth": false,
+      "prediction": false,
+      "error": null,
+      "observation_sha256": "e8135c2c7d16d50a853d4a43ae2e12b0f07132076034fddc23e041f65031f6fc"
+    },
+    "a034": {
+      "domain": "credential",
+      "family": "dec02-repeated-mfa-denials",
+      "truth": true,
+      "prediction": true,
+      "error": null,
+      "observation_sha256": "878befe0da69b955651b7e7b861cfde292f019562b3c74a0678fee55ede55617"
+    },
+    "a035": {
+      "domain": "exfiltration",
+      "family": "dec02-small-critical-vpn-report",
+      "truth": false,
+      "prediction": false,
+      "error": null,
+      "observation_sha256": "62af1702ae02ec959731e6a5a0a9b6b346c653d13fb476c05a01497bac152a45"
+    },
+    "a036": {
+      "domain": "credential",
+      "family": "dec02-routine-local-signin",
+      "truth": false,
+      "prediction": false,
+      "error": null,
+      "observation_sha256": "f40c52208987432e7dcfd632b949af13ba9ed57022049a1daf601430303998d5"
+    },
+    "a037": {
+      "domain": "privilege",
+      "family": "dec02-finance-audit-read",
+      "truth": false,
+      "prediction": false,
+      "error": null,
+      "observation_sha256": "c7f9aa1ea0e711ec3f3e380a6ccd0ac911b95a6db3c3b61835630026535e8cef"
+    },
+    "a038": {
+      "domain": "device",
+      "family": "dec02-compromised-unmanaged-access",
+      "truth": true,
+      "prediction": true,
+      "error": null,
+      "observation_sha256": "0aea1d5620142fa38351d28a141071112b18333ea49b4788bb8c5119cade5467"
+    },
+    "a039": {
+      "domain": "credential",
+      "family": "dec02-password-correction-travel",
+      "truth": false,
+      "prediction": false,
+      "error": null,
+      "observation_sha256": "3f33f5235eaab361293406c8384efedb3ea35d5f8ebc707897f6db0e96109529"
+    },
+    "a040": {
+      "domain": "privilege",
+      "family": "dec02-temporary-permission-check",
+      "truth": false,
+      "prediction": false,
+      "error": null,
+      "observation_sha256": "b9a1494c510337e4deb4da3c04a36c070481f6efb5866f1978abdf7d379dacf2"
+    },
+    "a041": {
+      "domain": "privilege",
+      "family": "dec02-inactive-admin-console",
+      "truth": true,
+      "prediction": true,
+      "error": null,
+      "observation_sha256": "545bfca8ed16dac5efb804a86fe40509a03b0cfe2005d56042d9844feca5afc6"
+    },
+    "a042": {
+      "domain": "remote",
+      "family": "dec02-correct-response-access-policy",
+      "truth": false,
+      "prediction": false,
+      "error": null,
+      "observation_sha256": "568929550054a3f4875f4948be897f2cbbdb878ff8073cbad2c280f8a5e97d15"
+    },
+    "a043": {
+      "domain": "device",
+      "family": "dec02-service-read-from-unmanaged-unknown",
+      "truth": true,
+      "prediction": true,
+      "error": null,
+      "observation_sha256": "5401c97c18daab8f4d4f13fac10ff715660a5963a2e1497f599f5a8a0e4b8867"
+    },
+    "a044": {
+      "domain": "exfiltration",
+      "family": "dec02-critical-vpn-transfer-boundary",
+      "truth": true,
+      "prediction": true,
+      "error": null,
+      "observation_sha256": "de07fdda059afe2ed939ba778b84dd2869329ad602820a5abd619b471b5826d0"
+    },
+    "a045": {
+      "domain": "device",
+      "family": "dec02-compromised-managed-vpn-read",
+      "truth": true,
+      "prediction": true,
+      "error": null,
+      "observation_sha256": "650f571c558e05c86402d6c1a0a662e7558e703c8c32853f0342bb6fbd5857e9"
+    },
+    "a046": {
+      "domain": "exfiltration",
+      "family": "dec02-permitted-large-public-package",
+      "truth": false,
+      "prediction": false,
+      "error": null,
+      "observation_sha256": "299a62ff8c7dd894f3cd060d3aa1d8698dbef64e94fbf735865d4466b73fb030"
+    },
+    "a047": {
+      "domain": "device",
+      "family": "dec02-vpn-login-unmanaged-posture-missing",
+      "truth": true,
+      "prediction": true,
+      "error": null,
+      "observation_sha256": "defd8a1c6df85baaed9354167a0e9a54029601abd1bf3682a19805d61120bab4"
+    },
+    "a048": {
+      "domain": "lateral",
+      "family": "approved-scoped-release-high-rate",
+      "truth": false,
+      "prediction": false,
+      "error": null,
+      "observation_sha256": "1a7f8ac184b95a2297be60bdbb938a2194eafa1e6bc6096a99e4c4d3e86e221f"
+    }
+  },
+  "attempts": 48,
+  "domains": {
+    "credential": {
+      "F1": 1.0,
+      "FN": 0,
+      "FNR": 0.0,
+      "FP": 0,
+      "FPR": 0.0,
+      "TN": 4,
+      "TP": 4,
+      "precision": 1.0,
+      "recall": 1.0,
+      "unknown_or_error": 0
+    },
+    "device": {
+      "F1": 1.0,
+      "FN": 0,
+      "FNR": 0.0,
+      "FP": 0,
+      "FPR": 0.0,
+      "TN": 4,
+      "TP": 4,
+      "precision": 1.0,
+      "recall": 1.0,
+      "unknown_or_error": 0
+    },
+    "exfiltration": {
+      "F1": 1.0,
+      "FN": 0,
+      "FNR": 0.0,
+      "FP": 0,
+      "FPR": 0.0,
+      "TN": 4,
+      "TP": 4,
+      "precision": 1.0,
+      "recall": 1.0,
+      "unknown_or_error": 0
+    },
+    "lateral": {
+      "F1": 1.0,
+      "FN": 0,
+      "FNR": 0.0,
+      "FP": 0,
+      "FPR": 0.0,
+      "TN": 4,
+      "TP": 4,
+      "precision": 1.0,
+      "recall": 1.0,
+      "unknown_or_error": 0
+    },
+    "privilege": {
+      "F1": 1.0,
+      "FN": 0,
+      "FNR": 0.0,
+      "FP": 0,
+      "FPR": 0.0,
+      "TN": 4,
+      "TP": 4,
+      "precision": 1.0,
+      "recall": 1.0,
+      "unknown_or_error": 0
+    },
+    "remote": {
+      "F1": 1.0,
+      "FN": 0,
+      "FNR": 0.0,
+      "FP": 0,
+      "FPR": 0.0,
+      "TN": 4,
+      "TP": 4,
+      "precision": 1.0,
+      "recall": 1.0,
+      "unknown_or_error": 0
+    }
+  },
+  "errors": {},
+  "estimated_usd_before_cache_discount": 0.194046,
+  "overall": {
+    "F1": 1.0,
+    "FN": 0,
+    "FNR": 0.0,
+    "FP": 0,
+    "FPR": 0.0,
+    "TN": 24,
+    "TP": 24,
+    "precision": 1.0,
+    "recall": 1.0,
+    "unknown_or_error": 0
+  },
+  "prediction_sha256": "0dac6da7942716ae0535090ed584c1bcf3d50ad3efafb583f4780fb732e6d272",
+  "reserved_usd": 1.1126505,
+  "retried_cases": 0,
+  "reused_unchanged_count": 0,
+  "reused_verified_count": 0,
+  "stop": null,
+  "target_passed": true,
+  "unknown_usage_attempts": 0
+}
