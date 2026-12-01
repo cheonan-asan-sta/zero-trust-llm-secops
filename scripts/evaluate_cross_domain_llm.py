@@ -342,8 +342,8 @@ def frozen_cases():
     return {f"m{index:03}": (label, setup) for index, (label, setup) in enumerate(records, start=1)}
 
 
-def acceptance_cases():
-    path = Path(__file__).with_name("cross_domain_acceptance_20261201.json")
+def acceptance_cases(path=None):
+    path = path or Path(__file__).with_name("cross_domain_acceptance_20261201.json")
     raw = path.read_bytes()
     families = json.loads(raw.decode("utf-8-sig"))
     cases = [
@@ -487,7 +487,16 @@ def load_baseline(directory, truth, setups):
     return rows, snapshots
 
 
-async def run(directory, key_file, baseline=None, changed_actions=(), *, acceptance=False):
+async def run(
+    directory,
+    key_file,
+    baseline=None,
+    changed_actions=(),
+    *,
+    acceptance=False,
+    acceptance_fixture=None,
+    timeout_seconds=35,
+):
     key = os.environ.get("OPENAI_API_KEY") or (
         dotenv_values(key_file).get("OPENAI_API_KEY") if key_file else None
     )
@@ -495,11 +504,17 @@ async def run(directory, key_file, baseline=None, changed_actions=(), *, accepta
         raise ValueError("missing_credential")
     if acceptance and (baseline or changed_actions):
         raise ValueError("acceptance_evaluation_has_one_fixed_pass")
+    if acceptance_fixture is not None and not acceptance:
+        raise ValueError("acceptance_fixture_requires_acceptance_mode")
+    if not 35 <= timeout_seconds <= 60:
+        raise ValueError("timeout_outside_evaluation_bounds")
     if changed_actions and baseline is None:
         raise ValueError("changed_actions_require_baseline")
     directory.mkdir()
     budget = BUDGET
-    cases, provenance = acceptance_cases() if acceptance else (frozen_cases(), None)
+    cases, provenance = (
+        acceptance_cases(acceptance_fixture) if acceptance else (frozen_cases(), None)
+    )
     truth, setups = ({name: paired[index] for name, paired in cases.items()} for index in (0, 1))
     original, snapshots = load_baseline(baseline, truth, setups) if baseline else ({}, {})
     verified = {key for key in original if snapshots[key]["facts"] is not None}
@@ -517,6 +532,7 @@ async def run(directory, key_file, baseline=None, changed_actions=(), *, accepta
             "reasoning_effort": "low",
             "output_tokens": OUTPUT_LIMIT,
             "budget_usd": budget,
+            "timeout_seconds": timeout_seconds,
             "acceptance_provenance": provenance,
             "code_revision": os.environ.get("SECOPS_EVALUATION_REVISION"),
             "target_recall_and_f1": 0.95,
@@ -543,7 +559,7 @@ async def run(directory, key_file, baseline=None, changed_actions=(), *, accepta
     stop = None
     semaphore = asyncio.Semaphore(4)
     async with AsyncOpenAI(
-        api_key=key, base_url="https://api.openai.com/v1", max_retries=0, timeout=35
+        api_key=key, base_url="https://api.openai.com/v1", max_retries=0, timeout=timeout_seconds
     ) as client:
         with TemporaryDirectory(prefix="cross-domain-") as scratch:
             with patch.object(
@@ -661,6 +677,8 @@ if __name__ == "__main__":
         "--changed-action", action="append", default=[], choices=("READ", "REMOTE_ACCESS")
     )
     parser.add_argument("--acceptance", action="store_true")
+    parser.add_argument("--acceptance-fixture", type=Path)
+    parser.add_argument("--timeout-seconds", type=int, default=35)
     args = parser.parse_args()
     asyncio.run(
         run(
@@ -669,5 +687,7 @@ if __name__ == "__main__":
             args.baseline,
             args.changed_action,
             acceptance=args.acceptance,
+            acceptance_fixture=args.acceptance_fixture,
+            timeout_seconds=args.timeout_seconds,
         )
     )

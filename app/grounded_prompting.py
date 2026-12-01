@@ -100,6 +100,20 @@ and it remains unexplained, return its specific violation type with the decisive
 """.strip()
 
 OBSERVATION_ACTION_REVIEW = {
+    "LOGIN": (
+        "Review credentials and device posture separately. For a LOGIN on an unmanaged "
+        "device with explicitly unknown security posture, return UNMANAGED_DEVICE unless "
+        "a matching enrollment or maintenance scope explains that observation and there "
+        "is no independent concern. A successful password, MFA, or a known device ID "
+        "does not verify its posture. Cite device.managed and device.security_posture."
+    ),
+    "DOWNLOAD": (
+        "Check the standalone transfer finding even if the narrower critical-only Sigma "
+        "selector did not match. High and critical sensitivity both qualify. For either, "
+        "a download of at least 500 MB without a matching scope is DATA_EXFILTRATION "
+        "triage. Cite resource.sensitivity and behavior.download_volume_mb. Preserve "
+        "an applicable backup exception and distinguish public or sub-threshold data."
+    ),
     "READ": (
         "For READ, check the active exception scope before labeling device risk. "
         "When exception_context.matches_event_context is true, the recorded operational "
@@ -117,7 +131,11 @@ OBSERVATION_ACTION_REVIEW = {
         "For an unexplained count of 8 or more, record LATERAL_MOVEMENT as a triage finding. "
         "The independent Sigma high-rate selector does not gate this count check. "
         "Successful MFA and ordinary request rate may coexist with unusual resource breadth. "
-        "Keep a valid scoped rollout exception and check for any separate threat evidence."
+        "Keep a valid scoped rollout exception for the activity it explains. If the "
+        "device posture is explicitly compromised and at least 8 resources were touched, "
+        "record LATERAL_MOVEMENT even when a rollout exception covers the request. Cite "
+        "device.security_posture and behavior.distinct_resources_10m. UNKNOWN is reserved "
+        "for an unestablished finding; a recorded compromised posture is affirmative evidence."
     ),
 }
 
