@@ -120,6 +120,34 @@ class PolicyResourceChange(StrictModel):
     fields: list[str]
     current: ResourcePolicy | None
     candidate: ResourcePolicy | None
+    relaxed_controls: list[Literal[
+        "ROLE_SCOPE_EXPANDED",
+        "ACTION_SCOPE_EXPANDED",
+        "MFA_REQUIREMENT_REMOVED",
+        "MANAGED_DEVICE_REQUIREMENT_REMOVED",
+        "SIGNAL_AGE_EXTENDED",
+        "GRANT_TTL_EXTENDED",
+        "RESOURCE_SENSITIVITY_LOWERED",
+    ]] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def derive_relaxed_controls(self):
+        # Earlier saved reports contain the same policy pair without the derived field.
+        old, new = self.current, self.candidate
+        if "relaxed_controls" in self.model_fields_set or old is None or new is None:
+            return self
+        sensitivity = ("internal", "high", "critical")
+        relaxations = (
+            ("ROLE_SCOPE_EXPANDED", bool(set(new.roles) - set(old.roles))),
+            ("ACTION_SCOPE_EXPANDED", bool(set(new.actions) - set(old.actions))),
+            ("MFA_REQUIREMENT_REMOVED", old.require_mfa and not new.require_mfa),
+            ("MANAGED_DEVICE_REQUIREMENT_REMOVED", old.require_managed and not new.require_managed),
+            ("SIGNAL_AGE_EXTENDED", new.max_signal_age_seconds > old.max_signal_age_seconds),
+            ("GRANT_TTL_EXTENDED", new.grant_ttl_seconds > old.grant_ttl_seconds),
+            ("RESOURCE_SENSITIVITY_LOWERED", sensitivity.index(new.sensitivity) < sensitivity.index(old.sensitivity)),
+        )
+        self.relaxed_controls = [control for control, relaxed in relaxations if relaxed]
+        return self
 
 
 class PolicyComparisonResult(StrictModel):

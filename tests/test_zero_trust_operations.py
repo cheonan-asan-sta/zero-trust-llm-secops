@@ -1,3 +1,4 @@
+import json
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
@@ -6,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
-from app.models import SecurityEvent
+from app.models import EventAction, SecurityEvent
 from app.scenarios import synthetic_events
 from app.security import Principal, Role, get_principal
 from app.services.policy_comparison import compare_policy
@@ -361,10 +362,42 @@ def test_policy_comparison_reports_changed_resources_with_no_request_coverage(se
     assert changes["zt-new-reports"].change == "added"
     assert changes["zt-new-reports"].request_count == 0
     assert changes[documents.resource_id].fields == ["grant_ttl_seconds"]
+    assert changes[documents.resource_id].relaxed_controls == ["GRANT_TTL_EXTENDED"]
     assert changes[documents.resource_id].request_count == 1
     assert {key for key, row in changes.items() if row.change == "removed"} == {
         row.resource_id for row in current.resources if row.resource_id != documents.resource_id
     }
+
+
+def test_policy_comparison_flags_relaxed_fields_on_an_unsampled_resource(service):
+    current = service.policy
+    documents, vault = current.resources
+    relaxed_vault = vault.model_copy(update={
+        "roles": ["security-review"],
+        "actions": [EventAction.READ, EventAction.ADMIN],
+        "require_mfa": False,
+        "require_managed": False,
+        "max_signal_age_seconds": 600,
+        "grant_ttl_seconds": 60,
+        "sensitivity": "internal",
+    })
+    candidate = current.model_copy(update={"resources": [documents, relaxed_vault]})
+    result = compare_policy(current, PolicyComparisonRequest(
+        candidate_policy=candidate, events=[event()], evaluated_at=NOW,
+    ))
+    assert result.decisions_changed == 0
+    change, = result.resource_changes
+    assert change.resource_id == vault.resource_id
+    assert change.request_count == 0
+    assert change.relaxed_controls == [
+        "ROLE_SCOPE_EXPANDED", "ACTION_SCOPE_EXPANDED", "MFA_REQUIREMENT_REMOVED",
+        "MANAGED_DEVICE_REQUIREMENT_REMOVED", "SIGNAL_AGE_EXTENDED", "GRANT_TTL_EXTENDED",
+        "RESOURCE_SENSITIVITY_LOWERED",
+    ]
+    reverse = compare_policy(candidate, PolicyComparisonRequest(
+        candidate_policy=current, events=[event()], evaluated_at=NOW,
+    ))
+    assert reverse.resource_changes[0].relaxed_controls == ["ROLE_SCOPE_EXPANDED", "ACTION_SCOPE_EXPANDED"]
 
 
 def test_policy_comparison_warns_about_an_existing_grant_even_if_only_version_changes(service, tmp_path):
@@ -391,8 +424,12 @@ def test_policy_comparison_cli_verifies_report_without_replacing_it(service, tmp
     request_path = tmp_path / "request.json"
     report_path = tmp_path / "report.json"
     current_path.write_text(service.policy.model_dump_json(), encoding="utf-8")
+    documents, vault = service.policy.resources
+    candidate = service.policy.model_copy(update={"resources": [
+        documents, vault.model_copy(update={"require_mfa": False}),
+    ]})
     request = PolicyComparisonRequest(
-        candidate_policy=service.policy, events=[event()], evaluated_at=NOW,
+        candidate_policy=candidate, events=[event()], evaluated_at=NOW,
         expected_current_policy_sha256=service.policy_digest,
     )
     request_path.write_text(request.model_dump_json(), encoding="utf-8")
@@ -403,6 +440,14 @@ def test_policy_comparison_cli_verifies_report_without_replacing_it(service, tmp
     verification = ["--verify", str(report_path)]
     assert main(inputs + verification) == 0
     assert main(inputs + outputs) == 2
+    legacy = json.loads(previous)
+    assert legacy["resource_changes"][0].pop("relaxed_controls") == ["MFA_REQUIREMENT_REMOVED"]
+    report_path.write_text(json.dumps(legacy), encoding="utf-8")
+    assert main(inputs + verification) == 0
+    legacy["resource_changes"][0]["relaxed_controls"] = []
+    report_path.write_text(json.dumps(legacy), encoding="utf-8")
+    assert main(inputs + verification) == 1
+    report_path.write_bytes(previous)
     request_path.write_text(request.model_copy(update={
         "evaluated_at": NOW + timedelta(seconds=1),
     }).model_dump_json(), encoding="utf-8")

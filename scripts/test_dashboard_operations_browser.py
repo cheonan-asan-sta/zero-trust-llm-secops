@@ -255,6 +255,8 @@ def run(args, directory, report):
                     resource["roles"] = ["security-review"]
                     policy["resources"].append({**resource, "resource_id": "zt-unused-preview"})
                     break
+            vault = next(resource for resource in policy["resources"] if resource["resource_id"] == "zt-demo-vault")
+            vault["require_mfa"] = False
             fill(page, {"candidate_policy": policy, "events": [event], "evaluated_at": event["timestamp"]})
             preview = execute(page, "/zero-trust/policies/compare")
             expect(page.locator("#operationResult")).to_contain_text("판정 변경 1건")
@@ -263,6 +265,10 @@ def run(args, directory, report):
             no_coverage = page.locator("#operationResult summary").filter(has_text="zt-unused-preview")
             no_coverage.click()
             expect(no_coverage.locator("..")).to_contain_text("이 자원을 검증할 요청이 없습니다.")
+            vault_changes = page.locator("#operationResult summary").filter(has_text="zt-demo-vault")
+            expect(vault_changes).to_contain_text("비교 요청 0건 · 완화 항목 1개")
+            vault_changes.click()
+            expect(vault_changes.locator("..")).to_contain_text("MFA 요건 해제")
             check("policy_comparison_shows_reason_and_preserves_session",
                   preview["entries"][0]["candidate"]["reason_codes"] == ["RESOURCE_SCOPE_DENIED"]
                   and page.locator("#op-body-expected_current_policy_sha256").input_value()

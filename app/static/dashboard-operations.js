@@ -261,12 +261,24 @@
     if (comparison.resource_changes.length) {
       panel.append(node("h4", "바뀐 자원 설정"));
       const changeNames = {added:"추가", removed:"삭제", updated:"수정"};
+      const controlNames = {
+        ROLE_SCOPE_EXPANDED:"접근 역할 범위 확대",
+        ACTION_SCOPE_EXPANDED:"허용 동작 범위 확대",
+        MFA_REQUIREMENT_REMOVED:"MFA 요건 해제",
+        MANAGED_DEVICE_REQUIREMENT_REMOVED:"관리 기기 요건 해제",
+        SIGNAL_AGE_EXTENDED:"관측 유효기간 연장",
+        GRANT_TTL_EXTENDED:"허용 증표 수명 연장",
+        RESOURCE_SENSITIVITY_LOWERED:"자원 민감도 하향",
+      };
       const valueLabel = (value) => Array.isArray(value) ? value.join(", ") :
         typeof value === "boolean" ? (value ? "예" : "아니요") : String(value);
       comparison.resource_changes.forEach((row) => {
         const item = node("details", null, "operation-record");
-        item.append(node("summary", `${row.resource_id} · ${changeNames[row.change]} · 비교 요청 ${row.request_count}건`));
+        const relaxations = row.relaxed_controls || [];
+        const relaxationSummary = relaxations.length ? ` · 완화 항목 ${relaxations.length}개` : "";
+        item.append(node("summary", `${row.resource_id} · ${changeNames[row.change]} · 비교 요청 ${row.request_count}건${relaxationSummary}`));
         if (row.request_count === 0) item.append(node("p", "이 자원을 검증할 요청이 없습니다.", "muted"));
+        if (relaxations.length) item.append(node("p", relaxations.map((code) => controlNames[code] || code).join(" · "), "operation-message"));
         if (row.change === "updated") {
           const grid = node("dl", null, "operation-result-grid");
           for (const key of row.fields) {
