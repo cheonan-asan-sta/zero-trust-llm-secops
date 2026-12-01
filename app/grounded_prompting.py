@@ -99,6 +99,23 @@ Keep the outcome and rationale aligned. If the observed fields establish one of 
 and it remains unexplained, return its specific violation type with the decisive evidence.
 """.strip()
 
+EXPLICIT_OBSERVATION_REVIEW = """
+Apply these explicit observation checks before using NORMAL or UNKNOWN:
+1. If user.active=false on an attempted action, report ACCESS_POLICY_VIOLATION and cite
+   user.active. Matching roles, successful credentials and documented exceptions do not
+   make that identity active.
+2. If device.security_posture=compromised, report ACCESS_POLICY_VIOLATION and cite that
+   observed value. For an established remote fanout use LATERAL_MOVEMENT as the more
+   specific finding. Managed status, successful MFA and an operational exception do not
+   remove explicit compromise. Do not infer compromise from unknown posture.
+3. If action=LOGIN, mfa=failed and failed_attempts is at least 3, report
+   CREDENTIAL_ANOMALY even when primary authentication succeeded. Cite the factor
+   outcome and recorded attempt count.
+If your rationale finds the observable conditions normal and the policy checks show no
+violation, use NORMAL with HOLD_FOR_REVIEW. Missing proof of independent approval for
+an otherwise ordinary observation is not grounds for UNKNOWN on its own.
+""".strip()
+
 OBSERVATION_ACTION_REVIEW = {
     "LOGIN": (
         "Review credentials and device posture separately. For a LOGIN on an unmanaged "
@@ -345,8 +362,8 @@ def grounded_system_instructions(
     if context is None:
         instructions = f"{GROUNDED_INSTRUCTIONS}\n\n{OBSERVATION_TRIAGE_INSTRUCTIONS}"
         if review := OBSERVATION_ACTION_REVIEW.get(event.action):
-            return f"{instructions}\n\n{review}"
-        return instructions
+            instructions = f"{instructions}\n\n{review}"
+        return f"{instructions}\n\n{EXPLICIT_OBSERVATION_REVIEW}"
     facts = context.for_event(event)
     if uses_verified_remote_triage(event, facts):
         return VERIFIED_REMOTE_TRIAGE_INSTRUCTIONS
