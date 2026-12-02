@@ -135,6 +135,32 @@ def run(args, directory, report):
             finally:
                 page.unroute(audit_route)
                 page.locator("#closeDetail").click()
+            role_changed = False
+
+            def fetch_audit_with_role_change(route):
+                nonlocal role_changed
+                response = route.fetch()
+                role_changed = True
+                route.fulfill(response=response)
+
+            def fetch_current_identity(route):
+                response = route.fetch()
+                if role_changed:
+                    route.fulfill(response=response, json={**response.json(), "roles": ["metrics"]})
+                else:
+                    route.fulfill(response=response)
+
+            page.route(audit_route, fetch_audit_with_role_change)
+            page.route("**/auth/me", fetch_current_identity)
+            try:
+                page.locator("#operationResult").get_by_role("button", name="감사 기록 열기").click()
+                expect(page.locator("#detailBody")).to_contain_text("조회 중 신원이 변경됐습니다")
+                expect(page.locator("#detailBody").get_by_role("heading", name="분석 판정 출처")).to_have_count(0)
+                check("audit_link_refuses_a_role_change_during_lookup")
+            finally:
+                page.unroute("**/auth/me")
+                page.unroute(audit_route)
+                page.locator("#closeDetail").click()
             page.screenshot(path=str(args.output_dir / "analysis-operation.png"), full_page=True)
 
             # Preview only: these signed-body placeholders are never submitted.

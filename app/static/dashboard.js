@@ -236,8 +236,11 @@
       typeof left[key] === "string" && left[key].length > 0 && left[key] === right[key]);
   }
   function sameDashboardAuthority(left, right) {
-    return sameReviewIdentity(left, right) && left.roles.length === right.roles.length &&
-      left.roles.every(role => right.roles.includes(role));
+    if (!sameReviewIdentity(left, right)) return false;
+    const initialRoles = new Set(left.roles);
+    const currentRoles = new Set(right.roles);
+    return initialRoles.size === currentRoles.size &&
+      [...initialRoles].every((role) => currentRoles.has(role));
   }
   async function readReviewObservation(eventId) {
     const epoch = state.epoch;
@@ -245,7 +248,9 @@
     const response = await request(`/results/${encodeURIComponent(eventId)}`, {withMetadata: true});
     const record = checked("log", response.data);
     const after = checked("identity", await request("/auth/me"));
-    if (epoch !== state.epoch || !sameReviewIdentity(before, after)) throw new Error("조회 중 신원이 변경됐습니다. 다시 조회하세요.");
+    if (epoch !== state.epoch || !sameDashboardAuthority(before, after)) {
+      throw Object.assign(new Error("Audit authority changed"), {identityChanged: true});
+    }
     if (record.event_id !== eventId || record.tenant_id !== before.tenant_id || typeof record.analysis_id !== "string") throw new Error("조회 결과의 대상과 신원을 확인할 수 없습니다.");
     const identity = Object.fromEntries(["subject", "tenant_id", "auth_method"].map((key) => [key, before[key]]));
     return {record, identity, epoch, etag: response.etag, reviewIdentity: response.reviewIdentity, reviewMode: response.reviewMode};
@@ -761,7 +766,7 @@
       const signal = controller.signal;
       const before = checked("identity", await request("/auth/me", {signal}));
       if (!active()) return false;
-      if (!sameReviewIdentity(before, state.data.identity) || (cursor && !sameReviewIdentity(before, identity))) throw changed();
+      if (!sameDashboardAuthority(before, state.data.identity) || (cursor && !sameDashboardAuthority(before, identity))) throw changed();
       const params = new URLSearchParams({limit: "12"});
       Object.entries(filters).forEach(([key, value]) => { if (value) params.set(key, value); });
       if (cursor) params.set("cursor", cursor);
@@ -769,7 +774,7 @@
       if (!active()) return false;
       const after = checked("identity", await request("/auth/me", {signal}));
       if (!active()) return false;
-      if (!sameReviewIdentity(before, after) || !sameReviewIdentity(before, state.data.identity)) throw changed();
+      if (!sameDashboardAuthority(before, after) || !sameDashboardAuthority(before, state.data.identity)) throw changed();
       if (cursor && (!old || audit.scope !== scope || old.snapshot_id !== page.snapshot_id ||
           old.total_matches !== page.total_matches || old.snapshot_expires_at !== page.snapshot_expires_at ||
           old.snapshot_created_at !== page.snapshot_created_at || old.snapshot_mode !== page.snapshot_mode)) throw invalid();
