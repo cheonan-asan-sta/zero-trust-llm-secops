@@ -104,5 +104,20 @@
       "capacity_responses": 6,
       "report_sha256": "b1df9a139193cee14098ca144710a6d37168dc0d02ae5466c558ba60648453e9"
     }
+  },
+  "post_audit_retry_full_regression": {
+    "source_commit": "7a9a323",
+    "linux": {
+      "passed": 9269,
+      "skipped": 7,
+      "failed": 0,
+      "junit_sha256": "ddb81334b4690b07fb03d14ab20140bae7d94ddc3b1200e6ecb04148240497a0"
+    },
+    "windows": {
+      "passed": 8653,
+      "skipped": 623,
+      "failed": 0,
+      "junit_sha256": "c350789b8201d7e082a9cb680043767645bceb21cabd8c1c7883c317faba2a8d"
+    }
   }
 }
