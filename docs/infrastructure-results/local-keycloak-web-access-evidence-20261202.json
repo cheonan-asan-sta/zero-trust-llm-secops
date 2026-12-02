@@ -1,0 +1,215 @@
+{
+  "source_commit": "2f64f083c2345443a8480be88ad7c1ecde5379f1",
+  "image": "quay.io/keycloak/keycloak:26.8.0",
+  "finished_at": "2026-12-02T13:04:29.642634+09:00",
+  "container_removed": true,
+  "repeat_comparison_identical": true,
+  "paid_api_calls": 0,
+  "local_acceptance_sha256": "0aac6732448c796b656e69ce3adf42e499d0ec91633730a687b70e1922f80074",
+  "regression": {
+    "windows": {
+      "passed": 432,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "junit_sha256": "654b5dbe8fe7ecad2688517e772b2aa18caa6d17bf7ffbdc2240436ff8505186"
+    },
+    "linux": {
+      "passed": 432,
+      "failed": 0,
+      "errors": 0,
+      "skipped": 0,
+      "junit_sha256": "953ad37e5c83f49c222a70bda2d47842055f5a699797711badd0b656dab2152a"
+    }
+  },
+  "web_access_evidence": {
+    "access_review_with_authority": {
+      "accuracy": 1.0,
+      "f1": 1.0,
+      "false_positive_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "inference_errors": 0,
+      "population": 13,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tn": 4,
+      "tp": 9
+    },
+    "access_review_without_authority": {
+      "accuracy": 0.6923076923076923,
+      "f1": 0.8181818181818182,
+      "false_positive_rate": 1.0,
+      "fn": 0,
+      "fp": 4,
+      "inference_errors": 0,
+      "population": 13,
+      "precision": 0.6923076923076923,
+      "recall": 1.0,
+      "tn": 0,
+      "tp": 9
+    },
+    "cases": {
+      "approved_after_action_denial": {
+        "access_allowed": true,
+        "access_reason": "ACCESS_GRANTED",
+        "access_review_with_authority": false,
+        "access_review_without_authority": true,
+        "original_web_content_alert": false,
+        "provider_session_verified": true,
+        "status": 200,
+        "web_content_alert_with_context": false
+      },
+      "approved_after_scope_denial": {
+        "access_allowed": true,
+        "access_reason": "ACCESS_GRANTED",
+        "access_review_with_authority": false,
+        "access_review_without_authority": true,
+        "original_web_content_alert": false,
+        "provider_session_verified": true,
+        "status": 200,
+        "web_content_alert_with_context": false
+      },
+      "approved_read": {
+        "access_allowed": true,
+        "access_reason": "ACCESS_GRANTED",
+        "access_review_with_authority": false,
+        "access_review_without_authority": true,
+        "original_web_content_alert": false,
+        "provider_session_verified": true,
+        "status": 200,
+        "web_content_alert_with_context": false
+      },
+      "approved_with_untrusted_request_id": {
+        "access_allowed": true,
+        "access_reason": "ACCESS_GRANTED",
+        "access_review_with_authority": false,
+        "access_review_without_authority": true,
+        "original_web_content_alert": false,
+        "provider_session_verified": true,
+        "status": 200,
+        "web_content_alert_with_context": false
+      },
+      "different_action": {
+        "access_allowed": false,
+        "access_reason": "SCOPE_DENIED",
+        "access_review_with_authority": true,
+        "access_review_without_authority": true,
+        "original_web_content_alert": true,
+        "provider_session_verified": true,
+        "status": 403,
+        "web_content_alert_with_context": true
+      },
+      "different_resource": {
+        "access_allowed": false,
+        "access_reason": "SCOPE_DENIED",
+        "access_review_with_authority": true,
+        "access_review_without_authority": true,
+        "original_web_content_alert": true,
+        "provider_session_verified": true,
+        "status": 403,
+        "web_content_alert_with_context": true
+      },
+      "ended_provider_session": {
+        "access_allowed": null,
+        "access_reason": null,
+        "access_review_with_authority": true,
+        "access_review_without_authority": true,
+        "original_web_content_alert": true,
+        "provider_session_verified": false,
+        "status": 401,
+        "web_content_alert_with_context": true
+      },
+      "insufficient_current_role": {
+        "access_allowed": null,
+        "access_reason": null,
+        "access_review_with_authority": true,
+        "access_review_without_authority": true,
+        "original_web_content_alert": true,
+        "provider_session_verified": true,
+        "status": 403,
+        "web_content_alert_with_context": true
+      },
+      "missing_credentials": {
+        "access_allowed": null,
+        "access_reason": null,
+        "access_review_with_authority": true,
+        "access_review_without_authority": true,
+        "original_web_content_alert": true,
+        "provider_session_verified": false,
+        "status": 401,
+        "web_content_alert_with_context": true
+      },
+      "previously_consumed_grant": {
+        "access_allowed": false,
+        "access_reason": "GRANT_ALREADY_USED",
+        "access_review_with_authority": true,
+        "access_review_without_authority": true,
+        "original_web_content_alert": false,
+        "provider_session_verified": true,
+        "status": 403,
+        "web_content_alert_with_context": false
+      },
+      "revoked_gateway_session": {
+        "access_allowed": false,
+        "access_reason": "SESSION_NOT_AUTHORIZED",
+        "access_review_with_authority": true,
+        "access_review_without_authority": true,
+        "original_web_content_alert": true,
+        "provider_session_verified": true,
+        "status": 403,
+        "web_content_alert_with_context": true
+      },
+      "stale_provider_roles": {
+        "access_allowed": null,
+        "access_reason": null,
+        "access_review_with_authority": true,
+        "access_review_without_authority": true,
+        "original_web_content_alert": true,
+        "provider_session_verified": false,
+        "status": 401,
+        "web_content_alert_with_context": true
+      },
+      "unknown_grant": {
+        "access_allowed": false,
+        "access_reason": "GRANT_INVALID",
+        "access_review_with_authority": true,
+        "access_review_without_authority": true,
+        "original_web_content_alert": true,
+        "provider_session_verified": true,
+        "status": 403,
+        "web_content_alert_with_context": true
+      }
+    },
+    "gateway_access_content_detector_with_context": {
+      "accuracy": 0.9230769230769231,
+      "f1": 0.9411764705882353,
+      "false_positive_rate": 0.0,
+      "fn": 1,
+      "fp": 0,
+      "inference_errors": 0,
+      "population": 13,
+      "precision": 1.0,
+      "recall": 0.8888888888888888,
+      "tn": 4,
+      "tp": 8
+    },
+    "gateway_access_content_detector_without_context": {
+      "accuracy": 0.9230769230769231,
+      "f1": 0.9411764705882353,
+      "false_positive_rate": 0.0,
+      "fn": 1,
+      "fp": 0,
+      "inference_errors": 0,
+      "population": 13,
+      "precision": 1.0,
+      "recall": 0.8888888888888888,
+      "tn": 4,
+      "tp": 8
+    },
+    "lost_existing_content_alerts": 0,
+    "lost_threat_access_reviews": 0,
+    "new_access_review_false_positives": 0,
+    "scope": "local protected-access controls, not an independent web payload benchmark"
+  }
+}

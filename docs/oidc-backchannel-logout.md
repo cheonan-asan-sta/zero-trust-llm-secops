@@ -35,3 +35,5 @@ python -m pytest -q tests/test_oidc_backchannel_logout.py tests/test_verified_se
 Keycloak 26.8.0과 앱을 전용 Docker 내부망에 띄웠습니다. 정상 토큰으로 정책을 조회하고 실제 Keycloak 로그아웃을 실행했습니다. 그 세션의 이전 토큰은 401이었고, 같은 계정의 두 번째 세션과 다른 테넌트는 200을 유지했습니다. 새 로그인도 200이었습니다. 앱을 재시작한 뒤 같은 DB에 회수 기록 1건이 남았고 기존 토큰만 계속 거절됐습니다. 11개 검증을 통과했고 전용 시험 자원을 정리했습니다. [Keycloak 연동 결과](infrastructure-results/keycloak-oidc-backchannel-20261202.json)
 
 첫 Docker 준비 시험에서는 65초 동안 Keycloak이 열리지 않아 앱의 로그아웃 경로에 들어가지 못했습니다. 시험 기동 대기를 조정한 뒤 같은 앱 소스로 연동을 확인했습니다. OIDC·기존 권한·저장소 집중 시험은 Linux와 Windows에서 각각 132건 통과했습니다.
+
+로컬 보호 자원 API에서도 Keycloak의 현재 세션과 실제 자원 접근 결과를 요청별로 결합해 검증했습니다. [요청 결합 방법과 접근 확인 경보 비교](extra-local-keycloak-web-access-evidence-20261202.md)
