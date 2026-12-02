@@ -298,8 +298,14 @@ def capture_hybrid_routing():
         _routing.reset(token)
 
 
+def _provider_timeout(error: Exception) -> bool:
+    return isinstance(error, (TimeoutError, APITimeoutError)) or (
+        isinstance(error, APIStatusError) and error.status_code == 408
+    )
+
+
 def _fallback_reason(error: Exception) -> HybridFallbackReason:
-    if isinstance(error, (TimeoutError, APITimeoutError)):
+    if _provider_timeout(error):
         return "timeout"
     if isinstance(error, (StructuredResponseFailure, GroundingValidationFailure)):
         return "invalid_response"
@@ -309,7 +315,7 @@ def _fallback_reason(error: Exception) -> HybridFallbackReason:
 
 
 def _provider_unavailable(error: Exception) -> bool:
-    return isinstance(error, (TimeoutError, APIConnectionError)) or (
+    return _provider_timeout(error) or isinstance(error, APIConnectionError) or (
         isinstance(error, APIStatusError) and (error.status_code == 429 or error.status_code >= 500)
     )
 

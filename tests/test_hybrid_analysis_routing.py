@@ -6,7 +6,7 @@ from uuid import uuid4
 
 import httpx
 import pytest
-from openai import APIConnectionError, APITimeoutError
+from openai import APIConnectionError, APIStatusError, APITimeoutError
 from prometheus_client import REGISTRY
 from test_audit_query_admission import api as api  # noqa: PLC0414
 
@@ -30,6 +30,10 @@ class LocalModel:
             await asyncio.Event().wait()
         if event.event_id == "sdk-timeout":
             raise APITimeoutError(request)
+        if event.event_id == "http-timeout":
+            raise APIStatusError(
+                PRIVATE_PROVIDER_DETAIL, response=httpx.Response(408, request=request), body=None,
+            )
         if event.event_id == "provider":
             raise APIConnectionError(message=PRIVATE_PROVIDER_DETAIL, request=request)
         if event.event_id == "parse":
@@ -131,7 +135,8 @@ def test_recent_hybrid_summary_uses_the_same_half_open_window_as_audit_pages(api
     assert overview.hybrid_routing.latency_by_route["rule_fallback"].p95_ms == 60000
 
 
-def test_provider_cooldown_is_reported_and_searchable_through_the_api(api, monkeypatch):
+@pytest.mark.parametrize("timeout_id", ["sdk-timeout", "http-timeout"])
+def test_provider_cooldown_is_reported_and_searchable_through_the_api(api, monkeypatch, timeout_id):
     analyzer = HybridAnalyzer(Settings(
         _env_file=None, hybrid_review_all=True, hybrid_provider_failure_threshold=1,
     ), llm=LocalModel())
@@ -139,7 +144,7 @@ def test_provider_cooldown_is_reported_and_searchable_through_the_api(api, monke
     metric = "secops_hybrid_analysis_routes_total"
     tags = {"state": "rule_fallback", "fallback_reason": "provider_cooldown"}
     before = REGISTRY.get_sample_value(metric, tags) or 0
-    for event_id, expected in [("sdk-timeout", "timeout"), ("model-success", "provider_cooldown")]:
+    for event_id, expected in [(timeout_id, "timeout"), ("model-success", "provider_cooldown")]:
         response = api.client.post(
             "/analysis", json=fixture_event(event_id).model_dump(mode="json"), headers=api.headers,
         )
@@ -163,6 +168,7 @@ def test_provider_cooldown_is_reported_and_searchable_through_the_api(api, monke
         ("model-success", None),
         ("time-budget", "timeout"),
         ("sdk-timeout", "timeout"),
+        ("http-timeout", "timeout"),
         ("provider", "provider_error"),
         ("parse", "invalid_response"),
         ("grounding", "invalid_response"),
