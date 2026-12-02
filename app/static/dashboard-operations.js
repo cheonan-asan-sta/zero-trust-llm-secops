@@ -409,7 +409,7 @@
       .filter(([key]) => key !== "ground_truth").map(([key, item]) => [key, stripLabels(item)]));
     return value;
   }
-  async function bindVersion(command) {
+  async function bindVersion(command, isCurrent) {
     const path = command.path.split("?")[0];
     const body = command.body;
     let record;
@@ -420,7 +420,9 @@
       )) {
         throw new Error("재전송 분석 기록을 다시 열어 현재 검토 상태를 확인하세요.");
       }
-      const observation = observedReview?.record.event_id === eventId ? observedReview : await ctx.readReviewObservation(eventId);
+      const observation = observedReview?.record.event_id === eventId ?
+        observedReview : await ctx.readReviewObservation(eventId, isCurrent);
+      if (!isCurrent()) return null;
       if (observation.reviewMode !== "conditional") throw new Error("현재 서버에서는 버전을 확인한 검토를 사용할 수 없습니다. 관리자에게 문의하세요.");
       if (observation.epoch !== current().epoch || !/^"r1-[a-f0-9]{64}"$/.test(observation.etag || "") ||
           !/^[a-f0-9]{64}$/.test(observation.reviewIdentity || "")) throw new Error("검토용 조회 버전과 신원을 확인할 수 없습니다. 다시 조회하세요.");
@@ -449,6 +451,7 @@
       if (inputs.some((i) => i.key === "expected_version")) body.expected_version = record.version;
       if (inputs.some((i) => i.key === "expected_attempt_count")) body.expected_attempt_count = record.attempt_count;
     }
+    if (!isCurrent()) return null;
     inputs.filter((i) => i.input.readOnly).forEach((i) => {
       i.input.value = i.key === "reviewer" && command.review ? command.review.identity.subject : body?.[i.key] ?? "";
     });
@@ -478,6 +481,8 @@
     const epoch = current().epoch, ticket = ++sequence;
     invalidate();
     const revision = intentRevision;
+    const active = () => epoch === current().epoch && ticket === sequence &&
+      revision === intentRevision && !root.hidden;
     try {
       const form = document.getElementById("operationForm");
       if (!form.reportValidity()) return;
@@ -486,8 +491,8 @@
         throw new Error("유효 시작 시각을 현재보다 늦게 지정하세요. 소급 등록은 허용되지 않습니다.");
       }
       busy = true; sync();
-      const bound = isWrite() ? await bindVersion(command) : null;
-      if (epoch !== current().epoch || ticket !== sequence || revision !== intentRevision) return;
+      const bound = isWrite() ? await bindVersion(command, active) : null;
+      if (!active()) return;
       if (command.path.startsWith("/analysis")) command.body = stripLabels(command.body);
       if (!isWrite()) {
         const value = await request(command.path, {method: "GET", timeoutMs: 120000});
@@ -518,7 +523,7 @@
       message(command.review ? "조회한 분석과 신원에만 검토를 적용합니다. 변경이 있으면 다시 조회해야 합니다." :
         "검토한 버전으로 실행합니다. 중간에 기록이 변경되면 서버가 거부합니다.");
     } catch (error) {
-      if (epoch === current().epoch && ticket === sequence) { invalidate(); message(failure(error, false), true); }
+      if (active()) { invalidate(); message(failure(error, false), true); }
     } finally {
       if (epoch === current().epoch && ticket === sequence) { busy = false; sync(); }
     }

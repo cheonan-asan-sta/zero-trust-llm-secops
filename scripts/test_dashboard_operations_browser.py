@@ -415,6 +415,18 @@ def run(args, directory, report):
             operation(page, "/results/{event_id}/review", "PATCH")
             page.locator("#op-path-event_id").fill(result["event_id"])
             fill(page, {"status": "RESOLVED", "note": "Checked synthetic event evidence"})
+            prepare_reads = []
+            prepare_path = base + "/results/" + result["event_id"]
+            page.route(prepare_path, require_one_audit_retry(prepare_reads))
+            try:
+                with page.expect_response(lambda response: response.url == prepare_path and response.status == 503):
+                    page.locator("#operationPrepare").click()
+                fill(page, {"note": "Updated synthetic evidence note while waiting"})
+                expect(page.locator("#operationPrepare")).to_be_enabled()
+                expect(page.locator("#operationConfirmation")).not_to_be_visible()
+                check("editing_review_input_cancels_waiting_audit_get", prepare_reads == [("GET", prepare_path)])
+            finally:
+                page.unroute(prepare_path)
             reviewed = execute(page, "/results/" + result["event_id"] + "/review")
             check("operator_review_preserves_original_analysis_route",
                   reviewed["hybrid_routing"] == result["hybrid_routing"])
