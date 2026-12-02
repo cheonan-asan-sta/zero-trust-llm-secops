@@ -1,0 +1,47 @@
+{
+  "external_api_calls": 0,
+  "cloud_calls": 0,
+  "linux_full_regression": {
+    "source_commit": "116abe7b8775ac6c90b43ccf4f9e53ac02976633",
+    "passed": 9266,
+    "skipped": 7,
+    "failed": 0,
+    "errors": 0,
+    "junit": "runtime/extra-116abe7-20261202-linux.xml",
+    "junit_sha256": "a1dd0fcadb241c59e2e9f5962a0ce3733e2ed35dc1f008bfbb15d482111fb161"
+  },
+  "windows_full_regression": {
+    "source_commit": "116abe7b8775ac6c90b43ccf4f9e53ac02976633",
+    "passed": 8650,
+    "skipped": 623,
+    "failed": 0,
+    "errors": 0,
+    "junit": "runtime/extra-116abe7-20261202-windows.xml",
+    "junit_sha256": "24cc306ea5fe53eec34ecdc235393c8efd3ed861c29d1f7ece5bbdaa34df5f1f"
+  },
+  "local_monitoring_acceptance": {
+    "source_commit": "04f7527",
+    "persisted_analyses": 17,
+    "local_http_408": 2,
+    "local_wait_timeouts": 2,
+    "deferred_reviews": 5,
+    "completed_reviews": 8,
+    "api_and_audit_review_holds": 9,
+    "routing_alerts_fired_and_resolved": true,
+    "scrape_recovery_confirmed": true,
+    "processes_shut_down": true,
+    "report": "runtime/hybrid-408-alert-flow-20261202/progress.json",
+    "report_sha256": "55c1c8439c884ef57d88dfb11aad5fc1ce3a6ccc2fd600ef51811e0f9033ed7b"
+  },
+  "browser_regression": {
+    "product_source_commit": "04f7527",
+    "operations_test_commit": "9401f54da3aa79a2810f84d30b6033f59c701370",
+    "operations_passed": 197,
+    "dashboard_passed": 59,
+    "failed": 0,
+    "operations_report": "runtime/extra-04f7527-operations-review-20261202/report.json",
+    "operations_report_sha256": "62de8946a33fca42d7f5a2f73a87aac77a0554c57bf6383c1135db975d997b70",
+    "dashboard_report": "runtime/extra-04f7527-dashboard-20261202/report.json",
+    "dashboard_report_sha256": "1049049f8f172abd3ad2daa4d67c6d52acb3ebf6585a28015669c8b1eb0cbe7e"
+  }
+}
