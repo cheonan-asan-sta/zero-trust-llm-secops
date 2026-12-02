@@ -107,7 +107,10 @@ async function request(path, options = {}) {
     if (epoch !== state.epoch) throw new DOMException("연결이 변경됐습니다.", "AbortError");
     if (!response.ok && !(options.allowDenied && response.status === 403)) {
       const detail = typeof data.detail === "string" ? data.detail.slice(0, 500) : `요청 실패 (${response.status})`;
-      throw Object.assign(new Error(credential ? detail.split(credential).join("[REDACTED]") : detail), {status: response.status});
+      const safeDetail = credential ? detail.split(credential).join("[REDACTED]") : detail;
+      throw Object.assign(new Error(safeDetail), {
+        status: response.status, detail: safeDetail, retryAfter: response.headers.get("Retry-After")
+      });
     }
     return options.withMetadata ? {data, etag: response.headers.get("ETag"),
       reviewIdentity: response.headers.get("X-Review-Identity"), reviewMode: response.headers.get("X-Review-Mode")} :
@@ -117,6 +120,13 @@ async function request(path, options = {}) {
     options.signal?.removeEventListener("abort", abort);
     state.controllers.delete(controller);
   }
+}
+
+function readAudit(path, {epoch, signal, withMetadata}) {
+  return CollectionView.retryAuditRead(
+    () => request(path, {epoch, signal, withMetadata}),
+    () => state.epoch === epoch && !signal?.aborted
+  );
 }
 
 function setHealth(health) {
@@ -367,7 +377,7 @@ async function openResult(eventId, shouldScroll = true) {
   const active = () => epoch === state.epoch && sequence === state.resultSequence;
   try {
     const before = await request("/auth/me", {epoch});
-    const response = await request(`/results/${encodeURIComponent(eventId)}`, {withMetadata: true, epoch});
+    const response = await readAudit(`/results/${encodeURIComponent(eventId)}`, {withMetadata: true, epoch});
     const after = await request("/auth/me", {epoch});
     if (!active()) return;
     if (!sameIdentity(before, after) || !sameIdentity(before, state.identity)) throw Object.assign(new Error("조회 중 신원이 변경됐습니다."), {reviewCaller: true});
@@ -580,7 +590,7 @@ async function loadHistoryPage(index = 0, cursor = null) {
     if ($("historySearch").value.trim()) params.set("q", $("historySearch").value.trim());
     if ($("historyAnalyzer").value) params.set("analyzer", $("historyAnalyzer").value);
     if (cursor) params.set("cursor", cursor);
-    const page = checkedHistoryPage(await request("/audit/results?" + params, options), index, before);
+    const page = checkedHistoryPage(await readAudit("/audit/results?" + params, options), index, before);
     if (!active()) return;
     const after = await request("/auth/me", options);
     if (!active()) return;

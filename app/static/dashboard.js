@@ -234,20 +234,12 @@
     }
   }
 
-  async function readAudit(path, {signal, withMetadata}) {
+  function readAudit(path, {signal, withMetadata}) {
     const epoch = state.epoch;
-    const options = {signal, withMetadata};
-    try {
-      return await request(path, options);
-    } catch (error) {
-      if (error.status !== 503 || error.retryAfter !== "1" ||
-          error.detail !== "Audit query capacity is temporarily exhausted") throw error;
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      if (state.epoch !== epoch || signal?.aborted) {
-        throw new DOMException("Audit query changed", "AbortError");
-      }
-      return request(path, options);
-    }
+    return CollectionView.retryAuditRead(
+      () => request(path, {signal, withMetadata}),
+      () => state.epoch === epoch && !signal?.aborted
+    );
   }
 
   function sameReviewIdentity(left, right) {

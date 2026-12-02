@@ -88,6 +88,17 @@ def run(args, directory, report):
                     assert time.monotonic() < deadline, "browser interception not received"
                     page.wait_for_timeout(10)
 
+            def one_capacity_response(seen):
+                def route_read(route):
+                    seen.append((route.request.method, route.request.url))
+                    if len(seen) == 1:
+                        route.fulfill(status=503, headers={"Retry-After": "1"}, json={
+                            "detail": "Audit query capacity is temporarily exhausted",
+                        })
+                    else:
+                        route.continue_()
+                return route_read
+
             first = read(connect)
             ids = [r["analysis_id"] for r in first["items"]]
             check(
@@ -98,6 +109,15 @@ def run(args, directory, report):
             )
             expect(page.locator("#historyPage")).to_have_text("1 / 12 페이지")
             check("first_previous_disabled", page.locator("#historyPrevious").is_disabled())
+
+            attempts = []
+            page.route(PATTERN, one_capacity_response(attempts))
+            try:
+                first = reload()
+                check("workbench_history_retries_same_get_once",
+                      len(attempts) == 2 and attempts[0] == attempts[1] and attempts[0][0] == "GET")
+            finally:
+                page.unroute(PATTERN)
 
             observation = page.request.get(base + "/results/page-event-136", headers=admin)
             winner = page.request.patch(
@@ -136,7 +156,15 @@ def run(args, directory, report):
                 and previous["items"][0]["review_status"] == "PENDING",
             )
             row = page.locator("#historyBody tr").filter(has_text="page-event-136")
-            row.get_by_role("button", name="열기", exact=True).click()
+            details = []
+            detail_url = base + "/results/page-event-136"
+            page.route(detail_url, one_capacity_response(details))
+            try:
+                with page.expect_response(lambda response: response.url == detail_url and response.status == 200):
+                    row.get_by_role("button", name="열기", exact=True).click()
+                check("workbench_detail_retries_same_get_once", details == [("GET", detail_url)] * 2)
+            finally:
+                page.unroute(detail_url)
             expect(page.locator("#reviewNoteInput")).to_have_value("Committed after list snapshot")
             check(
                 "historical_list_opens_current_detail_for_review",
