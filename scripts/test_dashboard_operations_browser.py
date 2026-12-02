@@ -184,10 +184,16 @@ def run(args, directory, report):
                 check(f"{case_id}_audit_matches", audit["analysis_id"] == analysis["analysis_id"]
                       and audit["hybrid_routing"] == analysis["hybrid_routing"]
                       == {"state": "rule_fallback", "fallback_reason": cause})
+                check(f"{case_id}_requires_review_in_api_and_audit", all(
+                    record["policy_decision"]["action"] == "HOLD_FOR_REVIEW"
+                    and record["policy_decision"]["requires_human_review"] is True
+                    for record in (analysis, audit)
+                ))
                 page.get_by_role("link", name="로그 탐색").click()
                 page.locator("#refresh").click()
                 event_row = page.locator("#logRows tr").filter(has_text=case_id)
                 expect(event_row).to_contain_text("규칙 전환")
+                expect(event_row).to_contain_text("검토 후 결정")
                 event_row.get_by_role("button", name=f"{case_id} 상세").click()
                 expect(page.locator("#detailBody")).to_contain_text("모델 검토 실패 · 규칙 판정")
                 expect(page.locator("#detailBody")).to_contain_text(label)
@@ -609,7 +615,7 @@ def run(args, directory, report):
             expect(page.locator("#operationJobs")).not_to_contain_text("QUEUED", timeout=45000)
 
             for event_id, expected in [
-                ("demo-model-timeout-cooldown-1", "timeout"),
+                ("demo-model-http408", "timeout"),
                 ("demo-model-timeout-cooldown-2", "timeout"),
                 ("demo-provider-not-called", "provider_cooldown"),
             ]:

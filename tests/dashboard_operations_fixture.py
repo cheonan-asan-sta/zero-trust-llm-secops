@@ -37,6 +37,9 @@ def main():
     if args.hybrid_routing:
         import asyncio
 
+        import httpx
+        from openai import APIStatusError
+
         from app import main as api
         from app.analyzers.hybrid import HybridAnalyzer
         from app.analyzers.rule_based import RuleBasedAnalyzer
@@ -47,6 +50,11 @@ def main():
 
         class LocalModel:
             async def analyze(self, event):
+                if event.event_id == "demo-model-http408":
+                    request = httpx.Request("POST", "http://fixture.invalid/model")
+                    raise APIStatusError(
+                        "Local provider timeout", response=httpx.Response(408, request=request), body=None,
+                    )
                 if event.event_id.startswith("demo-model-timeout"):
                     await asyncio.Event().wait()
                 if event.event_id == "demo-model-invalid":
