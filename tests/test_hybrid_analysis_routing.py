@@ -16,7 +16,7 @@ from app.analyzers.rule_based import RuleBasedAnalyzer
 from app.analyzers.structured_response import ResponseDiagnostics, StructuredResponseFailure
 from app.config import Settings
 from app.grounded_prompting import GroundingValidationFailure
-from app.models import HybridAnalysisRouting
+from app.models import HybridAnalysisRouting, RecommendedAction
 from app.scenarios import synthetic_events
 from app.services.audit import _summarize
 
@@ -160,6 +160,22 @@ def test_provider_cooldown_is_reported_and_searchable_through_the_api(api, monke
     }, headers=api.headers).json()
     assert [item["event_id"] for item in found["items"]] == ["model-success"]
     assert REGISTRY.get_sample_value(metric, tags) == before + 1
+
+
+def test_model_failure_replaces_allow_with_review_in_the_response_and_audit(api, monkeypatch):
+    analyzer = HybridAnalyzer(
+        Settings(_env_file=None, hybrid_review_all=True), llm=LocalModel(),
+    )
+    monkeypatch.setattr(main, "get_analyzer", lambda: analyzer)
+    event = fixture_event("http-timeout")
+    assert RuleBasedAnalyzer().assess(event).recommended_action == RecommendedAction.ALLOW
+    response = api.client.post("/analysis", json=event.model_dump(mode="json"), headers=api.headers)
+    assert response.status_code == 200
+    result = response.json()
+    assert result["assessment"]["recommended_action"] == RecommendedAction.HOLD_FOR_REVIEW
+    assert result["policy_decision"]["action"] == RecommendedAction.HOLD_FOR_REVIEW
+    assert result["policy_decision"]["requires_human_review"] is True
+    assert api.client.get(f"/results/{event.event_id}", headers=api.headers).json() == result
 
 
 @pytest.mark.parametrize(

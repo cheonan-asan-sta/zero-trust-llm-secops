@@ -333,6 +333,11 @@ def _rule_fallback(
             ),
             "rationale": baseline.rationale
             + " LLM 교차 검토를 완료하지 못해 사람 검토로 전환합니다.",
+            "recommended_action": (
+                RecommendedAction.HOLD_FOR_REVIEW
+                if baseline.recommended_action == RecommendedAction.ALLOW
+                else baseline.recommended_action
+            ),
             "requires_human_review": True,
         }
     )
