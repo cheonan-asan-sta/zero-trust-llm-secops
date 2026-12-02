@@ -191,5 +191,18 @@
       "failed": 0,
       "junit_sha256": "6af94cc15d708d2af42d41e35adbe31d2f08a0b9c618cb9cb458c9aa8c9e124a"
     }
+  },
+  "review_preparation_audit_retry_cancellation": {
+    "product_commit": "a6a30fd",
+    "failed": 0,
+    "external_api_calls": 0,
+    "linux_dashboard": {
+      "passed": 204,
+      "report_sha256": "9c5244fff93aaf29edd6c003c6ff665d696e6f68fe0b909d5dfc138ce5a91b51"
+    },
+    "windows_dashboard": {
+      "passed": 196,
+      "report_sha256": "f77968d99a36c93e59f25dfcbfaf9dab87e4d7c5d1722b7639acec757813556f"
+    }
   }
 }
