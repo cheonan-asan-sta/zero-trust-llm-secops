@@ -265,6 +265,28 @@ def evaluate_policy_signals(
     return PolicySignals(risk, reasons, evidence, matched, deny, hold, step_up)
 
 
+@contextmanager
+def _checked_policy_transaction(path: Path, limits: JournalLimits, *, write: bool):
+    try:
+        with policy_journal.transaction(path, limits, write=write) as transaction:
+            latest = {}
+            for entry in transaction[1]:
+                if entry["kind"] == "decision":
+                    current = SessionDecision.model_validate(entry["session"])
+                    key = (current.tenant_id, current.session_id)
+                    _validate_security_transition(latest.get(key), current, entry)
+                    latest[key] = current
+                elif entry["kind"] == "observation":
+                    ObservationApplication.model_validate(entry)
+                elif entry["kind"] != "access":
+                    raise JournalUnavailable("unknown journal entry")
+            yield transaction, latest
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        if isinstance(exc, SessionConflict):
+            raise
+        raise JournalUnavailable("zero trust journal is unavailable") from exc
+
+
 class ZeroTrustOperations:
     """SQLite transactions serialize decisions, revocations and single-use resource access.
 
@@ -288,29 +310,8 @@ class ZeroTrustOperations:
         policy_journal.initialize(path, self.journal_limits)
 
     @contextmanager
-    def _checked_transaction(self, *, write: bool):
-        try:
-            with policy_journal.transaction(self.path, self.journal_limits, write=write) as transaction:
-                latest = {}
-                for entry in transaction[1]:
-                    if entry["kind"] == "decision":
-                        current = SessionDecision.model_validate(entry["session"])
-                        key = (current.tenant_id, current.session_id)
-                        _validate_security_transition(latest.get(key), current, entry)
-                        latest[key] = current
-                    elif entry["kind"] == "observation":
-                        ObservationApplication.model_validate(entry)
-                    elif entry["kind"] != "access":
-                        raise JournalUnavailable("unknown journal entry")
-                yield transaction, latest
-        except (OSError, ValueError, KeyError, TypeError) as exc:
-            if isinstance(exc, SessionConflict):
-                raise
-            raise JournalUnavailable("zero trust journal is unavailable") from exc
-
-    @contextmanager
     def _transaction(self, *, write: bool = True):
-        with self._checked_transaction(write=write) as (transaction, _):
+        with _checked_policy_transaction(self.path, self.journal_limits, write=write) as (transaction, _):
             yield transaction
 
     @staticmethod
@@ -372,7 +373,7 @@ class ZeroTrustOperations:
 
     def current_policy_grants(self, principal: Principal, *, now: datetime | None = None) -> CurrentPolicyGrantInventory:
         """Count a tenant's unused grants from the validated, read-only journal snapshot."""
-        with self._checked_transaction(write=False) as ((_, entries, _), validated):
+        with _checked_policy_transaction(self.path, self.journal_limits, write=False) as ((_, entries, _), validated):
             measured_at = now or datetime.now(UTC)
             digest = self.policy_digest
             consumed = {entry.get("grant_hash") for entry in entries if entry["kind"] == "access" and entry.get("allowed")}
