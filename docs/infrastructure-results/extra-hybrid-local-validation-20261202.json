@@ -58,5 +58,51 @@
     "operations_report_sha256": "62de8946a33fca42d7f5a2f73a87aac77a0554c57bf6383c1135db975d997b70",
     "dashboard_report": "runtime/extra-04f7527-dashboard-20261202/report.json",
     "dashboard_report_sha256": "1049049f8f172abd3ad2daa4d67c6d52acb3ebf6585a28015669c8b1eb0cbe7e"
+  },
+  "transport_reset_regression": {
+    "source_commit": "8a65141",
+    "focused_passed_each_platform": 188,
+    "linux_full": {
+      "passed": 9269,
+      "skipped": 7,
+      "failed": 0,
+      "junit_sha256": "64457ed22f10739a795f68dbfdfb69760c8a992df4a91a9b8fe5901f0799cbb9"
+    },
+    "windows_first_full": {
+      "passed": 8644,
+      "skipped": 623,
+      "failed": 9,
+      "failure": "Windows launcher set AWS_PROFILE to an empty string",
+      "junit_sha256": "fb5e59cbaea7c17935ac80051c0602ecc71f0582452d5066f0011f812d9be604"
+    },
+    "windows_focused_after_unsetting_profile": {
+      "passed": 53,
+      "skipped": 1,
+      "failed": 0,
+      "junit_sha256": "d49059caa5fec3f9f0053bf9457856908c8e8c9ddcee522ca18b9af0a2a280de"
+    }
+  },
+  "audit_read_backpressure": {
+    "product_commit": "7a9a323",
+    "operations_browser_passed": 202,
+    "browser_report": "runtime/extra-audit-pressure-dashboard-final-20261202/report.json",
+    "browser_report_sha256": "1f52a61a21b59602de4b21873ab8a089e02901c14bf1d2bc40f9e96f87c721ac",
+    "interrupted_run": {
+      "verified_episodes_before_failure": 992,
+      "verified_audits_before_failure": 8928,
+      "failure": "audit read did not match analysis response, specific response unrecorded",
+      "report_sha256": "b6a33767941d69c7358c10d1b30effa3df780a0e3b5108ab048d184b8a080703"
+    },
+    "strict_control": {
+      "failure_status": 503,
+      "retry_after_seconds": 1,
+      "report_sha256": "214162228f1823d9e23fa8a25c188b6276e512e66b52501af5e3d89605a71ae6"
+    },
+    "retry_control": {
+      "completed_episodes": 3,
+      "matched_analysis_and_audit_records": 27,
+      "capacity_responses": 6,
+      "report_sha256": "b1df9a139193cee14098ca144710a6d37168dc0d02ae5466c558ba60648453e9"
+    }
   }
 }
