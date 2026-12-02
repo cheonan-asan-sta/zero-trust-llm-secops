@@ -155,6 +155,8 @@ def test_chunked_body_is_forwarded_unchanged_and_hashed_as_one_request():
     ([{'type':'http.request','body':b'partial','more_body':True},{'type':'http.disconnect'}],{},'disconnected',400),
     ([{'type':'http.request','body':b'','more_body':True}]*2,{'max_chunks':2},'chunk_limit',413),
     ([{'type':'http.request','body':'not-bytes'}],{},'invalid_body_stream',400),
+    ([{}],{},'invalid_body_stream',400),
+    ([None],{},'invalid_body_stream',400),
     ([{'type':'http.request','body':b'','more_body':'false'}],{},'invalid_body_stream',400),
     ([{'type':'http.request','body':b'','more_body':False}],{'wait':True},'body_timeout',408),
 ])
@@ -197,16 +199,21 @@ def test_only_scoped_collector_can_read_detached_request_for_review(tmp_path):
         lab.pipeline.request_for(request_id,wrong)
 
 
-def test_handler_failure_before_response_is_recorded_without_exposing_exception_text():
+@pytest.mark.parametrize('mode',['exception','no_response','body_without_status'])
+def test_handler_failure_before_response_is_recorded_without_exposing_exception_text(mode):
     captures,sent = [],[]
     async def application(_scope,_receive,_send):
-        raise RuntimeError('private-exception-value')
+        if mode == 'exception':
+            raise RuntimeError('private-exception-value')
+        if mode == 'body_without_status':
+            await _send({'type':'http.response.body','body':b'private-exception-value'})
     async def receive(): return {'type':'http.request','body':b'body','more_body':False}
     async def send(message): sent.append(message)
     app = RequestCaptureMiddleware(application,captures.append)
     asyncio.run(app({'type':'http','method':'POST','raw_path':b'/a','query_string':b'',
         'client':('127.0.0.1',1),'headers':[]},receive,send))
-    assert sent[0]['status'] == 500 and b'private-exception-value' not in sent[-1]['body']
+    assert len(sent) == 2 and sent[0]['status'] == 500
+    assert b'private-exception-value' not in sent[-1]['body']
     assert captures[0].body_complete and captures[0].capture_state == 'application_error'
 
 

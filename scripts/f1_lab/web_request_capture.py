@@ -144,13 +144,11 @@ class RequestCaptureMiddleware:
             async with asyncio.timeout(self.seconds):
                 for _ in range(self.max_chunks):
                     message = await receive()
-                    if not isinstance(message,dict):
-                        failure,status = 'invalid_body_stream',400
-                        break
-                    if message['type'] == 'http.disconnect':
+                    kind = message.get('type') if isinstance(message,dict) else None
+                    if kind == 'http.disconnect':
                         failure,status = 'disconnected',400
                         break
-                    if (message['type'] != 'http.request' or not isinstance(message.get('body',b''),bytes)
+                    if (kind != 'http.request' or not isinstance(message.get('body',b''),bytes)
                             or type(message.get('more_body',False)) is not bool):
                         failure,status = 'invalid_body_stream',400
                         break
@@ -234,9 +232,12 @@ class RequestCaptureMiddleware:
                 if saved:
                     response_headers.append((b'x-capture-id',request_id.encode()))
                 message = {**message,'headers':response_headers}
+            elif message['type'] == 'http.response.body':
+                require(delivered,'web_capture_response_not_started')
             await send(message)
         try:
             await self.app(scope,replay,observed_send)
+            require(delivered or aborted,'web_capture_application_no_response')
         except Exception:
             if delivered or aborted:
                 raise
