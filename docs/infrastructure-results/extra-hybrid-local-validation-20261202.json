@@ -119,5 +119,26 @@
       "failed": 0,
       "junit_sha256": "c350789b8201d7e082a9cb680043767645bceb21cabd8c1c7883c317faba2a8d"
     }
+  },
+  "shared_audit_read_browser_regression": {
+    "source_commit": "96fb9d7",
+    "external_api_calls": 0,
+    "failed": 0,
+    "workbench_history": {
+      "passed": 47,
+      "report_sha256": "d201e609733c019f7e05908fcf51ad375d1364d1ca46ddb0baf06ff237ba0223"
+    },
+    "workbench_review_identity": {
+      "passed": 34,
+      "report_sha256": "f7c2856fa02c46518fc88629bb16378ea5fcda8dff07b2b3224a84437284a46c"
+    },
+    "dashboard_operations": {
+      "passed": 202,
+      "report_sha256": "212141f7bf47cbc050b5d0b47ce2d081420e85d58a6bc4fdf5c4f78394748398"
+    },
+    "dashboard_base": {
+      "passed": 59,
+      "report_sha256": "1049049f8f172abd3ad2daa4d67c6d52acb3ebf6585a28015669c8b1eb0cbe7e"
+    }
   }
 }
