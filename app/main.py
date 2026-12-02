@@ -77,6 +77,7 @@ from app.models import (
     VerifiedLoginDetection,
 )
 from app.native_analysis_models import NativeServiceAnalysisRequest
+from app.oidc_logout_api import router as oidc_logout_router
 from app.response_api import response_router
 from app.scenarios import SCENARIOS, generate_events, get_scenario
 from app.security import Principal, Role, require_roles
@@ -212,6 +213,7 @@ app.mount("/static", StaticFiles(directory=static_dir), name="static")
 app.include_router(dashboard_router)
 app.include_router(dashboard_jobs_router)
 app.include_router(login_queue_router)
+app.include_router(oidc_logout_router)
 audit_store = create_audit_store(settings)
 audit_pager = create_audit_pager(settings)
 collection_pager = CollectionPager(lambda: audit_pager._master())
