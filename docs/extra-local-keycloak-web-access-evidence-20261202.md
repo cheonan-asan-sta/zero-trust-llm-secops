@@ -35,3 +35,9 @@ python -m scripts.run_keycloak_remote_acceptance runtime/keycloak-web-access-new
 ~~~
 
 Windows와 WSL Linux의 관련 테스트는 각각 432개를 통과했다. 증거가 다른 요청·본문·공급자 세션에 결합됐을 때 검토 유지, 기존 탐지 경보 유지, 저장 오류에서 실제 응답 보존을 시험했다. Windows의 두 Keycloak 통합 실행에서 13건의 집계와 판정이 일치했다. 최종 컨테이너 삭제를 확인했고 유료 API 호출과 AWS 배포는 0회였다. [회귀 시험](../tests/test_local_web_access_evidence.py)
+
+## 2026-12-02 오류 기록 후속 확인
+
+본문 수신 완료 여부와 오류 원인, 웹 분석 상태를 접근 기록에 포함했다. 입력을 끝까지 받지 못하거나 웹 분석을 수행할 수 없어도 접근 기록을 보관하고 검토를 유지한다. 원문과 예외 메시지는 기록하지 않는다.
+
+같은 실제 Keycloak 요청 13건과 관측 시각을 수정 전후 관측기에 전달했다. 접근 검토와 웹 판정은 모두 일치했다. 정상 접근 검토 오탐은 0건이고 검토가 필요한 9건을 모두 유지했다. 웹 탐지기가 두 관측기에서 모두 7건을 경보했다. 앞선 별도 실행의 8건과 차이가 있어, 수정 전후에는 같은 입력을 사용한 결과를 기준으로 삼았다. Windows와 WSL의 관련 시험은 각각 187개 통과했고 시험 컨테이너는 종료 후 삭제됐다. [동일 요청 비교 집계](infrastructure-results/keycloak-web-observation-paired-20261202.json)

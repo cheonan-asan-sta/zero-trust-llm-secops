@@ -75,6 +75,7 @@ class LocalWebAccessObserver:
         if len(list(self.directory.iterdir())) >= 128:
             raise ValueError("protected-access receipt capacity exceeded")
         native = None
+        content_state = "not_observed"
         if capture.peer_ip and capture.raw_target is not None:
             stamp = capture.observed_at
             months = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
@@ -84,17 +85,24 @@ class LocalWebAccessObserver:
                 f'{capture.raw_target} HTTP/1.1" {capture.status} - "-" "-"\n'
             )
             source = digest(["local-protected-access", capture.request_id])
-            _, native = forecast(
-                line, stamp.timestamp(), self.window.observe(line, stamp.timestamp()),
-                1, source, self.model, self.residual, self.post,
-            )
+            try:
+                _, native = forecast(
+                    line, stamp.timestamp(), self.window.observe(line, stamp.timestamp()),
+                    1, source, self.model, self.residual, self.post,
+                )
+                content_state = "evaluated"
+            except ValueError:
+                content_state = "unavailable"
         evidence = capture.access_evidence if matches_capture(capture, capture.access_evidence) else None
         receipt = {
             "schema": "zt-local-web-access-evidence-1",
             "request_id": capture.request_id,
             "status": capture.status,
+            "capture_state": capture.capture_state,
             "target_sha256": capture.target_sha256,
             "body_sha256": capture.body_sha256,
+            "body_bytes": capture.body_bytes,
+            "body_complete": capture.body_complete,
             "provider_session_verified": capture.provider_identity_sha256 is not None,
             "resource_id_sha256": digest([evidence.resource_id]) if evidence is not None else None,
             "action": evidence.action if evidence is not None else None,
@@ -104,6 +112,7 @@ class LocalWebAccessObserver:
             "policy_sha256": evidence.policy_sha256 if evidence is not None else None,
             "access_allowed": evidence.allowed if evidence is not None else None,
             "access_reason": evidence.reason if evidence is not None else None,
+            "content_analysis_state": content_state,
             "original_web_content_alert": native,
             "web_content_alert_with_context": native,
             "access_review_without_authority": True,
@@ -124,6 +133,9 @@ class LocalWebAccessObserver:
         assert receipt["request_id"] == request_id
         _, status, reason = EXPECTATIONS[case]
         assert receipt["status"] == response.status_code == status, case
+        assert receipt["capture_state"] == "complete" and receipt["body_complete"] is True
+        assert receipt["body_bytes"] == len(response.request.content)
+        assert receipt["content_analysis_state"] == "evaluated"
         assert receipt["access_reason"] == reason, case
         assert receipt["target_sha256"] == hashlib.sha256(ACCESS_PATH.encode()).hexdigest()
         assert receipt["body_sha256"] == hashlib.sha256(response.request.content).hexdigest()
