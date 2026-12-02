@@ -36,6 +36,18 @@ def run(args, directory, report):
         if not condition:
             raise AssertionError(name)
 
+    def require_one_audit_retry(requests):
+        def handle(route):
+            requests.append((route.request.method, route.request.url))
+            if len(requests) == 1:
+                route.fulfill(
+                    status=503, headers={"Retry-After": "1"},
+                    json={"detail": "Audit query capacity is temporarily exhausted"},
+                )
+            else:
+                route.continue_()
+        return handle
+
     try:
         deadline = time.monotonic() + 40
         while True:
@@ -194,8 +206,16 @@ def run(args, directory, report):
                 event_row = page.locator("#logRows tr").filter(has_text=case_id)
                 expect(event_row).to_contain_text("규칙 전환")
                 expect(event_row).to_contain_text("검토 후 결정")
-                event_row.get_by_role("button", name=f"{case_id} 상세").click()
-                expect(page.locator("#detailBody")).to_contain_text("모델 검토 실패 · 규칙 판정")
+                detail_requests = []
+                detail_url = f"**/results/{case_id}"
+                page.route(detail_url, require_one_audit_retry(detail_requests))
+                try:
+                    event_row.get_by_role("button", name=f"{case_id} 상세").click()
+                    expect(page.locator("#detailBody")).to_contain_text("모델 검토 실패 · 규칙 판정")
+                    check(f"{case_id}_audit_detail_retries_same_get_once",
+                          detail_requests == [("GET", base + f"/results/{case_id}")] * 2)
+                finally:
+                    page.unroute(detail_url)
                 expect(page.locator("#detailBody")).to_contain_text(label)
                 expect(page.locator("#detailBody")).to_contain_text(analysis["analysis_id"])
                 check(f"{case_id}_operator_sees_reason_and_matching_analysis")
@@ -267,6 +287,46 @@ def run(args, directory, report):
             expect(page.locator("#logRows")).to_contain_text("demo-model-invalid")
             expect(page.locator("#logRows")).not_to_contain_text("demo-model-timeout")
             check("fallback_summary_links_to_the_exact_reason_across_the_audit_page")
+            list_requests = []
+            list_route = "**/audit/results?**"
+            page.route(list_route, require_one_audit_retry(list_requests))
+            try:
+                page.get_by_role("button", name="전체 기록 검색", exact=True).click()
+                expect(page.locator("#logRows")).to_contain_text("demo-model-invalid")
+                check("audit_list_retries_same_get_once",
+                      len(list_requests) == 2 and list_requests[0] == list_requests[1]
+                      and list_requests[0][0] == "GET")
+            finally:
+                page.unroute(list_route)
+
+            unverified_requests = []
+
+            def audit_verification_unavailable(route):
+                unverified_requests.append(route.request.url)
+                route.fulfill(status=503, headers={"Retry-After": "1"},
+                              json={"detail": "Audit records temporarily unavailable"})
+
+            page.route(list_route, audit_verification_unavailable)
+            try:
+                page.get_by_role("button", name="전체 기록 검색", exact=True).click()
+                expect(page.locator("#logSnapshot")).to_contain_text("HTTP 503")
+                check("audit_store_503_does_not_retry", len(unverified_requests) == 1)
+            finally:
+                page.unroute(list_route)
+
+            cancelled_requests = []
+            page.route(list_route, require_one_audit_retry(cancelled_requests))
+            try:
+                with page.expect_response(lambda response: "/audit/results?" in response.url
+                                          and response.status == 503):
+                    page.get_by_role("button", name="전체 기록 검색", exact=True).click()
+                page.locator("#auditQuery").fill("replacement search")
+                page.wait_for_timeout(1200)
+                check("changing_search_cancels_a_waiting_audit_retry", len(cancelled_requests) == 1)
+            finally:
+                page.unroute(list_route)
+                page.locator("#auditQuery").fill("")
+
             page.locator("#auditFrom").fill("2000-01-01T00:00")
             with page.expect_request(lambda request: "/audit/results?" in request.url) as changed_query:
                 page.get_by_role("button", name="전체 기록 검색", exact=True).click()

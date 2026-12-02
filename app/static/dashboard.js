@@ -207,7 +207,10 @@
           detail = typeof problem === "string" ? problem : Array.isArray(problem) ? problem.map((item) =>
             (item.loc || []).join(".") + ": " + item.msg).join(" / ") : "";
         } catch { /* HTTP status still identifies an invalid error response. */ }
-        throw Object.assign(new Error("Request failed"), {status: response.status, detail: detail.slice(0, 1000)});
+        throw Object.assign(new Error("Request failed"), {
+          status: response.status, detail: detail.slice(0, 1000),
+          retryAfter: response.headers.get("Retry-After")
+        });
       }
       let data;
       try {
@@ -231,6 +234,22 @@
     }
   }
 
+  async function readAudit(path, {signal, withMetadata}) {
+    const epoch = state.epoch;
+    const options = {signal, withMetadata};
+    try {
+      return await request(path, options);
+    } catch (error) {
+      if (error.status !== 503 || error.retryAfter !== "1" ||
+          error.detail !== "Audit query capacity is temporarily exhausted") throw error;
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      if (state.epoch !== epoch || signal?.aborted) {
+        throw new DOMException("Audit query changed", "AbortError");
+      }
+      return request(path, options);
+    }
+  }
+
   function sameReviewIdentity(left, right) {
     return Boolean(left && right) && ["subject", "tenant_id", "auth_method"].every((key) =>
       typeof left[key] === "string" && left[key].length > 0 && left[key] === right[key]);
@@ -245,7 +264,7 @@
   async function readReviewObservation(eventId) {
     const epoch = state.epoch;
     const before = checked("identity", await request("/auth/me"));
-    const response = await request(`/results/${encodeURIComponent(eventId)}`, {withMetadata: true});
+    const response = await readAudit(`/results/${encodeURIComponent(eventId)}`, {withMetadata: true});
     const record = checked("log", response.data);
     const after = checked("identity", await request("/auth/me"));
     if (epoch !== state.epoch || !sameDashboardAuthority(before, after)) {
@@ -770,7 +789,7 @@
       const params = new URLSearchParams({limit: "12"});
       Object.entries(filters).forEach(([key, value]) => { if (value) params.set(key, value); });
       if (cursor) params.set("cursor", cursor);
-      const page = checked("audit", await request("/audit/results?" + params, {signal}));
+      const page = checked("audit", await readAudit("/audit/results?" + params, {signal}));
       if (!active()) return false;
       const after = checked("identity", await request("/auth/me", {signal}));
       if (!active()) return false;
