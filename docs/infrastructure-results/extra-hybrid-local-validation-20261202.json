@@ -237,5 +237,40 @@
     "episodes_sha256": "53bfbd5dcb1794fa4137b235ed4a56fb247ba516c44dbaf97f6e650f55ab12e6",
     "final_chain_head": "75338a8c9cc5dfdaa92f0f3d4207ea3d9c819abebf5731519927867d500b6999",
     "reader_handle_control_sha256": "bf7092493195580df6783f656c0eeb87e4fd42af2153574b3c532f077693da07"
+  },
+  "linux_native_checkpoint_recovery_run": {
+    "runtime_backend_commit": "04f7527",
+    "tested_product_commit": "a6a30fd",
+    "status": "completed",
+    "started_utc": "2026-12-02T20:01:20.684285+00:00",
+    "requested_until_utc": "2026-12-02T22:00:00+00:00",
+    "completed_utc": "2026-12-02T22:00:02.571969+00:00",
+    "elapsed_seconds": 7121.888,
+    "verified_episodes": 1323,
+    "verified_audit_records": 11907,
+    "paid_model_calls": 0,
+    "audit_capacity_responses": 0,
+    "source_archive_sha256": "e9aa0aaa674ebcc613b783324b00a11f51341bf7c3f6a47e779b0266ae3b9c59",
+    "progress_sha256": "ba86e2ea243bbb4c3110cd2c4872a853e6a4b27bf6cf242b33bda8d0ec6b68ed",
+    "episodes_sha256": "d0109fd88ebcf57c1a8f1f3840804be8cbe2c14edf217d65c7f04ab72ffdbbb1",
+    "final_chain_head": "aef1d3b25efcbcca0bbc164d49ae6aba0d28c4563748820807809e0324e34a49"
+  },
+  "audit_pressure_single_retry_control": {
+    "runtime_backend_commit": "04f7527",
+    "status": "completed",
+    "started_utc": "2026-12-02T22:06:11.600427+00:00",
+    "completed_utc": "2026-12-02T22:09:08.108231+00:00",
+    "injected_audit_read_delay_seconds": 0.15,
+    "concurrent_recovery_read_requests": 4,
+    "max_retries_per_read": 1,
+    "requested_episodes": 24,
+    "verified_episodes": 24,
+    "verified_audit_records": 216,
+    "audit_capacity_responses": 47,
+    "paid_model_calls": 0,
+    "progress_sha256": "19fb7b821da90bb4912fd5fd3c1826d872b4895646df8dfecb34d4d12a5dcffb",
+    "episodes_sha256": "384fc8faad5e9938fecad2d9047629a82c74c4795bdaa521570f657655daa121",
+    "driver_sha256": "ab5175096dc0bab8bd635ee9f4e677dd290d49d89541f5d443890d9f7057ecde",
+    "final_chain_head": "5c7101f6ab8d8a814b7f2b4f6dafb482f8564c7f8f53c4741bcad864d15078b6"
   }
 }
