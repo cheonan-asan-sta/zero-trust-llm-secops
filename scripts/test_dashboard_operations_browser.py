@@ -221,6 +221,22 @@ def run(args, directory, report):
                 check(f"{case_id}_operator_sees_reason_and_matching_analysis")
                 page.screenshot(path=str(args.output_dir / (case_id + ".png")), full_page=True)
                 page.locator("#closeDetail").click()
+
+            closed_detail_reads = []
+            closed_detail_url = base + "/results/demo-model-invalid"
+            page.route(closed_detail_url, require_one_audit_retry(closed_detail_reads))
+            try:
+                with page.expect_response(lambda response: response.url == closed_detail_url
+                                          and response.status == 503):
+                    page.get_by_role("button", name="demo-model-invalid 상세").click()
+                page.locator("#closeDetail").click()
+                expect(page.locator("#detailDialog")).not_to_be_visible()
+                page.wait_for_timeout(1200)
+                check("closing_audit_detail_cancels_the_waiting_get_retry",
+                      closed_detail_reads == [("GET", closed_detail_url)])
+            finally:
+                page.unroute(closed_detail_url)
+
             attempted_reviews = []
             page.on(
                 "request",

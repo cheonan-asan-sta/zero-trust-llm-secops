@@ -122,10 +122,10 @@ async function request(path, options = {}) {
   }
 }
 
-function readAudit(path, {epoch, signal, withMetadata}) {
+function readAudit(path, {epoch, signal, withMetadata, isCurrent = () => true}) {
   return CollectionView.retryAuditRead(
     () => request(path, {epoch, signal, withMetadata}),
-    () => state.epoch === epoch && !signal?.aborted
+    () => state.epoch === epoch && !signal?.aborted && isCurrent()
   );
 }
 
@@ -377,7 +377,9 @@ async function openResult(eventId, shouldScroll = true) {
   const active = () => epoch === state.epoch && sequence === state.resultSequence;
   try {
     const before = await request("/auth/me", {epoch});
-    const response = await readAudit(`/results/${encodeURIComponent(eventId)}`, {withMetadata: true, epoch});
+    if (!active()) return;
+    const response = await readAudit(`/results/${encodeURIComponent(eventId)}`, {withMetadata: true, epoch, isCurrent: active});
+    if (!active()) return;
     const after = await request("/auth/me", {epoch});
     if (!active()) return;
     if (!sameIdentity(before, after) || !sameIdentity(before, state.identity)) throw Object.assign(new Error("조회 중 신원이 변경됐습니다."), {reviewCaller: true});

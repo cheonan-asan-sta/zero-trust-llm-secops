@@ -234,11 +234,11 @@
     }
   }
 
-  function readAudit(path, {signal, withMetadata}) {
+  function readAudit(path, {signal, withMetadata, isCurrent = () => true}) {
     const epoch = state.epoch;
     return CollectionView.retryAuditRead(
       () => request(path, {signal, withMetadata}),
-      () => state.epoch === epoch && !signal?.aborted
+      () => state.epoch === epoch && !signal?.aborted && isCurrent()
     );
   }
 
@@ -253,13 +253,20 @@
     return initialRoles.size === currentRoles.size &&
       [...initialRoles].every((role) => currentRoles.has(role));
   }
-  async function readReviewObservation(eventId) {
+  async function readReviewObservation(eventId, isCurrent = () => true) {
     const epoch = state.epoch;
+    const assertCurrent = () => {
+      if (state.epoch !== epoch || !isCurrent()) throw new DOMException("Audit query changed", "AbortError");
+    };
+    assertCurrent();
     const before = checked("identity", await request("/auth/me"));
-    const response = await readAudit(`/results/${encodeURIComponent(eventId)}`, {withMetadata: true});
+    assertCurrent();
+    const response = await readAudit(`/results/${encodeURIComponent(eventId)}`, {withMetadata: true, isCurrent});
+    assertCurrent();
     const record = checked("log", response.data);
     const after = checked("identity", await request("/auth/me"));
-    if (epoch !== state.epoch || !sameDashboardAuthority(before, after)) {
+    assertCurrent();
+    if (!sameDashboardAuthority(before, after)) {
       throw Object.assign(new Error("Audit authority changed"), {identityChanged: true});
     }
     if (record.event_id !== eventId || record.tenant_id !== before.tenant_id || typeof record.analysis_id !== "string") throw new Error("조회 결과의 대상과 신원을 확인할 수 없습니다.");
@@ -479,7 +486,7 @@
     host.append(section);
     const active = () => epoch === state.epoch && sequence === state.detailSequence && $("detailDialog").open;
     try {
-      const observation = await readReviewObservation(original.event_id);
+      const observation = await readReviewObservation(original.event_id, active);
       if (!active()) return;
       if (observation.record.analysis_id !== original.analysis_id) {
         status.textContent = "이 이벤트에 새 분석이 있습니다. 로그 탐색에서 최신 기록을 확인하세요.";
@@ -507,6 +514,7 @@
     const epoch = state.epoch;
     const title = {log: replay ? "재전송 분석 기록" : "분석 기록", session: "세션 이력", response: "대응 요청"};
     const sequence = openDetail(title[type]);
+    const active = () => epoch === state.epoch && sequence === state.detailSequence && $("detailDialog").open;
     try {
       let item, reviewObservation;
       if (replay) {
@@ -516,13 +524,13 @@
           throw new Error("조회 결과의 대상과 신원을 확인할 수 없습니다.");
         }
       } else if (type === "log") {
-        reviewObservation = await readReviewObservation(record.event_id);
+        reviewObservation = await readReviewObservation(record.event_id, active);
         item = reviewObservation.record;
       } else {
         const path = type === "session" ? `/zero-trust/sessions/${encodeURIComponent(record.session_id)}` : `/response/requests/${encodeURIComponent(record.request_id)}`;
         item = checked(type === "session" ? "sessions" : type, await request(path));
       }
-      if (epoch !== state.epoch || sequence !== state.detailSequence) return;
+      if (!active()) return;
       const body = $("detailBody");
       if (expectedAnalysisId !== null && item.analysis_id !== expectedAnalysisId) {
         body.replaceChildren(empty("이벤트에 새 분석이 기록됐습니다. 같은 분석 ID의 감사 기록을 확인할 수 없습니다."));
@@ -572,7 +580,7 @@
       if (!replay) window.dashboardOperations?.detailActions(type, item, body, reviewObservation);
       body.append(rawPanel(item));
     } catch (error) {
-      if (epoch === state.epoch && sequence === state.detailSequence) {
+      if (active()) {
         const message = replay && error.status === 404 ? "재전송에 연결된 분석 기록을 찾을 수 없습니다." : errorLabel(error);
         $("detailBody").replaceChildren(empty(message));
       }

@@ -170,6 +170,24 @@ def run(args, directory, report):
                 "historical_list_opens_current_detail_for_review",
                 page.locator("#reviewStatusBadge").inner_text() == "조사 중",
             )
+
+            superseded_reads = []
+            replacement_id = "page-event-135"
+            replacement = page.locator("#historyBody tr").filter(has_text=replacement_id)
+            page.route(detail_url, one_capacity_response(superseded_reads))
+            try:
+                with page.expect_response(lambda response: response.url == detail_url
+                                          and response.status == 503):
+                    row.get_by_role("button", name="열기", exact=True).click()
+                replacement.get_by_role("button", name="열기", exact=True).click()
+                expect(page.locator("#resultAnalyzer")).to_contain_text(replacement_id)
+                page.wait_for_timeout(1200)
+                check("opening_another_audit_detail_cancels_the_waiting_get_retry",
+                      superseded_reads == [("GET", detail_url)])
+                expect(page.locator("#resultAnalyzer")).to_contain_text(replacement_id)
+            finally:
+                page.unroute(detail_url)
+
             before = len(requests)
             with page.expect_response(lambda r: r.url == base + "/metrics"):
                 page.locator("#refreshButton").click()
