@@ -204,5 +204,22 @@
       "passed": 196,
       "report_sha256": "f77968d99a36c93e59f25dfcbfaf9dab87e4d7c5d1722b7639acec757813556f"
     }
+  },
+  "final_full_regression": {
+    "source_commit": "a6a30fd",
+    "aws_calls": 0,
+    "paid_model_calls": 0,
+    "linux": {
+      "passed": 9269,
+      "skipped": 7,
+      "failed": 0,
+      "junit_sha256": "6e006336c9eb91224dc75a63badfcca6b38e86340a28fe58de5537bfffa9ad60"
+    },
+    "windows": {
+      "passed": 8653,
+      "skipped": 623,
+      "failed": 0,
+      "junit_sha256": "f4e33e6ff07281d71081b33754e197d96129b384f58ecc31517826808dba3033"
+    }
   }
 }
