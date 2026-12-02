@@ -33,6 +33,21 @@
     "report": "runtime/hybrid-408-alert-flow-20261202/progress.json",
     "report_sha256": "55c1c8439c884ef57d88dfb11aad5fc1ce3a6ccc2fd600ef51811e0f9033ed7b"
   },
+  "separately_run_local_checks": {
+    "product_source_commit": "04f7527",
+    "kreonet_model_calibration": {
+      "passed": 2,
+      "junit_sha256": "d764576cb3048d16366cb10e718d60095e0e4593562f24f697da4b6fd3090e8d"
+    },
+    "worm_archive_and_loopback_restore": {
+      "passed": 17,
+      "junit_sha256": "7d08060dc5f4f21caf6f5979a89ffc381e618c0ea26a87221e681588bbeea9bd"
+    },
+    "offline_container_runtime_and_pip_bootstrap": {
+      "passed": 2,
+      "image_id": "sha256:8796d206d9d535a3498fa4500ee0ce3b7c9272b8e1c3834b6300e5051c3e09b7"
+    }
+  },
   "browser_regression": {
     "product_source_commit": "04f7527",
     "operations_test_commit": "9401f54da3aa79a2810f84d30b6033f59c701370",
