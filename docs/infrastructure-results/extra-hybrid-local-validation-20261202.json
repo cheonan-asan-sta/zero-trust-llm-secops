@@ -221,5 +221,21 @@
       "failed": 0,
       "junit_sha256": "f4e33e6ff07281d71081b33754e197d96129b384f58ecc31517826808dba3033"
     }
+  },
+  "windows_shared_checkpoint_interruption": {
+    "runtime_backend_commit": "04f7527",
+    "status": "interrupted",
+    "started_utc": "2026-12-02T12:51:44.068149+00:00",
+    "interrupted_utc": "2026-12-02T20:00:33.967685+00:00",
+    "elapsed_seconds": 25729.9,
+    "verified_episodes": 4599,
+    "verified_audit_records": 41391,
+    "paid_model_calls": 0,
+    "audit_capacity_responses": 0,
+    "failure": "PermissionError replacing progress.json on Windows shared storage",
+    "progress_sha256": "0b4f32727a7e546a857d2d2d550f7780dd972e25ef6b61ee3bc4aae5bf9edd3e",
+    "episodes_sha256": "53bfbd5dcb1794fa4137b235ed4a56fb247ba516c44dbaf97f6e650f55ab12e6",
+    "final_chain_head": "75338a8c9cc5dfdaa92f0f3d4207ea3d9c819abebf5731519927867d500b6999",
+    "reader_handle_control_sha256": "bf7092493195580df6783f656c0eeb87e4fd42af2153574b3c532f077693da07"
   }
 }
