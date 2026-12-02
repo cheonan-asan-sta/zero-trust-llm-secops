@@ -166,6 +166,8 @@ class RequestCaptureMiddleware:
                     failure,status = 'chunk_limit',413
         except TimeoutError:
             failure,status = 'body_timeout',408
+        except ConnectionError:
+            failure,status = 'disconnected',400
         if target is None and complete:
             failure,status = 'invalid_raw_target',400
         delivered = False

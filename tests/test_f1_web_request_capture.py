@@ -136,7 +136,10 @@ async def raw_asgi(messages, *, target_bytes=b'/a?b=1', max_chunks=10, wait=Fals
     values = iter(messages)
     async def receive():
         if wait: await asyncio.sleep(.05)
-        return next(values)
+        item = next(values)
+        if isinstance(item, ConnectionError):
+            raise item
+        return item
     async def send(message): sent.append(message)
     path,_,query = target_bytes.partition(b'?')
     app = RequestCaptureMiddleware(application,captures.append,max_chunks=max_chunks,receive_seconds=.01 if wait else 5.)
@@ -164,6 +167,18 @@ def test_missing_truncated_or_invalid_stream_never_creates_a_complete_empty_body
     captures,sent,seen = asyncio.run(raw_asgi(messages,**kwargs))
     assert not seen and sent[0]['status'] == status
     assert captures[0].capture_state == state and captures[0].body_sha256 is None and not captures[0].body_complete
+
+
+def test_connection_reset_preserves_only_the_incomplete_body_receipt():
+    captures,sent,seen = asyncio.run(raw_asgi([
+        {'type':'http.request','body':b'partial','more_body':True},
+        ConnectionResetError('private transport detail'),
+    ]))
+    assert not seen and sent[0]['status'] == 400
+    assert b'private transport detail' not in sent[-1]['body']
+    assert len(captures) == 1 and captures[0].capture_state == 'disconnected'
+    assert captures[0].body_bytes == 7 and not captures[0].body_complete
+    assert captures[0].body_sha256 is None
 
 
 @pytest.mark.parametrize('path',[b'/a"x',b'/a\r\nx',b'/\xff',b'/'+b'x'*16385])
