@@ -27,6 +27,12 @@ from app.services.signal_inbox import (
     InboxUnavailable,
 )
 from app.services.trusted_signals import SignalRegistryUnavailable, SignalRejected, VerifiedSignal
+from app.services.web_access_evidence import (
+    CAPTURE_STATE,
+    EVIDENCE_STATE,
+    WebAccessCapture,
+    WebAccessEvidence,
+)
 from app.services.zero_trust import (
     JournalUnavailable,
     SessionConflict,
@@ -265,8 +271,32 @@ def zero_trust_router(service: ZeroTrustOperations | None,
 
     @router.post("/protected-access", response_model=ProtectedAccessResult)
     def protected_access(request: ProtectedAccessRequest, principal: Analyst,
-                         operations: Service, response: Response):
-        result = operations.access(request, principal)
+                         operations: Service, response: Response, http_request: Request):
+        capture = getattr(http_request.state, CAPTURE_STATE, None)
+        authority = getattr(http_request.app.state, "oidc_live_authority", None)
+        correlation = None
+        if isinstance(capture, WebAccessCapture) and callable(authority):
+            policy_sha = operations.policy_digest
+            correlation = capture.correlate(principal, request, policy_sha, getattr(authority, "issuer", ""))
+        if correlation is None:
+            result = operations.access(request, principal)
+        else:
+            http_request.state.authentication_revalidator()
+            result = operations.access(request, principal, execution_request_sha256=correlation[0])
+            journal_verified = not result.allowed
+            if result.allowed and result.session_version is not None:
+                try:
+                    operations.analysis_execution_access(
+                        request.session_id, principal, correlation[0],
+                        expected_version=result.session_version,
+                    )
+                    journal_verified = True
+                except (SessionConflict, SessionMissing, JournalUnavailable, OSError):
+                    pass
+            if journal_verified and operations.policy_digest == policy_sha:
+                setattr(http_request.state, EVIDENCE_STATE, WebAccessEvidence.from_result(
+                    capture, correlation, policy_sha, request, result,
+                ))
         if not result.allowed:
             response.status_code = 403
         return result

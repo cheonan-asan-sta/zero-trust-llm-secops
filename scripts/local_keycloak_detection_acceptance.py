@@ -105,7 +105,8 @@ def analysis_client(app, operator_key, *, port=0):
                 sleep(0.02)
             with httpx.Client(
                 base_url=f"http://127.0.0.1:{listener.getsockname()[1]}",
-                headers={"X-API-Key": operator_key}, trust_env=False, timeout=12,
+                headers={"X-API-Key": operator_key} if operator_key is not None else None,
+                trust_env=False, timeout=12,
             ) as client:
                 yield client
         finally:

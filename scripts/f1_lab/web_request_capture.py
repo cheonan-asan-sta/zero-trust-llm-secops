@@ -15,6 +15,14 @@ from starlette.responses import JSONResponse
 
 from app.config import get_settings
 from app.security import Principal
+from app.services.web_access_evidence import (
+    ACCESS_PATH,
+    CAPTURE_STATE,
+    EVIDENCE_STATE,
+    WebAccessCapture,
+    WebAccessEvidence,
+    provider_identity,
+)
 from scripts.ca_recovery_state import atomic
 from scripts.f1_lab.operation_context import canonical, core_features
 from scripts.f1_lab.raw_semantics import semantic_observations
@@ -89,10 +97,13 @@ class Capture:
     observation: ServerObservation | None
     capture_state: str
     redirect: RedirectObservation | None = None
+    access_evidence: WebAccessEvidence | None = None
+    provider_identity_sha256: str | None = None
 
 
 class RequestCaptureMiddleware:
-    def __init__(self, app, sink, *, max_body_bytes=1048576, max_chunks=1024, receive_seconds=5.):
+    def __init__(self, app, sink, *, max_body_bytes=1048576, max_chunks=1024, receive_seconds=5.,
+                 protected_access_only=False):
         require(get_settings().app_environment in {'local','test'},'web_capture_local_test_only')
         require(type(max_body_bytes) is int and 1 <= max_body_bytes <= 1048576
                 and type(max_chunks) is int and 1 <= max_chunks <= 4096
@@ -100,9 +111,12 @@ class RequestCaptureMiddleware:
                 'web_capture_limits')
         self.app,self.sink = app,sink
         self.max_body,self.max_chunks,self.seconds = max_body_bytes,max_chunks,receive_seconds
+        self.protected_access_only = protected_access_only
 
     async def __call__(self, scope, receive, send):
-        if scope['type'] != 'http':
+        if scope['type'] != 'http' or (
+            self.protected_access_only and (scope.get('path'), scope.get('method')) != (ACCESS_PATH, 'POST')
+        ):
             await self.app(scope,receive,send)
             return
         require(get_settings().app_environment in {'local','test'},'web_capture_local_test_only')
@@ -160,20 +174,41 @@ class RequestCaptureMiddleware:
         aborted = False
         def capture(code, headers=()):
             context = scope['state'].get(STATE_KEY)
+            access = scope['state'].get(EVIDENCE_STATE) if self.protected_access_only else None
+            identity = None
+            if self.protected_access_only:
+                app_state = getattr(scope.get('app'), 'state', None)
+                authority = getattr(app_state, 'oidc_live_authority', None)
+                if callable(authority):
+                    identity = provider_identity(
+                        scope['state'].get('principal'), getattr(authority, 'issuer', None),
+                    )
             return Capture(request_id,scope['method'],hashlib.sha256(raw).hexdigest(),target,
                 hashed.hexdigest() if complete else None,size,complete,peer,code,datetime.now(UTC),
-                context if isinstance(context,ServerObservation) else None,failure,observe_redirect(code, headers))
+                context if isinstance(context,ServerObservation) else None,failure,observe_redirect(code, headers),
+                access if isinstance(access,WebAccessEvidence) else None, identity)
         async def unavailable():
             await JSONResponse({'detail':'Capture unavailable'},status_code=503)(scope,receive,send)
-        if not complete or target is None:
+
+        def persist(code, headers=()):
             try:
-                self.sink(capture(status))
+                self.sink(capture(code, headers))
             except (ValueError,OSError):
+                return False
+            return True
+
+        if not complete or target is None:
+            saved = persist(status)
+            if not saved and not self.protected_access_only:
                 await unavailable()
                 return
             await JSONResponse({'detail':failure},status_code=status,
-                headers={'X-Capture-Id':request_id})(scope,receive,send)
+                headers={'X-Capture-Id':request_id} if saved else None)(scope,receive,send)
             return
+        if self.protected_access_only:
+            scope['state'][CAPTURE_STATE] = WebAccessCapture(
+                request_id, scope['method'], hashlib.sha256(raw).hexdigest(), hashed.hexdigest(),
+            )
         cursor = 0
         async def replay():
             nonlocal cursor
@@ -189,15 +224,16 @@ class RequestCaptureMiddleware:
             if message['type'] == 'http.response.start':
                 require(not delivered,'web_capture_response_started_twice')
                 response_headers = list(message.get('headers', []))
-                try:
-                    self.sink(capture(message['status'], response_headers))
-                except (ValueError,OSError):
+                saved = persist(message['status'], response_headers)
+                if not saved and not self.protected_access_only:
                     aborted = True
                     await unavailable()
                     return
                 delivered = True
-                message = {**message,'headers':[(k,v) for k,v in response_headers
-                    if k.lower() != b'x-capture-id']+[(b'x-capture-id',request_id.encode())]}
+                response_headers = [(k,v) for k,v in response_headers if k.lower() != b'x-capture-id']
+                if saved:
+                    response_headers.append((b'x-capture-id',request_id.encode()))
+                message = {**message,'headers':response_headers}
             await send(message)
         try:
             await self.app(scope,replay,observed_send)
@@ -205,13 +241,12 @@ class RequestCaptureMiddleware:
             if delivered or aborted:
                 raise
             failure = 'application_error'
-            try:
-                self.sink(capture(500))
-            except (ValueError,OSError):
+            saved = persist(500)
+            if not saved and not self.protected_access_only:
                 await unavailable()
                 return
             await JSONResponse({'detail':'Application failed'},status_code=500,
-                headers={'X-Capture-Id':request_id})(scope,receive,send)
+                headers={'X-Capture-Id':request_id} if saved else None)(scope,receive,send)
 
 
 class WebCapturePipeline:

@@ -23,12 +23,14 @@ from fastapi.testclient import TestClient
 from app import security
 from app.config import Settings
 from app.services.account_takeover import Factor, Takeover, assess_login
+from app.services.web_access_evidence import digest as web_identity_digest
 from app.zero_trust_api import install_zero_trust_error_handlers, zero_trust_router
 from app.zero_trust_models import ProtectedAccessRequest
 from scripts import (
     local_ato_device_acceptance,
     local_keycloak_detection_acceptance,
     local_oidc_redirect_lab,
+    local_oidc_web_access,
     local_session_analysis_lab,
 )
 from scripts.evaluate_auth_fanout_holdout import (
@@ -38,6 +40,7 @@ from scripts.evaluate_auth_fanout_holdout import (
     record,
 )
 from scripts.evaluate_local_remote_holdout import fingerprint, read, write
+from scripts.f1_lab.web_request_capture import RequestCaptureMiddleware
 from scripts.keycloak_live_authority import KeycloakLiveAuthority
 from scripts.local_keycloak_evidence_collector import (
     LocalKeycloakEvidenceCollector,
@@ -291,7 +294,7 @@ def verify_remote_analysis(root, lab, settings, collector, observed, policy_clie
 def verify(
     base, root, password, otp_seed, admin_password, authority_secret, *, stop_provider,
     ato_residual=None, device_lifecycle=False, login_detection=False, dashboard_recovery=False, dashboard_browser=None,
-    operator_fanout=False,
+    operator_fanout=False, web_access_evidence=False,
 ):
     issuer = f"{base}/realms/{REALM}"
     metadata_url = issuer + "/.well-known/openid-configuration"
@@ -365,6 +368,12 @@ def verify(
         )
         gateway.include_router(zero_trust_router(lab.service))
         install_zero_trust_error_handlers(gateway)
+        web_observer = None
+        if web_access_evidence:
+            web_observer = local_oidc_web_access.LocalWebAccessObserver(root / "web-access")
+            gateway.add_middleware(
+                RequestCaptureMiddleware, sink=web_observer, protected_access_only=True,
+            )
 
         security._jwks_client.cache_clear()
 
@@ -375,7 +384,12 @@ def verify(
         with (
             patch.object(security, "get_settings", return_value=settings),
             TestClient(gateway, client=('127.0.0.1', 50000)) as app,
+            ExitStack() as stack,
         ):
+            protected_client = (
+                stack.enter_context(local_keycloak_detection_acceptance.analysis_client(gateway, None))
+                if web_observer is not None else app
+            )
 
             def evaluate(authentication):
                 signed = authentication.signal
@@ -457,6 +471,11 @@ def verify(
             reused_redirect = app.post(redirect_path, headers=redirect_caller, follow_redirects=False)
             assert reused_redirect.status_code == 403
             assert "redirect" not in local_oidc_redirect_lab.receipt(redirect_lab, reused_redirect)
+            if web_observer is not None:
+                local_oidc_web_access.exercise(
+                    web_observer, protected_client, lab, redirect_signin, redirect_caller,
+                    web_identity_digest([issuer, TENANT, identity, otp_binding.session]),
+                )
             out_of_scope = fresh_sign_in(action="REMOTE_ACCESS")
             verified_remote_analysis = verify_remote_analysis(
                 root, lab, settings, collector, out_of_scope, app, analyst,
@@ -515,9 +534,11 @@ def verify(
             )
             assert role_removal.status_code == 204
             app_path = "/zero-trust/protected-access"
-            old_role = app.post(app_path, json=requested, headers=analyst)
+            old_role = protected_client.post(app_path, json=requested, headers=analyst)
             assert old_role.status_code == 401
             assert old_role.json()["detail"] == "Caller roles changed since token issuance"
+            if web_observer is not None:
+                web_observer.check("stale_provider_roles", old_role, lab.service, requested)
             web_old_role = app.post(redirect_path, headers=redirect_caller, follow_redirects=False)
             assert web_old_role.status_code == 401
             assert web_old_role.json()["detail"] == "Caller roles changed since token issuance"
@@ -529,9 +550,11 @@ def verify(
             refresh = token(grant_type="refresh_token", refresh_token=tokens["refresh_token"])
             assert refresh.status_code == 200, refresh.status_code
             viewer = headers(refresh.json()["id_token"])
-            downgraded = app.post(app_path, json=requested, headers=viewer)
+            downgraded = protected_client.post(app_path, json=requested, headers=viewer)
             assert downgraded.status_code == 403
             assert downgraded.json()["detail"] == "Insufficient role for this operation"
+            if web_observer is not None:
+                web_observer.check("insufficient_current_role", downgraded, lab.service, requested)
             web_viewer = app.post(redirect_path, headers=viewer, follow_redirects=False)
             assert web_viewer.status_code == 403
             assert web_viewer.json()["detail"] == "Insufficient role for this operation"
@@ -547,9 +570,11 @@ def verify(
                 ).status_code
                 == 400
             )
-            blocked = app.post(app_path, json=requested, headers=viewer)
+            blocked = protected_client.post(app_path, json=requested, headers=viewer)
             assert blocked.status_code == 401
             assert blocked.json()["detail"] == "Caller session is no longer active"
+            if web_observer is not None:
+                web_observer.check("ended_provider_session", blocked, lab.service, requested)
             web_after_logout = app.post(redirect_path, headers=redirect_caller, follow_redirects=False)
             assert web_after_logout.status_code == 401
             assert web_after_logout.json()["detail"] == "Caller session is no longer active"
@@ -657,6 +682,7 @@ def verify(
             "failed_login_takeover": failed_login.takeover.value,
         },
         "ato_device_review": device_review,
+        **({"web_access_evidence": web_observer.report()} if web_observer is not None else {}),
         **({"verified_login_holdout": login_review} if login_review is not None else {}),
         **({"operator_fanout_approval": operator_fanout_result} if operator_fanout_result is not None else {}),
         "manual_revocation_file": False,
@@ -667,7 +693,7 @@ def verify(
 
 def run(
     output, *, ato_residual=None, device_lifecycle=False, login_detection=False,
-    dashboard_recovery=False, dashboard_browser=None, operator_fanout=False,
+    dashboard_recovery=False, dashboard_browser=None, operator_fanout=False, web_access_evidence=False,
 ):
     if device_lifecycle and ato_residual is None:
         raise ValueError("device lifecycle requires an ATO residual report")
@@ -732,6 +758,7 @@ def run(
                 dashboard_recovery=dashboard_recovery,
                 dashboard_browser=dashboard_browser,
                 operator_fanout=operator_fanout,
+                web_access_evidence=web_access_evidence,
             )
         finally:
             try:
@@ -752,7 +779,8 @@ if __name__ == "__main__":
     parser.add_argument("--dashboard-recovery", action="store_true", help="verify held login replay through live dashboard and Prometheus")
     parser.add_argument("--dashboard-browser", type=Path, help="also approve in a headless browser at this Chrome/Chromium path")
     parser.add_argument("--operator-fanout", action="store_true", help="verify operator approval and withdrawal with a real OTP observation")
+    parser.add_argument("--web-access-evidence", action="store_true", help="compare request-bound protected web access evidence")
     args = parser.parse_args()
     run(args.output, ato_residual=args.ato_residual, device_lifecycle=args.device_lifecycle,
         login_detection=args.login_detection, dashboard_recovery=args.dashboard_recovery, dashboard_browser=args.dashboard_browser,
-        operator_fanout=args.operator_fanout)
+        operator_fanout=args.operator_fanout, web_access_evidence=args.web_access_evidence)
