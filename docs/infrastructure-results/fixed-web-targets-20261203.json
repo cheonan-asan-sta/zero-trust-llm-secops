@@ -1,0 +1,46 @@
+{
+  "ait_onion": {
+    "all_targets": false,
+    "counts": {
+      "fn": 103,
+      "fp": 604,
+      "tn": 74930,
+      "tp": 6295
+    },
+    "false_positives_to_clear_at_minimum_new_detections": 273,
+    "minimum_false_positives_to_clear_even_if_all_threats_found": 268,
+    "minimum_new_detections_for_recall": 0,
+    "no_regression": true,
+    "population": 81932,
+    "targets": {
+      "f1": false,
+      "false_positive_rate": true,
+      "precision": false,
+      "recall": true
+    }
+  },
+  "ait_report_sha256": "d30dce321415be132951c99bb6a2ee65d424791e3f8344b1f998a6df0e66e7ea",
+  "both_pass": false,
+  "wordpress": {
+    "all_targets": false,
+    "counts": {
+      "fn": 968,
+      "fp": 2136,
+      "tn": 9113,
+      "tp": 15027
+    },
+    "false_positives_to_clear_at_minimum_new_detections": 1574,
+    "minimum_false_positives_to_clear_even_if_all_threats_found": 1574,
+    "minimum_new_detections_for_recall": 169,
+    "no_regression": true,
+    "population": 27244,
+    "targets": {
+      "f1": false,
+      "false_positive_rate": false,
+      "precision": false,
+      "recall": false
+    }
+  },
+  "wordpress_comparison_anchor": "7e5c88fe02241985c5371472e1cae891e2aa489de551fa4e3c4a11ca765cb489",
+  "wordpress_report_sha256": "348f8ae2717577905af35d72a895e4992c8eee722af0566afb899e3eb2264cf6"
+}

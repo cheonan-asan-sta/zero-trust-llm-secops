@@ -14,7 +14,10 @@ from scripts.f1_lab.vpn_context import PROFILE
 from scripts.f1_lab.web_capture_lab import ALLOW_PATH, DENY_PATH, LocalWebCaptureLab
 from scripts.f1_lab.web_capture_transport import loopback_http
 from scripts.f1_lab.web_evidence_ledger import LedgerUnavailable
-from scripts.f1_lab.web_parameter_reference import observes_parameter_reference
+from scripts.f1_lab.web_parameter_reference import (
+    observes_encoded_target,
+    observes_parameter_reference,
+)
 from scripts.f1_lab.web_request_capture import RequestCaptureMiddleware
 from scripts.f1_lab.web_residual import WebResidualRefinement
 
@@ -58,6 +61,36 @@ def request(lab,method='POST',url=None,body=b'example',headers=None):
 ])
 def test_parameter_reference_review_shapes(method, url, expected):
     assert observes_parameter_reference(method, url) is expected
+
+
+@pytest.mark.parametrize(("method", "target_url", "expected"), [
+    ("GET", "/catalog?fields=one%1Ftwo", True),
+    ("HEAD", "/catalog?fields=one%251Ftwo", True),
+    ("GET", "/catalog?fields=one%09two", False),
+    ("GET", "/catalog?fields=%FF%1F", False),
+    ("GET", "/catalog?fields=%25", False),
+    ("HEAD", "/catalog?fields=%XX%1F", False),
+    ("POST", "/events/12%253A30", True),
+    ("GET", "/events/12%253A30", False),
+    ("POST", "/events/%257B%257D", False),
+    ("GET", "/catalog?fields=%50%4B%03%04", False),
+    ("GET", "/catalog?fields=one%1Ftwo&" + "k=1&"*64, False),
+    ("GET", None, False),
+])
+def test_encoded_target_review_shapes(method, target_url, expected):
+    assert observes_encoded_target(method, target_url) is expected
+
+
+@pytest.mark.parametrize(("enabled", "body", "expected"), [(True, b"", True), (False, b"", False),
+                                                            (True, b"sample", False)])
+def test_optional_encoding_review_retains_neither_text_nor_permissions(tmp_path, enabled, body, expected):
+    lab = LocalWebCaptureLab(tmp_path/'lab', baseline(), observe_encoded_targets=enabled)
+    private = "example-private-fields"
+    result = request(lab, method='GET', url=ALLOW_PATH+'?fields='+private+'%1Ftwo', headers={}, body=body)
+    assert result.status_code == 401 and lab.executions == 0
+    row, = receipts(lab)
+    assert row.get('target_encoding_review') == ('encoded_target_v1' if expected else None)
+    assert row['decision'] is None and private not in json.dumps(row)
 
 
 @pytest.mark.parametrize("enabled", [False, True])

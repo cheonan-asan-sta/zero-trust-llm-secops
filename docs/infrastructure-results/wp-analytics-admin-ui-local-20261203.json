@@ -1,0 +1,127 @@
+{
+  "releases": {
+    "4.9": {
+      "local": {
+        "admin_login": true,
+        "blocked_external_browser_requests": 9,
+        "official_menu_opened": true,
+        "plugin_activated": true,
+        "public_navigation_status": [
+          200,
+          200,
+          200
+        ],
+        "referring_views": [
+          {
+            "detail_script_in_page": true,
+            "expansion_controls": 0,
+            "name": "Traffic Sources",
+            "published_empty_state": true,
+            "referring_rows": 0,
+            "wordpress_critical_error": false
+          },
+          {
+            "detail_script_in_page": true,
+            "expansion_controls": 0,
+            "name": "Referring Sites",
+            "published_empty_state": true,
+            "referring_rows": 0,
+            "wordpress_critical_error": false
+          },
+          {
+            "detail_script_in_page": false,
+            "expansion_controls": 0,
+            "name": "Popular Referrers",
+            "published_empty_state": true,
+            "referring_rows": 0,
+            "wordpress_critical_error": false
+          }
+        ],
+        "ui_expansion": null
+      },
+      "manifest_sha256": "696c806a247885c13ddd7529b6369749d3c259a79ca19ceab6d819c1acf77775",
+      "plugin": "wp-stats-manager",
+      "verified_plugin_files": 89,
+      "version": "4.9",
+      "wordpress": "6.6.1",
+      "zip_sha256": "a90cced899b455ead9d7de54ff1a0891dc586ebd9b187953e615834a8dc36e1a"
+    },
+    "5.9": {
+      "local": {
+        "admin_login": true,
+        "blocked_external_browser_requests": 7,
+        "official_menu_opened": true,
+        "plugin_activated": true,
+        "public_navigation_status": [
+          200,
+          200,
+          200
+        ],
+        "referring_views": [
+          {
+            "detail_script_in_page": false,
+            "expansion_controls": 0,
+            "name": "Traffic Sources",
+            "published_empty_state": false,
+            "referring_rows": 2,
+            "wordpress_critical_error": false
+          },
+          {
+            "detail_script_in_page": false,
+            "expansion_controls": 0,
+            "name": "Referring Sites",
+            "published_empty_state": false,
+            "referring_rows": 2,
+            "wordpress_critical_error": false
+          }
+        ],
+        "ui_expansion": null
+      },
+      "manifest_sha256": "ac027a3bc864e26283528e99b2083151ef6ab33602e6ecf68f095a34d3a8a494",
+      "plugin": "wp-stats-manager",
+      "verified_plugin_files": 88,
+      "version": "5.9",
+      "wordpress": "6.6.1",
+      "zip_sha256": "6ec84df694302590e12fb721e12cabeed17a67bce1437753d25e0228836f4336"
+    },
+    "8.9.1": {
+      "local": {
+        "admin_login": true,
+        "blocked_external_browser_requests": 7,
+        "official_menu_opened": true,
+        "plugin_activated": true,
+        "public_navigation_status": [
+          200,
+          200,
+          200
+        ],
+        "referring_views": [
+          {
+            "detail_script_in_page": false,
+            "expansion_controls": 0,
+            "name": "Traffic Sources",
+            "published_empty_state": false,
+            "referring_rows": 2,
+            "wordpress_critical_error": false
+          },
+          {
+            "detail_script_in_page": false,
+            "expansion_controls": 0,
+            "name": "Referring Sites",
+            "published_empty_state": false,
+            "referring_rows": 2,
+            "wordpress_critical_error": false
+          }
+        ],
+        "ui_expansion": null
+      },
+      "manifest_sha256": "e54a6a6b8e311ba162a3e14b02f0f66e5b6cd6f60908826308bc3672f5722c48",
+      "plugin": "wp-stats-manager",
+      "verified_plugin_files": 99,
+      "version": "8.9.1",
+      "wordpress": "6.6.1",
+      "zip_sha256": "5a7c16963d608972d1f538c3b333cde7231d099f788be31a14d54723dfb5e362"
+    }
+  },
+  "scope": "Fresh owned WordPress 6.6.1 administrator and public referral visits on loopback only"
+}
