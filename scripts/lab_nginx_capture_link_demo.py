@@ -41,30 +41,37 @@ def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def inside():
+def inside(*, case_review=False):
     base = Path("/lab")
     file = base / "fixture.css"
     file.write_bytes(b"body { color: green }\n")
     content = file.read_bytes()
-    scope = StaticFileScope(tenant_id="local", server_id="fixture", target_sha256=sha(ASSET.encode()),
+    scope = StaticFileScope(tenant_id="local", server_id="local-http" if case_review else "fixture", target_sha256=sha(ASSET.encode()),
                             file_sha256=sha(content), file_bytes=len(content))
+    demo = None
+    if case_review:
+        from scripts.lab_gateway_case_demo import CaseDemo
+        demo = CaseDemo(scope)
     key = Ed25519PrivateKey.generate()
     spool = CompletionSpool(base / "completion.sqlite", [scope], key)
     spool.initialize()
     captures = []
     disposition = ["complete"]
 
-    async def application(_, receive, send):
+    async def application(request_scope, receive, send):
         await receive()
         payload = file.read_bytes()
         await send({"type": "http.response.start", "status": 200,
                     "headers": [(b"content-length", str(len(payload)).encode())]})
+        if demo:
+            demo.observe_before_body(GATEWAY, scope, request_scope["state"]["secops_capture_id"])
         if disposition[0] == "partial":
             await send({"type": "http.response.body", "body": payload[:3], "more_body": True})
             return
         await send({"type": "http.response.body", "body": payload})
 
-    app = RequestCaptureMiddleware(application, lambda capture: captures.append(capture.request_record()),
+    sink = demo.lab.pipeline if demo else lambda capture: captures.append(capture.request_record())
+    app = RequestCaptureMiddleware(application, sink,
                                    completion_spool=spool)
     with loopback_http(app, http="h11") as upstream, httpx.Client(trust_env=False, timeout=5) as client:
         gateway = "http://127.0.0.1:" + str(FRONT)
@@ -100,6 +107,9 @@ def inside():
     log = base / "capture-link.jsonl"
     raw = log.read_bytes()
     rows = [json.loads(line) for line in raw.splitlines()]
+    if demo:
+        captures = sorted([json.loads(p.read_bytes()) for p in demo.lab.pipeline.directory.glob("*.json")],
+                          key=lambda r:r["observed_at"])
     assert len(rows) == 5 and len(captures) == 3
     assert all(set(r) == KEYS for r in rows)
     assert all(s not in raw for s in (b"127.0.0", b"fixture.css", b"base.css", b"/other", b"green"))
@@ -127,19 +137,22 @@ def inside():
         except ValueError:
             continue
         raise AssertionError("unexpected verification of an incomplete or denied response")
-    return {"gateway_rows": len(rows), "unique_gateway_ids": len({r["edge"] for r in rows}),
+    result = {"gateway_rows": len(rows), "unique_gateway_ids": len({r["edge"] for r in rows}),
             "upstream_captures": len(captures), "verified_normal_gets": len(successful),
             "denied_unverified": 2, "interrupted_upstream_unverified": 1, "crossed_normal_pairs_unverified": wrong_pair,
             "returned_capture_header": False,
             "network": "shared isolated loopback only", "nginx_image": NGINX, "backend_image": BACKEND}
+    if demo:
+        result["incident_review"] = demo.check(scope,key,spool,GATEWAY,sha(raw),raw,rows,captures)
+    return result
 
 
-def run():
+def run(*, case_review=False):
     # No image pulls, no Docker socket in containers, no exposed ports or host network.
     def docker(args, **kw):
         return subprocess.run(["docker", *args], check=True, timeout=90, capture_output=True, text=True, **kw)
     def flags():
-        return ["--pull", "never", "--log-driver", "none", "--rm"]
+        return ["--pull", "never", "--log-driver", "none", "--no-healthcheck", "--rm"]
     with tempfile.TemporaryDirectory(prefix="owned-nginx-receipt-") as tmp:
         data = Path(tmp) / "lab"
         data.mkdir(mode=0o700)
@@ -153,7 +166,7 @@ def run():
             result = docker(["run", *flags(), "--cidfile", str(backend_id), "--network", "container:" + ref, "--user", "0:0",
                       "--mount", f"type=bind,source={ROOT},target=/src,readonly", *lab, "-w", "/src",
                       "-e", "PYTHONDONTWRITEBYTECODE=1", "-e", "APP_ENVIRONMENT=test", "--entrypoint", "python",
-                      BACKEND, "-m", "scripts.lab_nginx_capture_link_demo", "--inside"])
+                      BACKEND, "-m", "scripts.lab_nginx_capture_link_demo", "--inside", *(["--case-review"] if case_review else [])])
             return json.loads(result.stdout)
         except subprocess.CalledProcessError as error:
             # Only the controlled demo stack is reported, with no user input, HTTP records or secrets.
@@ -170,5 +183,6 @@ def run():
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--inside", action="store_true", help=argparse.SUPPRESS)
+    cli.add_argument("--case-review", action="store_true", help="exercise the optional authenticated case endpoint")
     args = cli.parse_args()
-    print(json.dumps(inside() if args.inside else run(), sort_keys=True))
+    print(json.dumps((inside if args.inside else run)(case_review=args.case_review), sort_keys=True))

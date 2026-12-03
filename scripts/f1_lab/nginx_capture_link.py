@@ -54,32 +54,47 @@ def valid_row(row):
             "nginx_link_shape")
 
 
-@bounded
-def verify_link(log, pinned_sha256, edge_id, *, gateway, database, record, scope, pinned_key):
-    """Verify in the supplied complete, separately anchored batch. No access or alert decision."""
-    require(get_settings().app_environment in {"local", "test"} and isinstance(edge_id, str)
-            and ID.fullmatch(edge_id), "nginx_link_config")
-    expected = scope_key(gateway, scope)
+def _scan_scope(log, pinned_sha256, expected, visit):
+    require(get_settings().app_environment in {"local", "test"}, "nginx_link_local_only")
     log = Path(log)
     require(log.is_file() and not log.is_symlink() and 0 < log.stat().st_size <= 8*1024**2, "nginx_link_log")
     with log.open("rb") as stream:
         stream.seek(-1, 2)
         require(stream.read(1) == b"\n", "nginx_link_unclosed_line")
-    seen_edge, seen_capture, match = set(), set(), []
-
     def observe(line):
         require(line.error is None, "nginx_link_invalid_line")
         row = line.value
         valid_row(row)
-        require(row["scope"] == expected and row["edge"] not in seen_edge
-                and (not row["capture"] or row["capture"] not in seen_capture), "nginx_link_ambiguous")
+        require(row["scope"] == expected, "nginx_link_scope")
+        visit(row)
+
+    scan(log, pinned_sha256, observe, max_row_bytes=1024, max_rows=32768)
+
+
+@bounded
+def verified_id_pairs(log, pinned_sha256, gateway, scope):
+    """Return every ID pair only after validating a closed source, including denied/duplicated IDs."""
+    pairs = []
+    _scan_scope(log,pinned_sha256,scope_key(gateway,scope),lambda row:pairs.append((row["edge"],row["capture"])))
+    return pairs
+
+
+@bounded
+def verify_link(log, pinned_sha256, edge_id, *, gateway, database, record, scope, pinned_key):
+    """Verify in the supplied complete, separately anchored batch. No access or alert decision."""
+    require(isinstance(edge_id, str) and ID.fullmatch(edge_id), "nginx_link_config")
+    expected=scope_key(gateway,scope)
+    seen_edge,seen_capture,match=set(),set(),[]
+
+    def observe(row):
+        require(row["edge"] not in seen_edge and (not row["capture"] or row["capture"] not in seen_capture),"nginx_link_ambiguous")
         seen_edge.add(row["edge"])
         if row["capture"]:
             seen_capture.add(row["capture"])
         if row["edge"] == edge_id:
             match.append(row)
 
-    scan(log, pinned_sha256, observe, max_row_bytes=1024, max_rows=32768)
+    _scan_scope(log,pinned_sha256,expected,observe)
     require(len(match) == 1, "nginx_link_missing")
     row = match[0]
     require(row["capture"] == record["request_id"] and row["asset"] == row["get"] == 1 and row["done"] == "OK"

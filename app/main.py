@@ -663,6 +663,12 @@ def case_detail(case_id: str, principal: ViewerPrincipal) -> IncidentCase:
     return record
 
 
+def install_local_gateway_case_review(review):
+    """Optional local startup hook. Existing deployments and case decisions stay unchanged."""
+    from scripts.f1_lab.web_gateway_case_api import install
+    install(app, review, lambda: case_store)
+
+
 @app.patch("/cases/{case_id}", response_model=IncidentCase)
 async def update_case(
     case_id: str,

@@ -1,0 +1,27 @@
+{
+  "backend_image": "sha256:5b5c0140758c4c1b90222f1f4e89d27af8d4160f90aca5f947d5f1f7bd5506b9",
+  "crossed_normal_pairs_unverified": 2,
+  "denied_unverified": 2,
+  "gateway_rows": 5,
+  "incident_review": {
+    "case_created_by_existing_api": true,
+    "client_join_override_status": 422,
+    "default_route_status": 404,
+    "duplicate_exact_registration_counted_once": true,
+    "existing_case_response_unchanged": true,
+    "interrupted_case_event_annotated": false,
+    "pre_body_source_events": 3,
+    "unauthenticated_status": 401,
+    "unregistered_state": "unverified",
+    "unrelated_companion_annotated": false,
+    "verified_case_observations": 2,
+    "wrong_prior_request_unverified": true
+  },
+  "interrupted_upstream_unverified": 1,
+  "network": "shared isolated loopback only",
+  "nginx_image": "sha256:1390db6b01a8b0c865b157c7f036b0772534418b1701f598737de546d208b6e4",
+  "returned_capture_header": false,
+  "unique_gateway_ids": 5,
+  "upstream_captures": 3,
+  "verified_normal_gets": 2
+}
