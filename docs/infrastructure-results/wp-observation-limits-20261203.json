@@ -1,0 +1,69 @@
+{
+  "population": 27244,
+  "prediction_sha256": "26d7d9c6e61e87966a1120838f071186c296797c380ffe7f552f18965d26b37d",
+  "provider_calls": 0,
+  "scope": "Retrospective oracle bound for stated fields plus prior only. No learned or deployed rule. No request values exported.",
+  "source_sha256": "f959c79e185502b03206f6fdeb29306a65571394c2f009dda503d43ba306d16d",
+  "views": {
+    "request": {
+      "frontier_if_all_separable_cases_correct": [
+        {
+          "fn": 362,
+          "fp": 0
+        }
+      ],
+      "jointly_possible_with_oracle": true,
+      "minimum_remaining_fn": 362,
+      "minimum_remaining_fp": 0,
+      "mixed_cells": 23,
+      "observation_and_prior_cells": 3600,
+      "rows_in_mixed_cells": 4678
+    },
+    "request_status": {
+      "frontier_if_all_separable_cases_correct": [
+        {
+          "fn": 362,
+          "fp": 0
+        }
+      ],
+      "jointly_possible_with_oracle": true,
+      "minimum_remaining_fn": 362,
+      "minimum_remaining_fp": 0,
+      "mixed_cells": 24,
+      "observation_and_prior_cells": 3841,
+      "rows_in_mixed_cells": 4678
+    },
+    "request_status_response": {
+      "frontier_if_all_separable_cases_correct": [
+        {
+          "fn": 121,
+          "fp": 0
+        }
+      ],
+      "jointly_possible_with_oracle": true,
+      "minimum_remaining_fn": 121,
+      "minimum_remaining_fp": 0,
+      "mixed_cells": 24,
+      "observation_and_prior_cells": 3948,
+      "rows_in_mixed_cells": 4436
+    },
+    "response_status": {
+      "frontier_if_all_separable_cases_correct": [
+        {
+          "fn": 376,
+          "fp": 1687
+        },
+        {
+          "fn": 470,
+          "fp": 1686
+        }
+      ],
+      "jointly_possible_with_oracle": false,
+      "minimum_remaining_fn": 376,
+      "minimum_remaining_fp": 1686,
+      "mixed_cells": 26,
+      "observation_and_prior_cells": 1506,
+      "rows_in_mixed_cells": 16142
+    }
+  }
+}
