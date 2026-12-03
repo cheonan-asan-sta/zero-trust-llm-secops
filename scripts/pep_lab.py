@@ -20,6 +20,7 @@ from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, build_opener
 
+from scripts.mtls_transport import read_bounded_response
 from scripts.signal_metrics_exporter import NoRedirect, ProxyHandler
 
 DOCUMENT = b'C02 protected fixture: independently served after one-use authorization.\n'
@@ -80,9 +81,7 @@ def upstream(url, payload, headers):
     except HTTPError as exc:
         response = exc
     with response:
-        raw = response.read(16385)
-        if len(raw) > 16384:
-            raise ValueError("core_response_size")
+        raw = read_bounded_response(response, 16384, "core_response_size")
         return response.code, raw
 
 
@@ -207,6 +206,7 @@ def resource_handler(bridge, secret, tls_profile=None):
 def probe(request):
     """Raw headers preserve duplicate-header tests; never follow redirects/retry."""
     started = time.perf_counter()
+    connection = None
     try:
         if request.get("collector_transport"):
             from scripts.local_signal_collector import _post
@@ -240,9 +240,7 @@ def probe(request):
             connection.putheader("Content-Length", str(len(data)))
         connection.endheaders(data)
         response = connection.getresponse()
-        body = response.read(65537)
-        if len(body) > 65536:
-            raise ValueError("oversize")
+        body = read_bounded_response(response, 65536, "oversize")
         result = {"status": response.status, "body_sha256": hashlib.sha256(body).hexdigest()}
         result["transport_denied"] = response.getheader("X-Secops-Transport-Denied") == "1"
         if tls_version:
@@ -250,9 +248,11 @@ def probe(request):
         if request.get("private_control"):
             result["body"] = body.decode()
             result["handoff"] = response.getheader("X-PEP-Handoff")
-        connection.close()
     except (OSError, ValueError, KeyError, TypeError, http.client.HTTPException):
         result = {"status": 0, "body_sha256": None}
+    finally:
+        if connection is not None:
+            connection.close()
     return result | {"elapsed_ms": (time.perf_counter() - started) * 1000}
 
 

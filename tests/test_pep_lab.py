@@ -1,5 +1,6 @@
 """Boundary regressions for C02; detector/policy behavior remains unchanged."""
 
+import hashlib
 import json
 import secrets
 import subprocess
@@ -29,6 +30,36 @@ def server(handler):
 def decision(**changes):
     return json.dumps({"allowed": True, "reason_code": "ACCESS_GRANTED", "session_version": 1,
                        "enforcement_mode": "local_simulation", **changes}).encode()
+
+
+def test_document_probe_records_bytes_only_for_complete_responses():
+    content = b"local document\n"
+    class Document(pep.QuietHandler):
+        def do_GET(self):
+            self.send_response(200)
+            if self.path == "/chunked":
+                self.send_header("Transfer-Encoding", "chunked")
+            elif self.path != "/close-delimited":
+                self.send_header("Content-Length", str(len(content)))
+            self.end_headers()
+            if self.path == "/chunked":
+                self.wfile.write(f"{len(content):x}\r\n".encode() + content + b"\r\n0\r\n\r\n")
+            else:
+                self.wfile.write(content[:4] if self.path == "/interrupted" else content)
+
+        def do_HEAD(self):
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(content)))
+            self.end_headers()
+
+    with server(Document) as port:
+        receipt = pep.probe({"port": port, "path": "/interrupted"})
+        assert receipt["status"] == 0 and receipt["body_sha256"] is None
+        for path in ("/complete", "/chunked", "/close-delimited"):
+            complete = pep.probe({"port": port, "path": path})
+            assert complete["status"] == 200 and complete["body_sha256"] == hashlib.sha256(content).hexdigest()
+        head = pep.probe({"port": port, "path": "/complete", "method": "HEAD"})
+        assert head["status"] == 200 and head["body_sha256"] == hashlib.sha256(b"").hexdigest()
 
 
 @pytest.mark.parametrize("changes", [
