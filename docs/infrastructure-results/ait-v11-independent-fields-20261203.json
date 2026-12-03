@@ -1,0 +1,654 @@
+{
+  "all_observation_files": 107,
+  "archive": "AIT-LDS-v1_1.zip",
+  "archive_bytes": 3404722917,
+  "client_named_activity_files_not_opened": 51,
+  "dedicated_browser_network_or_history_names": [],
+  "dedicated_database_log_names": [],
+  "development": {
+    "cup": {
+      "apache_access": {
+        "additional_field_after_user_agent": 0,
+        "bare_ip_address_in_client_slot": 148534,
+        "bytes": 37569636,
+        "combined_format": 148534,
+        "full_member_crc32": "9d99ad12",
+        "populated_user_slot": 0,
+        "query_field_value_multiplicity": {
+          "actionid": {
+            "distinct_values": 6,
+            "matched_rows": 11088,
+            "rows_with_repeated_value": 11088
+          }
+        },
+        "rows": 148534,
+        "sha256": "f1404b36a95a288f0cb94adcf5ccad6304566d311c345f1238952a15c005a3fd",
+        "target_with_typed_object": 0,
+        "target_with_typed_operation": 11088,
+        "target_with_typed_request": 0,
+        "typed_marker_in_additional_field": 0,
+        "unparsed_rows": 0
+      },
+      "complete_members": {
+        "apache2/mail.cup.com-error.log": {
+          "bytes": 29113,
+          "counts": {
+            "client_with_port": 92,
+            "non_auth_matching_http_query_object": 0,
+            "non_auth_matching_http_query_operation": 0,
+            "non_auth_matching_http_query_request": 0,
+            "non_auth_rows": 92,
+            "non_auth_typed_request_markers": 0,
+            "pid_field": 92,
+            "referer_marker": 90,
+            "rows": 92,
+            "server_error_code": 0,
+            "timestamp_prefix": 92
+          },
+          "full_member_crc32": "e5c850a6",
+          "primary_non_auth_application_fields": {},
+          "recognized_service_families": {},
+          "sha256": "da2dca6de4d2a0d5acd5a2b5d2522ffa81ab6622636f9506e928289ca8867097"
+        },
+        "daemon.log": {
+          "bytes": 65574,
+          "counts": {
+            "non_auth_database_process_rows": 0,
+            "non_auth_database_sql_records": 0,
+            "non_auth_matching_http_query_object": 0,
+            "non_auth_matching_http_query_operation": 0,
+            "non_auth_matching_http_query_request": 0,
+            "non_auth_rows": 930,
+            "non_auth_typed_request_markers": 0,
+            "non_auth_web_application_rows": 0,
+            "rows": 930
+          },
+          "full_member_crc32": "5abf0768",
+          "primary_non_auth_application_fields": {},
+          "recognized_service_families": {
+            "other_system_service": 930
+          },
+          "sha256": "5ef7d9ac3ff0100e040e41fc32e11d0b85ab5e666c764116c6de18ba82dfdb9e"
+        },
+        "exim4/mainlog": {
+          "bytes": 664301,
+          "counts": {
+            "mail_queue_id": 6429,
+            "non_auth_matching_http_query_object": 0,
+            "non_auth_matching_http_query_operation": 0,
+            "non_auth_matching_http_query_request": 0,
+            "non_auth_rows": 7343,
+            "non_auth_typed_request_markers": 0,
+            "rows": 7343
+          },
+          "full_member_crc32": "cb5f9bb7",
+          "primary_non_auth_application_fields": {},
+          "recognized_service_families": {},
+          "sha256": "3b30db3bb5e1bc752cab24c448879df8f6bfa1d923d143565ed2af2058ff24b9"
+        },
+        "messages": {
+          "bytes": 9224885,
+          "counts": {
+            "authentication_named_excluded": 1864,
+            "non_auth_database_process_rows": 0,
+            "non_auth_database_sql_records": 0,
+            "non_auth_matching_http_query_object": 0,
+            "non_auth_matching_http_query_operation": 0,
+            "non_auth_matching_http_query_request": 0,
+            "non_auth_rows": 32403,
+            "non_auth_typed_request_markers": 0,
+            "non_auth_web_application_rows": 32288,
+            "rows": 34267
+          },
+          "full_member_crc32": "1084c500",
+          "primary_non_auth_application_fields": {},
+          "recognized_service_families": {
+            "kernel": 99,
+            "other_system_service": 16,
+            "web_application": 34152
+          },
+          "sha256": "e99ea335bfbdd2f9448a428f17076b820f78dd8375b64103444a01c81d285c9d"
+        },
+        "syslog": {
+          "bytes": 29241532,
+          "counts": {
+            "authentication_named_excluded": 86104,
+            "non_auth_database_process_rows": 0,
+            "non_auth_database_sql_records": 0,
+            "non_auth_matching_http_query_object": 0,
+            "non_auth_matching_http_query_operation": 0,
+            "non_auth_matching_http_query_request": 0,
+            "non_auth_rows": 72532,
+            "non_auth_typed_request_markers": 0,
+            "non_auth_web_application_rows": 32288,
+            "rows": 158636
+          },
+          "full_member_crc32": "d2474bbd",
+          "primary_non_auth_application_fields": {},
+          "recognized_service_families": {
+            "kernel": 103,
+            "other_system_service": 124224,
+            "web_application": 34309
+          },
+          "sha256": "27ff09c4da943a01892180ae1fd934045767c71ca177e00ae34d3940c96f7e49"
+        },
+        "user.log": {
+          "bytes": 9230347,
+          "counts": {
+            "authentication_named_excluded": 2021,
+            "non_auth_database_process_rows": 0,
+            "non_auth_database_sql_records": 0,
+            "non_auth_matching_http_query_object": 0,
+            "non_auth_matching_http_query_operation": 0,
+            "non_auth_matching_http_query_request": 0,
+            "non_auth_rows": 32308,
+            "non_auth_typed_request_markers": 0,
+            "non_auth_web_application_rows": 32288,
+            "rows": 34329
+          },
+          "full_member_crc32": "cc208f38",
+          "primary_non_auth_application_fields": {
+            "explicit_http_response_status": 0,
+            "http_request_line": 0,
+            "php_error_or_notice": 30310,
+            "pid": 32288,
+            "response_byte_count": 0,
+            "response_digest": 0,
+            "source_code_line": 32288
+          },
+          "recognized_service_families": {
+            "other_system_service": 20,
+            "web_application": 34309
+          },
+          "sha256": "0a9b9b5dd7cad7cad0958e1a09d60556ff68ce6397c7d0675aba29da154b71ef"
+        }
+      },
+      "kernel_audit_prefix": {
+        "audit_log_uncompressed_bytes": 25742280454,
+        "complete_prefix_records": 5081,
+        "compressed_prefix_bytes": 131072,
+        "compressed_prefix_sha256": "d929a9938a9b6bf9e997d001db69b980168ba568b79940279e14948e54bc3ca4",
+        "examined_prefix_bytes": 1048576,
+        "field_presence_rows": {
+          "arch": 2163,
+          "auid": 2167,
+          "comm": 2163,
+          "dev": 571,
+          "exe": 2167,
+          "exit": 2163,
+          "inode": 571,
+          "key": 2163,
+          "msg": 5081,
+          "name": 708,
+          "pid": 2167,
+          "ppid": 2163,
+          "saddr": 39,
+          "ses": 2167,
+          "success": 2163,
+          "syscall": 2163,
+          "type": 5081,
+          "uid": 2167
+        },
+        "nested_member_count": 1,
+        "outer_stored_member_bytes": 1098019849,
+        "records_with_kernel_audit_serial": 5081,
+        "records_with_typed_request_marker": 0,
+        "whole_audit_checked": false
+      },
+      "primary_non_auth_web_rows_identically_copied": {
+        "messages": 32288,
+        "syslog": 32288
+      },
+      "role": "calibrate",
+      "server_member_names": [
+        "apache2/mail.cup.com-access.log",
+        "apache2/mail.cup.com-error.log",
+        "audit/audit.zip",
+        "auth.log",
+        "daemon.log",
+        "exim4/mainlog",
+        "mail.info",
+        "mail.log",
+        "messages",
+        "suricata/eve.json",
+        "suricata/fast.log",
+        "syslog",
+        "user.log"
+      ]
+    },
+    "insect": {
+      "apache_access": {
+        "additional_field_after_user_agent": 0,
+        "bare_ip_address_in_client_slot": 169340,
+        "bytes": 45484713,
+        "combined_format": 169340,
+        "full_member_crc32": "99f3387e",
+        "populated_user_slot": 0,
+        "query_field_value_multiplicity": {
+          "actionid": {
+            "distinct_values": 6,
+            "matched_rows": 8964,
+            "rows_with_repeated_value": 8964
+          }
+        },
+        "rows": 169340,
+        "sha256": "a5ec7905ad9ad02e3591f91920436fd6efa0eb9d2c194947a2128a0bc8a46466",
+        "target_with_typed_object": 0,
+        "target_with_typed_operation": 8964,
+        "target_with_typed_request": 0,
+        "typed_marker_in_additional_field": 0,
+        "unparsed_rows": 0
+      },
+      "complete_members": {
+        "apache2/mail.insect.com-error.log": {
+          "bytes": 55422,
+          "counts": {
+            "authentication_named_excluded": 3,
+            "client_with_port": 227,
+            "non_auth_matching_http_query_object": 0,
+            "non_auth_matching_http_query_operation": 0,
+            "non_auth_matching_http_query_request": 0,
+            "non_auth_rows": 224,
+            "non_auth_typed_request_markers": 0,
+            "pid_field": 227,
+            "referer_marker": 90,
+            "rows": 227,
+            "server_error_code": 127,
+            "timestamp_prefix": 227
+          },
+          "full_member_crc32": "a9413f99",
+          "primary_non_auth_application_fields": {},
+          "recognized_service_families": {},
+          "sha256": "94e04d7783922e12c52e93f34654632bf0489cbfaec657e26cdc33c92c0fbddc"
+        },
+        "daemon.log": {
+          "bytes": 224278,
+          "counts": {
+            "non_auth_database_process_rows": 0,
+            "non_auth_database_sql_records": 0,
+            "non_auth_matching_http_query_object": 0,
+            "non_auth_matching_http_query_operation": 0,
+            "non_auth_matching_http_query_request": 0,
+            "non_auth_rows": 2153,
+            "non_auth_typed_request_markers": 0,
+            "non_auth_web_application_rows": 0,
+            "rows": 2153
+          },
+          "full_member_crc32": "2cbec7d3",
+          "primary_non_auth_application_fields": {},
+          "recognized_service_families": {
+            "other_system_service": 2153
+          },
+          "sha256": "86dcf202490c7c8ddbdcbb60a5682f3e2d5045179be9fd258e06b07aa553db3b"
+        },
+        "exim4/mainlog": {
+          "bytes": 579808,
+          "counts": {
+            "mail_queue_id": 5470,
+            "non_auth_matching_http_query_object": 0,
+            "non_auth_matching_http_query_operation": 0,
+            "non_auth_matching_http_query_request": 0,
+            "non_auth_rows": 6290,
+            "non_auth_typed_request_markers": 0,
+            "rows": 6290
+          },
+          "full_member_crc32": "48bc23ce",
+          "primary_non_auth_application_fields": {},
+          "recognized_service_families": {},
+          "sha256": "93933d77e41e57ef9d3e31d67eb2464ac9fad20bf39f962e6d3c91a22b71cb93"
+        },
+        "messages": {
+          "bytes": 9616739,
+          "counts": {
+            "authentication_named_excluded": 1978,
+            "non_auth_database_process_rows": 0,
+            "non_auth_database_sql_records": 0,
+            "non_auth_matching_http_query_object": 0,
+            "non_auth_matching_http_query_operation": 0,
+            "non_auth_matching_http_query_request": 0,
+            "non_auth_rows": 35991,
+            "non_auth_typed_request_markers": 0,
+            "non_auth_web_application_rows": 35762,
+            "rows": 37969
+          },
+          "full_member_crc32": "f6e00fed",
+          "primary_non_auth_application_fields": {},
+          "recognized_service_families": {
+            "kernel": 213,
+            "other_system_service": 16,
+            "web_application": 37740
+          },
+          "sha256": "99d61fd8c9ff32813f7c1b9332a2f4e3d6c4ad073553215495e0e63b551dc581"
+        },
+        "syslog": {
+          "bytes": 27596249,
+          "counts": {
+            "authentication_named_excluded": 78075,
+            "non_auth_database_process_rows": 0,
+            "non_auth_database_sql_records": 0,
+            "non_auth_matching_http_query_object": 0,
+            "non_auth_matching_http_query_operation": 0,
+            "non_auth_matching_http_query_request": 0,
+            "non_auth_rows": 72661,
+            "non_auth_typed_request_markers": 0,
+            "non_auth_web_application_rows": 35764,
+            "rows": 150736
+          },
+          "full_member_crc32": "1d3450bb",
+          "primary_non_auth_application_fields": {},
+          "recognized_service_families": {
+            "kernel": 232,
+            "other_system_service": 112656,
+            "web_application": 37848
+          },
+          "sha256": "574dbb2f8b2fabf8b1dd8a53484ce4c348279cd5e09a63d138ff25f497893890"
+        },
+        "user.log": {
+          "bytes": 9605515,
+          "counts": {
+            "authentication_named_excluded": 2084,
+            "non_auth_database_process_rows": 0,
+            "non_auth_database_sql_records": 0,
+            "non_auth_matching_http_query_object": 0,
+            "non_auth_matching_http_query_operation": 0,
+            "non_auth_matching_http_query_request": 0,
+            "non_auth_rows": 35784,
+            "non_auth_typed_request_markers": 0,
+            "non_auth_web_application_rows": 35764,
+            "rows": 37868
+          },
+          "full_member_crc32": "8f306f8e",
+          "primary_non_auth_application_fields": {
+            "explicit_http_response_status": 0,
+            "http_request_line": 0,
+            "php_error_or_notice": 28333,
+            "pid": 35764,
+            "response_byte_count": 0,
+            "response_digest": 0,
+            "source_code_line": 35764
+          },
+          "recognized_service_families": {
+            "other_system_service": 20,
+            "web_application": 37848
+          },
+          "sha256": "52f20bfc6a8e8aa8e427e340298aa81f8c2c1436a9768e25a8175cfa15e3891e"
+        }
+      },
+      "kernel_audit_prefix": {
+        "audit_log_uncompressed_bytes": 22594874663,
+        "complete_prefix_records": 4903,
+        "compressed_prefix_bytes": 131072,
+        "compressed_prefix_sha256": "4cb38898a1a2fa1e43c6c7110276909e322bcdbf660aa24a464c9fa36242ef5f",
+        "examined_prefix_bytes": 1048576,
+        "field_presence_rows": {
+          "arch": 2228,
+          "auid": 2228,
+          "comm": 2228,
+          "dev": 390,
+          "exe": 2228,
+          "exit": 2228,
+          "inode": 390,
+          "key": 2228,
+          "msg": 4903,
+          "name": 422,
+          "pid": 2228,
+          "ppid": 2228,
+          "saddr": 25,
+          "ses": 2228,
+          "success": 2228,
+          "syscall": 2228,
+          "type": 4903,
+          "uid": 2228
+        },
+        "nested_member_count": 1,
+        "outer_stored_member_bytes": 971069609,
+        "records_with_kernel_audit_serial": 4903,
+        "records_with_typed_request_marker": 0,
+        "whole_audit_checked": false
+      },
+      "primary_non_auth_web_rows_identically_copied": {
+        "messages": 35762,
+        "syslog": 35764
+      },
+      "role": "transfer",
+      "server_member_names": [
+        "apache2/mail.insect.com-access.log",
+        "apache2/mail.insect.com-error.log",
+        "audit/audit.zip",
+        "auth.log",
+        "daemon.log",
+        "exim4/mainlog",
+        "mail.info",
+        "mail.log",
+        "messages",
+        "suricata/eve.json",
+        "suricata/fast.log",
+        "syslog",
+        "user.log"
+      ]
+    },
+    "spiral": {
+      "apache_access": {
+        "additional_field_after_user_agent": 0,
+        "bare_ip_address_in_client_slot": 100445,
+        "bytes": 25420542,
+        "combined_format": 100445,
+        "full_member_crc32": "ca263186",
+        "populated_user_slot": 0,
+        "query_field_value_multiplicity": {
+          "actionid": {
+            "distinct_values": 6,
+            "matched_rows": 5025,
+            "rows_with_repeated_value": 5025
+          }
+        },
+        "rows": 100445,
+        "sha256": "d32f0bb6086bc69cfdf064844dd7dfe04de4735decbec2e548b2b0107d593b8e",
+        "target_with_typed_object": 0,
+        "target_with_typed_operation": 5025,
+        "target_with_typed_request": 0,
+        "typed_marker_in_additional_field": 0,
+        "unparsed_rows": 0
+      },
+      "complete_members": {
+        "apache2/mail.spiral.com-error.log": {
+          "bytes": 55641,
+          "counts": {
+            "authentication_named_excluded": 3,
+            "client_with_port": 230,
+            "non_auth_matching_http_query_object": 0,
+            "non_auth_matching_http_query_operation": 0,
+            "non_auth_matching_http_query_request": 0,
+            "non_auth_rows": 227,
+            "non_auth_typed_request_markers": 0,
+            "pid_field": 230,
+            "referer_marker": 90,
+            "rows": 230,
+            "server_error_code": 130,
+            "timestamp_prefix": 230
+          },
+          "full_member_crc32": "caf794c2",
+          "primary_non_auth_application_fields": {},
+          "recognized_service_families": {},
+          "sha256": "bee9370b53c716f928b84d4f8bdfaba266b7d70de2e97fb0f47761de409e9f95"
+        },
+        "daemon.log": {
+          "bytes": 63694,
+          "counts": {
+            "non_auth_database_process_rows": 0,
+            "non_auth_database_sql_records": 0,
+            "non_auth_matching_http_query_object": 0,
+            "non_auth_matching_http_query_operation": 0,
+            "non_auth_matching_http_query_request": 0,
+            "non_auth_rows": 905,
+            "non_auth_typed_request_markers": 0,
+            "non_auth_web_application_rows": 0,
+            "rows": 905
+          },
+          "full_member_crc32": "c4aff038",
+          "primary_non_auth_application_fields": {},
+          "recognized_service_families": {
+            "other_system_service": 905
+          },
+          "sha256": "bbcbc5274f7a04d2fc6047ffb6d0d6d5b33eb3b281dc932dbff1bc2b24026745"
+        },
+        "exim4/mainlog": {
+          "bytes": 363027,
+          "counts": {
+            "mail_queue_id": 3101,
+            "non_auth_matching_http_query_object": 0,
+            "non_auth_matching_http_query_operation": 0,
+            "non_auth_matching_http_query_request": 0,
+            "non_auth_rows": 4081,
+            "non_auth_typed_request_markers": 0,
+            "rows": 4081
+          },
+          "full_member_crc32": "363a4d69",
+          "primary_non_auth_application_fields": {},
+          "recognized_service_families": {},
+          "sha256": "edd56fdbbda9b6991d11c3779837f75917a8ed3e40b136cf8de1b76e487e2348"
+        },
+        "messages": {
+          "bytes": 5547640,
+          "counts": {
+            "authentication_named_excluded": 1335,
+            "non_auth_database_process_rows": 0,
+            "non_auth_database_sql_records": 0,
+            "non_auth_matching_http_query_object": 0,
+            "non_auth_matching_http_query_operation": 0,
+            "non_auth_matching_http_query_request": 0,
+            "non_auth_rows": 21908,
+            "non_auth_typed_request_markers": 0,
+            "non_auth_web_application_rows": 21767,
+            "rows": 23243
+          },
+          "full_member_crc32": "e14366ee",
+          "primary_non_auth_application_fields": {},
+          "recognized_service_families": {
+            "kernel": 125,
+            "other_system_service": 16,
+            "web_application": 23102
+          },
+          "sha256": "a11daa9d794964bc6a960564cdf3ca751df30f12eba89684686c2b314512d735"
+        },
+        "syslog": {
+          "bytes": 15526604,
+          "counts": {
+            "authentication_named_excluded": 42705,
+            "non_auth_database_process_rows": 0,
+            "non_auth_database_sql_records": 0,
+            "non_auth_matching_http_query_object": 0,
+            "non_auth_matching_http_query_operation": 0,
+            "non_auth_matching_http_query_request": 0,
+            "non_auth_rows": 41829,
+            "non_auth_typed_request_markers": 0,
+            "non_auth_web_application_rows": 21769,
+            "rows": 84534
+          },
+          "full_member_crc32": "aa999141",
+          "primary_non_auth_application_fields": {},
+          "recognized_service_families": {
+            "kernel": 132,
+            "other_system_service": 61152,
+            "web_application": 23250
+          },
+          "sha256": "7eff00aad60f2e81010383096c60274f888be002a2b2d067d1efd72fa9243e02"
+        },
+        "user.log": {
+          "bytes": 5551525,
+          "counts": {
+            "authentication_named_excluded": 1481,
+            "non_auth_database_process_rows": 0,
+            "non_auth_database_sql_records": 0,
+            "non_auth_matching_http_query_object": 0,
+            "non_auth_matching_http_query_operation": 0,
+            "non_auth_matching_http_query_request": 0,
+            "non_auth_rows": 21789,
+            "non_auth_typed_request_markers": 0,
+            "non_auth_web_application_rows": 21769,
+            "rows": 23270
+          },
+          "full_member_crc32": "930ad33f",
+          "primary_non_auth_application_fields": {
+            "explicit_http_response_status": 0,
+            "http_request_line": 0,
+            "php_error_or_notice": 15055,
+            "pid": 21769,
+            "response_byte_count": 0,
+            "response_digest": 0,
+            "source_code_line": 21769
+          },
+          "recognized_service_families": {
+            "other_system_service": 20,
+            "web_application": 23250
+          },
+          "sha256": "f0a73fab203ce22ba9fa3353e20a50d9afd29ca83b6b7e5283d2c38fe3104bd7"
+        }
+      },
+      "kernel_audit_prefix": {
+        "audit_log_uncompressed_bytes": 12400892490,
+        "complete_prefix_records": 5108,
+        "compressed_prefix_bytes": 131072,
+        "compressed_prefix_sha256": "c55d2abb07260c2654a8c9c790c50943d868a18650fa4069148c105a3d459c08",
+        "examined_prefix_bytes": 1048576,
+        "field_presence_rows": {
+          "arch": 2166,
+          "auid": 2170,
+          "comm": 2166,
+          "dev": 598,
+          "exe": 2170,
+          "exit": 2166,
+          "inode": 598,
+          "key": 2166,
+          "msg": 5108,
+          "name": 731,
+          "pid": 2170,
+          "ppid": 2166,
+          "saddr": 37,
+          "ses": 2170,
+          "success": 2166,
+          "syscall": 2166,
+          "type": 5108,
+          "uid": 2170
+        },
+        "nested_member_count": 1,
+        "outer_stored_member_bytes": 542363853,
+        "records_with_kernel_audit_serial": 5108,
+        "records_with_typed_request_marker": 0,
+        "whole_audit_checked": false
+      },
+      "primary_non_auth_web_rows_identically_copied": {
+        "messages": 21767,
+        "syslog": 21769
+      },
+      "role": "fit",
+      "server_member_names": [
+        "apache2/mail.spiral.com-access.log",
+        "apache2/mail.spiral.com-error.log",
+        "audit/audit.zip",
+        "auth.log",
+        "daemon.log",
+        "exim4/mainlog",
+        "mail.info",
+        "mail.log",
+        "messages",
+        "suricata/eve.json",
+        "suricata/fast.log",
+        "syslog",
+        "user.log"
+      ]
+    }
+  },
+  "eve_or_alert_files_opened": 0,
+  "generator_files_opened": 0,
+  "label_members_opened": 0,
+  "onion_members_opened": 0,
+  "other_client_files_not_opened": 4,
+  "published_whole_archive_md5": "4573b78ca4909c259632a49a3a34211e",
+  "record": "https://zenodo.org/records/4264796",
+  "reported_record_values": false,
+  "schema_version": 1,
+  "selected_member_names_sha256": "c951eca5977b682eab8ee9a5360237fefd72d4f1dd0991abb4f39b593a636a35",
+  "server_observation_files": 52,
+  "whole_archive_md5_checked_in_this_run": false
+}

@@ -173,3 +173,9 @@ Linux756소스 전후 동일·exit0/OOM false·해당 소유 컨테이너 제거
 다음은 실제 운영 IdP/PDP/실행 수집기·세션 저장소 연결, durable intake와 원본 증거 보관,
 writer 절체 및 상위 사건 검토/종결 흐름의 인수다.
 `local`/`test` 외에는 활성화하지 않았고 유료 API/AWS·다운로드·GitHub push·병합은0이다.
+
+### 웹 요청에서 경로를 가리킨 매개변수 확인
+
+로컬 수집 실험에서 `LocalWebCaptureLab(..., observe_parameter_references=True)`로 시작하면, 온전하게 수집한 GET 요청 중 검증한 경로 형태에 해당하는 건에만 `parameter_reference_review: relative_parent_v1`이 남는다. 기본값은 꺼짐이다. 매개변수 이름과 경로 원문은 저장하지 않는다. 분석가는 같은 수집 기록에서 인증 상태와 별도로 이 표시를 확인할 수 있다. 일반 문서에도 상대 경로가 쓰이므로 표시 자체로 차단하거나 세션을 회수하지 않는다.
+
+Windows와 Linux에서 이 표시를 켜고 인증에 실패한 정상적인 문서 참조 요청을 보내 401과 실행 횟수 0을 확인했다. 본문이 허용량을 초과하면 413과 함께 기록되며 경로 표시는 붙지 않았다. 연구용 판정과 수집 코드가 공개 요청 223,796행에서 전부 같은 결과를 냈다. [자료별 일치 건수](infrastructure-results/wp-parameter-capture-parity-20261203.json)

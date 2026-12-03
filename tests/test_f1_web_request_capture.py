@@ -14,6 +14,7 @@ from scripts.f1_lab.vpn_context import PROFILE
 from scripts.f1_lab.web_capture_lab import ALLOW_PATH, DENY_PATH, LocalWebCaptureLab
 from scripts.f1_lab.web_capture_transport import loopback_http
 from scripts.f1_lab.web_evidence_ledger import LedgerUnavailable
+from scripts.f1_lab.web_parameter_reference import observes_parameter_reference
 from scripts.f1_lab.web_request_capture import RequestCaptureMiddleware
 from scripts.f1_lab.web_residual import WebResidualRefinement
 
@@ -38,6 +39,44 @@ def request(lab,method='POST',url=None,body=b'example',headers=None):
             return await client.request(method,url or target(),content=body,
                 headers=headers if headers is not None else {'X-API-Key':lab.api_key})
     return asyncio.run(call())
+
+
+@pytest.mark.parametrize(("method", "url", "expected"), [
+    ("GET", "/catalog?next=../guide", True),
+    ("GET", "/catalog?next=../guide.pdf", False),
+    ("GET", "/catalog?next=../guide%3Fp%3D2", False),
+    ("GET", "/catalog?edition=../guide.pdf", True),
+    ("GET", "/catalog?edition=..%252Fguide.pdf", True),
+    ("GET", "/catalog?file=https%3A%2F%2Fexample.invalid%2F..%2Fguide", False),
+    ("GET", "/catalog?file=//example.invalid/../guide", False),
+    ("GET", "/catalog?file=ordinary-guide", False),
+    ("HEAD", "/catalog?edition=../guide", False),
+    ("POST", "/catalog?edition=../guide", False),
+    ("GET", "/catalog?edition=../guide&" + "x=1&" * 80, False),
+    ("GET", "/" * 16385, False),
+    ("GET", None, False),
+])
+def test_parameter_reference_review_shapes(method, url, expected):
+    assert observes_parameter_reference(method, url) is expected
+
+
+@pytest.mark.parametrize("enabled", [False, True])
+def test_optional_parameter_shape_is_private_and_preserves_authentication(tmp_path, enabled):
+    lab = LocalWebCaptureLab(tmp_path/'lab', baseline(), observe_parameter_references=enabled)
+    marker = 'guide-ref-private'
+    result = request(lab, method='GET', url=ALLOW_PATH+'?edition=../'+marker, headers={})
+    assert result.status_code == 401 and lab.executions == 0
+    row, = receipts(lab)
+    assert row.get('parameter_reference_review') == ('relative_parent_v1' if enabled else None)
+    assert row['decision'] is None and row['context_state'] == 'unavailable'
+    assert marker not in json.dumps(row) and 'edition' not in json.dumps(row)
+
+
+def test_incomplete_request_has_no_parameter_shape(tmp_path):
+    lab = LocalWebCaptureLab(tmp_path/'lab', baseline(), observe_parameter_references=True, max_body_bytes=2)
+    assert request(lab, method='GET', url=ALLOW_PATH+'?edition=../guide', body=b'long').status_code == 413
+    row, = receipts(lab)
+    assert 'parameter_reference_review' not in row and not row['body_complete']
 
 
 @pytest.mark.parametrize('body',[b'',b'hello',b'\x00\xff\xfe\x10',b'private-body-value-987'])

@@ -30,6 +30,7 @@ from scripts.f1_lab.operation_context import canonical, core_features
 from scripts.f1_lab.raw_semantics import semantic_observations
 from scripts.f1_lab.web_durable_risk import DurableWebRisk
 from scripts.f1_lab.web_evidence_ledger import require
+from scripts.f1_lab.web_parameter_reference import observes_parameter_reference
 from scripts.f1_lab.web_residual import build_evidence, encoded_argv_request
 from scripts.f1_lab.web_response_completion import CompletionSpool, TransportObservation
 from scripts.f1_lab.web_verified_context import (
@@ -305,8 +306,10 @@ class RequestCaptureMiddleware:
 class WebCapturePipeline:
     """Single-process receipt spool. Authoritative risk remains in the ledger."""
 
-    def __init__(self, model, operator, directory, *, server_id, keys, source_ids, max_records=1000):
+    def __init__(self, model, operator, directory, *, server_id, keys, source_ids, max_records=1000,
+                 observe_parameter_references=False):
         require(isinstance(model,DurableWebRisk) and type(max_records) is int and 1 <= max_records <= 1000
+                and type(observe_parameter_references) is bool
                 and set(keys) == set(source_ids) == {'authentication','authorization','runtime'}
                 and all(isinstance(k,Ed25519PrivateKey) for k in keys.values()),'web_capture_pipeline_config')
         directory = Path(directory)
@@ -314,6 +317,7 @@ class WebCapturePipeline:
         directory.mkdir(parents=True,mode=0o700)
         self.model,self.operator,self.directory,self.server_id = model,operator,directory,server_id
         self.keys,self.sources,self.maximum = dict(keys),dict(source_ids),max_records
+        self.observe_parameter_references = observe_parameter_references
         self.lock = RLock()
         self._requests = {}
 
@@ -363,6 +367,9 @@ class WebCapturePipeline:
             require(len(value.request_id) == 32 and set(value.request_id) <= set('0123456789abcdef'), 'web_capture_id')
             record = {**value.request_record(),'context_state':'unavailable','decision':None,
                 'source_kind':'local_asgi_projection','independent_malicious_label':None}
+            if (self.observe_parameter_references and value.capture_state == 'complete' and value.body_complete
+                    and observes_parameter_reference(value.method, value.raw_target)):
+                record['parameter_reference_review'] = 'relative_parent_v1'
             if value.redirect is not None:
                 record['redirect'] = {
                     'state': value.redirect.state, 'location_sha256': value.redirect.location_sha256,
