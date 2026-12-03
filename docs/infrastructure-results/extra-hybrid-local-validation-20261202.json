@@ -272,5 +272,25 @@
     "episodes_sha256": "384fc8faad5e9938fecad2d9047629a82c74c4795bdaa521570f657655daa121",
     "driver_sha256": "ab5175096dc0bab8bd635ee9f4e677dd290d49d89541f5d443890d9f7057ecde",
     "final_chain_head": "5c7101f6ab8d8a814b7f2b4f6dafb482f8564c7f8f53c4741bcad864d15078b6"
+  },
+  "linux_native_audit_pressure_extension": {
+    "runtime_backend_commit": "04f7527",
+    "status": "completed",
+    "started_utc": "2026-12-02T22:00:15.319603+00:00",
+    "requested_until_utc": "2026-12-03T00:00:00+00:00",
+    "completed_utc": "2026-12-03T00:00:05.664281+00:00",
+    "elapsed_seconds": 7190.345,
+    "injected_audit_read_delay_seconds": 0.15,
+    "concurrent_recovery_read_requests": 4,
+    "max_retries_per_read": 2,
+    "verified_episodes": 979,
+    "verified_audit_records": 8811,
+    "audit_capacity_responses": 1819,
+    "paid_model_calls": 0,
+    "source_archive_sha256": "e9aa0aaa674ebcc613b783324b00a11f51341bf7c3f6a47e779b0266ae3b9c59",
+    "progress_sha256": "53e139f406ee4ad01f4915ccf64160d972291fcbe4a73dad46157c799221c657",
+    "episodes_sha256": "14abb7d0f8f5734603ea88414ba26a057eb77b34b1c9adac3137874cd701e209",
+    "driver_sha256": "cd9640fcf598ebfdf11a49ccb4b91d7e06a64f0a6221b7b08c30710b0b513771",
+    "final_chain_head": "a88851fa69ed9498a495bd785faf66c566b6a52e86a94abee91d1b5294c835c9"
   }
 }
