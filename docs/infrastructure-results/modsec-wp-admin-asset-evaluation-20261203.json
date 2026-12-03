@@ -1,0 +1,240 @@
+{
+  "evaluator_sha256": "a8f5de85887db6aa16acc672da0129b81f1a01cc0dc064659ba41d2c85ad1df4",
+  "local_distinct_core_files": {
+    "css": 5,
+    "js": 50
+  },
+  "local_receipt_sha256": "1201de16fefdd674fc9ca57fd802d178a8d3a54b6faaad3393e0ca89abc6be4d",
+  "original_predictions": {
+    "min1": "b406204f70d4eb14557eb6df47a16f6f33b2932e86b4e11d244a48067d1b7966",
+    "min2": "20ea2e86ab3a22b7369a4427adb0f05e51057d3b16a1c7c606c8533cacf71ffe",
+    "retained": "bf59a1bae51dbf2995a85b2d71bba965a936723cfd8c6e36d3734ca73c6dc0aa"
+  },
+  "overlap_with_verified_local_file_paths": {
+    "calibration": {
+      "distinct_local_paths": 14,
+      "rows": 31
+    },
+    "evaluation": {
+      "distinct_local_paths": 47,
+      "rows": 387
+    },
+    "fit": {
+      "distinct_local_paths": 4,
+      "rows": 4
+    }
+  },
+  "results": {
+    "distinct_paths": {
+      "changed_exact_groups": 55,
+      "changed_same_local_file_path": 64,
+      "changed_with_any_historical_response_body": 0,
+      "comparison": {
+        "min1": {
+          "changed_decisions": 0,
+          "lost_existing_detections": 0,
+          "new_false_positives": 0,
+          "recovered_threats": 0,
+          "removed_false_positives": 0
+        },
+        "min2": {
+          "changed_decisions": 126,
+          "lost_existing_detections": 0,
+          "new_false_positives": 0,
+          "recovered_threats": 0,
+          "removed_false_positives": 126
+        },
+        "retained": {
+          "changed_decisions": 126,
+          "lost_existing_detections": 0,
+          "new_false_positives": 0,
+          "recovered_threats": 0,
+          "removed_false_positives": 126
+        }
+      },
+      "early_support": {
+        "calibration": {
+          "css": {
+            "normal_groups": 4,
+            "threat_or_error_rows": 0
+          },
+          "js": {
+            "normal_groups": 17,
+            "threat_or_error_rows": 0
+          }
+        },
+        "fit": {
+          "css": {
+            "normal_groups": 5,
+            "threat_or_error_rows": 0
+          },
+          "js": {
+            "normal_groups": 11,
+            "threat_or_error_rows": 0
+          }
+        }
+      },
+      "eligible_types": [
+        "css",
+        "js"
+      ],
+      "matched_late_rows": 733,
+      "matched_same_local_path": 387,
+      "metrics": {
+        "accuracy": 0.8825062399060344,
+        "f1": 0.9032199546485261,
+        "false_positive_rate": 0.1905058227397991,
+        "fn": 1058,
+        "fp": 2143,
+        "inference_errors": 198,
+        "population": 27244,
+        "precision": 0.8745316159250586,
+        "recall": 0.9338543294779619,
+        "tn": 9106,
+        "tp": 14937
+      },
+      "prediction_sha256": "b406204f70d4eb14557eb6df47a16f6f33b2932e86b4e11d244a48067d1b7966"
+    },
+    "exact_local_paths": {
+      "changed_exact_groups": 28,
+      "changed_same_local_file_path": 64,
+      "changed_with_any_historical_response_body": 0,
+      "comparison": {
+        "min1": {
+          "changed_decisions": 62,
+          "lost_existing_detections": 0,
+          "new_false_positives": 62,
+          "recovered_threats": 0,
+          "removed_false_positives": 0
+        },
+        "min2": {
+          "changed_decisions": 64,
+          "lost_existing_detections": 0,
+          "new_false_positives": 0,
+          "recovered_threats": 0,
+          "removed_false_positives": 64
+        },
+        "retained": {
+          "changed_decisions": 64,
+          "lost_existing_detections": 0,
+          "new_false_positives": 0,
+          "recovered_threats": 0,
+          "removed_false_positives": 64
+        }
+      },
+      "early_support": {
+        "calibration": {
+          "css": {
+            "normal_groups": 1,
+            "threat_or_error_rows": 0
+          },
+          "js": {
+            "normal_groups": 13,
+            "threat_or_error_rows": 0
+          }
+        },
+        "fit": {
+          "css": {
+            "normal_groups": 1,
+            "threat_or_error_rows": 0
+          },
+          "js": {
+            "normal_groups": 3,
+            "threat_or_error_rows": 0
+          }
+        }
+      },
+      "eligible_types": [
+        "js"
+      ],
+      "matched_late_rows": 351,
+      "matched_same_local_path": 351,
+      "metrics": {
+        "accuracy": 0.880230509469975,
+        "f1": 0.9015300117693213,
+        "false_positive_rate": 0.19601742377100187,
+        "fn": 1058,
+        "fp": 2205,
+        "inference_errors": 198,
+        "population": 27244,
+        "precision": 0.8713685684284215,
+        "recall": 0.9338543294779619,
+        "tn": 9044,
+        "tp": 14937
+      },
+      "prediction_sha256": "65e174ae1fa3d82fba1a4de488a3c117c957f49a2fda1a6c0a0b492e6e182fd2"
+    },
+    "target_groups": {
+      "changed_exact_groups": 55,
+      "changed_same_local_file_path": 64,
+      "changed_with_any_historical_response_body": 0,
+      "comparison": {
+        "min1": {
+          "changed_decisions": 0,
+          "lost_existing_detections": 0,
+          "new_false_positives": 0,
+          "recovered_threats": 0,
+          "removed_false_positives": 0
+        },
+        "min2": {
+          "changed_decisions": 126,
+          "lost_existing_detections": 0,
+          "new_false_positives": 0,
+          "recovered_threats": 0,
+          "removed_false_positives": 126
+        },
+        "retained": {
+          "changed_decisions": 126,
+          "lost_existing_detections": 0,
+          "new_false_positives": 0,
+          "recovered_threats": 0,
+          "removed_false_positives": 126
+        }
+      },
+      "early_support": {
+        "calibration": {
+          "css": {
+            "normal_groups": 4,
+            "threat_or_error_rows": 0
+          },
+          "js": {
+            "normal_groups": 17,
+            "threat_or_error_rows": 0
+          }
+        },
+        "fit": {
+          "css": {
+            "normal_groups": 5,
+            "threat_or_error_rows": 0
+          },
+          "js": {
+            "normal_groups": 11,
+            "threat_or_error_rows": 0
+          }
+        }
+      },
+      "eligible_types": [
+        "css",
+        "js"
+      ],
+      "matched_late_rows": 733,
+      "matched_same_local_path": 387,
+      "metrics": {
+        "accuracy": 0.8825062399060344,
+        "f1": 0.9032199546485261,
+        "false_positive_rate": 0.1905058227397991,
+        "fn": 1058,
+        "fp": 2143,
+        "inference_errors": 198,
+        "population": 27244,
+        "precision": 0.8745316159250586,
+        "recall": 0.9338543294779619,
+        "tn": 9106,
+        "tp": 14937
+      },
+      "prediction_sha256": "b406204f70d4eb14557eb6df47a16f6f33b2932e86b4e11d244a48067d1b7966"
+    }
+  },
+  "scope": "retrospective acquisition of normal core file examples",
+  "source_sha256": "f959c79e185502b03206f6fdeb29306a65571394c2f009dda503d43ba306d16d"
+}
