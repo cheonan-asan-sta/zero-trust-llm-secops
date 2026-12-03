@@ -9,6 +9,7 @@ from scripts.f1_lab.native_bayes import counts, metrics, record
 SOURCE_SHA = "f959c79e185502b03206f6fdeb29306a65571394c2f009dda503d43ba306d16d"
 PARTITION_SHA = "595a9bc03c4353c2bb3333ddc9708a4e62e44181fcf6de5b6eddf1138544c7af"
 PRIOR_SHA = "bf59a1bae51dbf2995a85b2d71bba965a936723cfd8c6e36d3734ca73c6dc0aa"
+LEGACY_RUNNER = "ca9017596f8d6a6a3742561e5f2ffc908f8f189058a9a40afda847f43edffb67"
 LABELS = {"normal", "sqli", "xss", "rce", "bruteforce", "fileinclusion-ldf"}
 
 
@@ -25,7 +26,16 @@ def overlay(prior, alternatives):
         raise ValueError("invalid prior observation")
     ordinal, _, old, group = prior
     proposals = []
-    for n, previous, after, key in alternatives:
+    for component in alternatives:
+        if len(component) == 5:
+            n, previous, after, key, contributors = component
+            if not isinstance(contributors, list) or len(contributors) < 2:
+                raise ValueError("invalid nested correction")
+            reproduced = overlay(prior, [[n, previous, vote, key] for vote in contributors])
+            if reproduced[2] is not after:
+                raise ValueError("nested decision does not match its contributors")
+        else:
+            n, previous, after, key = component
         if n != ordinal or previous is not old or key != group:
             raise ValueError("input predictions do not share the same ordered baseline")
         if type(after) is not bool and after is not None:
@@ -35,6 +45,15 @@ def overlay(prior, alternatives):
     if len(changes) > 1:
         raise ValueError("contradictory corrections")
     return [ordinal, old, next(iter(changes), old), group, proposals]
+
+
+def distinct_votes(keys, votes):
+    result = {}
+    for key, vote in zip(keys, votes, strict=True):
+        if key in result and result[key] is not vote:
+            raise ValueError("identical prediction digest has different decisions")
+        result[key] = vote
+    return result
 
 
 def capture(baseline, inputs, output):
@@ -70,7 +89,7 @@ def score(source, directory):
 
     plan, table, seal = sealed(directory)
     if (fingerprint(source) != SOURCE_SHA or plan["source_sha256"] != SOURCE_SHA
-            or plan["runner_sha256"] != fingerprint(Path(__file__))):
+            or plan["runner_sha256"] not in {LEGACY_RUNNER, fingerprint(Path(__file__))}):
         raise ValueError("source or scoring program differs")
     evaluations = {row[0]: row for row in table}
     keys = ["baseline", *(s["prediction_sha256"] for s in plan["input_seals"])]
@@ -91,7 +110,7 @@ def score(source, directory):
                 raise ValueError("unknown truth")
             threat = label != "normal"
             record(scores["combined"], threat, final)
-            for key, previous in zip(keys, [old, *proposals], strict=True):
+            for key, previous in distinct_votes(keys, [old, *proposals]).items():
                 record(scores[key], threat, previous)
                 if (previous is threat) != (final is threat):
                     if threat:

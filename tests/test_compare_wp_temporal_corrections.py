@@ -1,6 +1,6 @@
 import pytest
 
-from scripts.compare_wp_temporal_corrections import overlay, sealed
+from scripts.compare_wp_temporal_corrections import distinct_votes, overlay, sealed
 from scripts.evaluate_local_remote_holdout import fingerprint, write
 
 
@@ -8,6 +8,22 @@ def test_union_retains_one_shared_correction_once():
     row = [12, False, None, "group"]
     assert overlay(row, [[12, None, True, "group"]] * 2) == [12, None, True, "group", [True, True]]
     assert overlay(row, [[12, None, None, "group"]])[2] is None
+
+
+def test_independent_models_with_identical_decisions_count_each_row_once():
+    assert distinct_votes(["baseline", "same-digest", "same-digest"], [None, True, True]) == {
+        "baseline": None, "same-digest": True,
+    }
+    with pytest.raises(ValueError, match="different decisions"):
+        distinct_votes(["same-digest", "same-digest"], [False, None])
+
+
+def test_previous_union_can_be_compared_directly_to_new_correction():
+    row = [12, True, None, "group"]
+    nested = overlay(row, [[12, None, True, "group"], [12, None, None, "group"]])
+    assert overlay(row, [nested, [12, None, None, "group"]]) == [12, None, True, "group", [True, None]]
+    with pytest.raises(ValueError, match="nested decision"):
+        overlay(row, [[12, None, False, "group", [None, True]]])
 
 
 @pytest.mark.parametrize("items", [
