@@ -23,6 +23,12 @@ WordPress에서는 같은 브라우저로 관측된 앞선 30초·5분 동안의
 
 정상으로 확인할 수 있는 독립 근거가 가장 부족한 형태는 단일 문자열 JSON을 쿼리에 넣는 요청이다. 이 형태의 후기 요청을 1,237행 확인했다. 초기 WordPress와 별도 정상·위협 자료의 대조 결과, 기존 경보를 안전하게 해제할 조건을 찾지 못했다. 별도 사이트의 WAF 차단 기록에서도 해당 요청 형식을 찾지 못했다. 차단 기록에는 정상 분모가 없으므로 이 결과로 예외를 만들지 않았다. [정상 요청 근거 조사](infrastructure-results/wp-singleton-query-evidence-20261204.json)
 
+WAMM 공개 요청 704,665행에서 정상 라벨은 493,515행이었다. JSON을 쿼리에 넣는 동일한 요청 형식은 정상과 위협에서 모두 0행이었다. WordPress와 같은 요청이나 같은 모델 입력을 뺀 뒤, 서로 다른 WAMM 요청 그룹 2,259개를 학습·선별·검증에 나눴다. 초기 WordPress와 WAMM에서 오탐 0건인 위협 조건 하나가 통과했지만, 후기 WordPress 27,244행에서 바뀐 판정은 0건이었다. 기존 경보를 해제할 조건은 확인되지 않았다. Windows와 WSL의 계획과 예측이 일치했다. WAMM에는 다른 자료에서 재구성한 요청과 새로 수집한 요청이 함께 있으므로 전체를 별개 운영 평가로 간주하지 않았다. [WAMM 검증](infrastructure-results/wp-wamm-and-native-php-20261204.json) · [WAMM 공개 자료](https://github.com/CyShield-Security-R-D/WAMM-Dataset-Repository/tree/2783eab560c4355f5976a57fc2e97a2e6c5c79a1)
+
+Windows PHP와 WSL PHP에서 원래의 완전한 프로그램 형태 8행을 독립적으로 재현했다. 응답 상태가 없는 나머지 17행은 문법을 확인할 수 없는 토큰 형태 9행, 토큰 근거가 약한 8행이었다. 초기 자료에 이 두 형태를 위협으로 뒷받침하는 기록이 없어 기존 판정을 유지했다. 두 환경에서 집계가 일치했고 PHP 본문은 실행하지 않았다. [환경별 비교 근거](infrastructure-results/wp-wamm-and-native-php-20261204.json)
+
+오탐에 가장 크게 기여하는 WordPress 관리자 요청은 공개 기록에 검증된 호출 신원이나 세션 정보가 없고, 정상과 위협에서 같은 HTTP 200 응답 본문이 관측됐다. 서버의 성공 응답에 근거해 경보를 일괄 해제하면 기존 위협 탐지를 유지할 수 없다. [관리자 화면과 과거 응답 비교](infrastructure-results/wp-analytics-admin-ui-history-20261203.json) · [공개 원본의 수집 항목](https://zenodo.org/records/21872151)
+
 WordPress가 네 목표를 함께 충족하려면 기존 위협 탐지를 유지하면서 미탐을 최소 **137행**, 오탐을 최소 **1,574행** 더 줄여야 한다. [현재 목표 판정](infrastructure-results/fixed-web-targets-20261203.json)
 
 ## 2026-12-04 이전 고정 웹 평가
