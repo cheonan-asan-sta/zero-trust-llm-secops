@@ -135,6 +135,16 @@ HTML에 감싼 신원 문자열까지 포함하면 위협을 165행 더 찾는 �
 
 재현 도구는 저장소 루트의 `python -m scripts.evaluate_wp_response_disclosure run SOURCE PARTITION BASELINE OUTPUT`으로 실행한다. 이후 `score SOURCE PARTITION BASELINE OUTPUT SEAL_SHA256`으로 고정된 예측을 채점한다. BASELINE은 이전 27,244행 판정 파일이고 SEAL_SHA256은 출력 폴더의 `seal.json` 해시다. [로컬 평가 코드](../scripts/evaluate_wp_response_disclosure.py)
 
+#### 12월 5일 재현율 개선 후 관리자 AJAX 오탐 재검증
+
+재현율 95.17%를 기록한 기준으로 남은 관리자 AJAX 오탐을 분류했다. 앞서 검토한 31행을 보호 범위에 고정했다. 나머지 1,324행 중 가장 큰 유형은 빈 참조값과 빈 통계 표를 가진 GET 1,197행이었다. 같은 유형에서 위협 16행에는 조회 필드가 하나 더 있었다. 두 필드라는 구분은 관측한 자료에서 성립했다. 당시 요청의 세션이나 권한을 확인하는 독립 기록은 남아 있지 않았다. [공개 원본의 수집 항목](https://zenodo.org/records/21872151)
+
+공식 방문 통계 플러그인 4.9·5.9·8.9.1의 체크섬을 확인하고 PHP 8.2.12에서 새 WordPress 6.6.1 사이트를 각각 구성했다. 로그인한 관리자에게 공식 POST 형식으로 빈 통계 조회를 시험했으나 세 버전 모두 HTTP 500을 반환했다. 8.9.1에서는 JSON 입력 처리 중 자료형 오류를 확인했다. 같은 버전과 환경에서 독립적으로 확인한 정상 빈 표가 없어서 과거 경보는 유지했다. [공식 플러그인 배포 소스](https://plugins.svn.wordpress.org/wp-stats-manager/tags/)
+
+WordPress 코어 Heartbeat도 별도로 확인했다. 로컬에서 정상적으로 받은 토큰을 같은 세션에서 전송한 경우만 WordPress가 인증 상태를 확인했다. 다른 세션, 토큰 누락, 미로그인 대조군은 인증 상태를 확인하지 못했고 HTTP 상태는 네 사례 모두 200이었다. 고정 자료의 Heartbeat POST 280행 중 일반 요청 형식에 맞는 행은 122개이고 그중 기존 오탐은 16행이었다. 인증 응답과 원래 토큰 발급을 연결한 행은 0개였다. 별도 SR-BH의 정상 POST 4행도 하위 경로·추가 필드가 달라 같은 조건으로 확인되지 않았다. [WordPress Heartbeat 인증 처리](https://developer.wordpress.org/reference/functions/wp_ajax_heartbeat/) · [공개 SR-BH 자료](https://doi.org/10.7910/DVN/OGOIXX)
+
+Windows와 WSL에서 동일한 27,244행의 재채점이 일치했다. 이전 31행을 포함한 기존 판정이 모두 유지됐다. 줄인 오탐과 새 오탐, 기존 탐지 손실은 각각 0행이었다. 재현율 95.17%, 정밀도 87.70%, F1 91.28%, 오탐률 18.99%였다. 로컬 회귀 시험 106개가 통과했고 유료 API 호출이나 과거 요청 재전송은 0회였다. [관리자 AJAX 오탐 검증과 판정 지문](infrastructure-results/wp-admin-ajax-precision-after-recall-20261205.json)
+
 WordPress의 재현율 목표는 충족했다. 현재 탐지를 유지하며 네 목표를 함께 달성하려면 정상 경보를 최소 **1,574행** 더 줄여야 한다. [현재 목표 판정](infrastructure-results/fixed-web-targets-20261203.json)
 
 ## 2026-12-04 이전 고정 웹 평가
