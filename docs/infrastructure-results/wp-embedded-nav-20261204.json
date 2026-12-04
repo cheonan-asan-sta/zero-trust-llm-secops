@@ -1,0 +1,69 @@
+{
+  "gate_sha256": "8f8d72df4aac6539b5e06a273c8b2a1180679a65e6da0e794353f760608b7ab9",
+  "local_fixture_checks_passed": true,
+  "lost_existing_detections": 0,
+  "new_false_positives": 0,
+  "rows_compared": 27244,
+  "strict_json_value_occurrences": {
+    "calibration": {
+      "empty": 32
+    },
+    "evaluation": {
+      "empty": 1253,
+      "other_string": 1363
+    },
+    "fit": {}
+  },
+  "trials": {
+    "explicit_address": {
+      "commit": "042ba5d",
+      "plan": {
+        "accepted_profiles": [],
+        "baseline_sha256": "c650199c46fdc1354473ab3ff415b3b661bbeda0d2c41ec2d98c7bb0eec8c712",
+        "candidate_changes": 0,
+        "coverage": {},
+        "development_support": {
+          "calibration": {},
+          "fit": {}
+        },
+        "observed_rows": 108883,
+        "partition_sha256": "595a9bc03c4353c2bb3333ddc9708a4e62e44181fcf6de5b6eddf1138544c7af",
+        "provider_calls": 0,
+        "requests_replayed": 0,
+        "runner_sha256": "04db79e14181d19067879b3f7080269cd41c6a29576f291dc39b11a71fef64c8",
+        "source_sha256": "f959c79e185502b03206f6fdeb29306a65571394c2f009dda503d43ba306d16d",
+        "target_labels_opened": false
+      },
+      "platforms_match": true,
+      "seal": {
+        "plan_sha256": "4b37ffe83159c6caea9a871fdb2eb4a7aa9dd98f8b37cb75e845ad0c72cdd504",
+        "prediction_sha256": "264ee55fc20fba3699575f1dfd0477e08d3acf84ac2d5b03efd527f1fca3327e"
+      }
+    },
+    "including_bare_domains": {
+      "commit": "cd7c021",
+      "plan": {
+        "accepted_profiles": [],
+        "baseline_sha256": "c650199c46fdc1354473ab3ff415b3b661bbeda0d2c41ec2d98c7bb0eec8c712",
+        "candidate_changes": 0,
+        "coverage": {},
+        "development_support": {
+          "calibration": {},
+          "fit": {}
+        },
+        "observed_rows": 108883,
+        "partition_sha256": "595a9bc03c4353c2bb3333ddc9708a4e62e44181fcf6de5b6eddf1138544c7af",
+        "provider_calls": 0,
+        "requests_replayed": 0,
+        "runner_sha256": "9ba0138c50abb15b7ef83e3a6f589da7b1415900e7ab412781b34839142f4d62",
+        "source_sha256": "f959c79e185502b03206f6fdeb29306a65571394c2f009dda503d43ba306d16d",
+        "target_labels_opened": false
+      },
+      "platforms_match": true,
+      "seal": {
+        "plan_sha256": "fb55fcd8299fe86a16cc2a05346e933725072e35955546f4e8725a93f55fd6b7",
+        "prediction_sha256": "264ee55fc20fba3699575f1dfd0477e08d3acf84ac2d5b03efd527f1fca3327e"
+      }
+    }
+  }
+}
