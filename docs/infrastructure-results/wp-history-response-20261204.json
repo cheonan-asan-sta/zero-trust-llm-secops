@@ -1,0 +1,58 @@
+{
+  "authoritative_gate_sha256": "8f8d72df4aac6539b5e06a273c8b2a1180679a65e6da0e794353f760608b7ab9",
+  "plan": {
+    "accepted_profile_counts": {
+      "False": 0,
+      "True": 35
+    },
+    "baseline_sha256": "c650199c46fdc1354473ab3ff415b3b661bbeda0d2c41ec2d98c7bb0eec8c712",
+    "candidate_changes": 0,
+    "conflicts": 0,
+    "coverage": {
+      "calibration": {
+        "recent": 15646,
+        "reply": 7483,
+        "sequence": 15286
+      },
+      "evaluation": {
+        "recent": 25840,
+        "reply": 14013,
+        "sequence": 25404
+      },
+      "fit": {
+        "recent": 35470,
+        "reply": 5044,
+        "sequence": 31803
+      }
+    },
+    "early_label_support": {
+      "fit": {
+        "False": 37,
+        "True": 164
+      },
+      "validation_a": {
+        "False": 65,
+        "True": 95
+      },
+      "validation_b": {
+        "False": 77,
+        "True": 150
+      }
+    },
+    "history_features_sha256": "42c24657d02b82c18f87662837fb7f6b779199fec9aaa926b3ffa44e03271f3d",
+    "partition_sha256": "595a9bc03c4353c2bb3333ddc9708a4e62e44181fcf6de5b6eddf1138544c7af",
+    "provider_calls": 0,
+    "requests_replayed": 0,
+    "runner_sha256": "e3ad099b7237ebd579c724f6cad28c319dac7adcc0cde0f3f198e0e7d13ac78b",
+    "source_sha256": "f959c79e185502b03206f6fdeb29306a65571394c2f009dda503d43ba306d16d",
+    "target_labels_opened": false
+  },
+  "research_commit": "fdfcff0",
+  "rows_compared": 27244,
+  "seal": {
+    "plan_sha256": "40468353f8121e112c2c85a1ab4f2e08a15df9343694b550cefb880424b889a0",
+    "prediction_sha256": "264ee55fc20fba3699575f1dfd0477e08d3acf84ac2d5b03efd527f1fca3327e"
+  },
+  "synthetic_scope_checks_passed": true,
+  "windows_wsl_match": true
+}
