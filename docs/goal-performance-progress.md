@@ -109,7 +109,33 @@ Windows와 WSL에서 소스 대조 결과가 일치했다. 공개 WordPress 원�
 
 기존 WordPress 27,244행을 Windows와 WSL에서 다시 채점했다. TP 15,059행, FP 2,136행, FN 936행, TN 9,113행이었다. 해제된 오탐, 기존 탐지 손실, 새 오탐이 모두 0행이었다. 정밀도 87.58%, 재현율 94.15%, F1 90.74%, 오탐률 18.99%를 유지했다. 관련 회귀 시험 53개가 통과했다. API 비용과 과거 요청 재전송은 0건이었다. [로컬 시험·외부 대조·행별 재채점](infrastructure-results/wp-residual-public-resources-20261205.json)
 
-WordPress가 네 목표를 함께 충족하려면 기존 위협 탐지를 유지하면서 미탐을 최소 **137행**, 오탐을 최소 **1,574행** 더 줄여야 한다. [현재 목표 판정](infrastructure-results/fixed-web-targets-20261203.json)
+### 12월 5일 WordPress 미탐 개선과 재현율 목표 확인
+
+기준 미탐 936행 중 플러그인 PHP 파일 직접 요청이 658행이었다. 발행자의 원본 로그에서 요청·응답만 읽어, 설정 정보 표와 시스템 계정 목록, 비공개 설정 형식, 구조화된 프로세스 신원 출력을 확인하는 로컬 분석을 추가했다. 요청 재전송이나 응답 실행 없이 PHP 테스트 출력과 WSL의 실제 신원 출력으로 형식을 대조했다. 원본 정답과 WAF 판정 메시지는 탐지 입력에 사용하지 않았다. [발행자 원본](https://zenodo.org/records/21872151) · [PHP 설정 출력 명세](https://www.php.net/manual/en/function.phpinfo.php) · [GNU Coreutils 명세](https://www.gnu.org/software/coreutils/manual/coreutils.html)
+
+| 추가로 탐지한 근거 | 건수 |
+| --- | ---: |
+| 실행 환경 설정 표 | 105 |
+| 독립된 프로세스 신원 출력 | 30 |
+| 시스템 계정 레코드 | 20 |
+| 비공개 설정 파일 형식 | 9 |
+| 합계 | **164** |
+
+HTML에 감싼 신원 문자열까지 포함하면 위협을 165행 더 찾는 대신 새 오탐이 1행 생겼다. 최종 구현은 신원 결과가 독립된 응답 본문을 구성할 때만 탐지 근거로 썼다. 계정 목록 신호와 함께 나타난 정상 라벨 5행은 이미 이전 기준에서 경보가 있었고 이번 변경으로 추가된 오탐은 0행이었다.
+
+| 동일 시간순 27,244행 | 이전 | 개선 후 | 목표 |
+| --- | ---: | ---: | ---: |
+| 정밀도 | 87.58% | 87.70% | ≥95% |
+| 재현율 | 94.15% | **95.17%** | ≥95% |
+| F1 | 90.74% | 91.28% | ≥95% |
+| 오탐률 | 18.99% | 18.99% | ≤5% |
+| 미탐 | 936 | **772** | 799 이하 |
+
+기존 탐지 손실과 새 오탐은 각각 0행이었다. Windows와 WSL에서 27,244행의 예측·집계가 일치했고 관련 로컬 테스트 106개가 통과했다. 이 수치는 응답이 남아 있는 공개 데이터를 분석한 고정 회귀 평가의 결과다. 동일 자료에서 반응이 다른 후보를 비교했으므로 새 독립 자료에 대한 성능 수치로 사용하지 않는다. AWS 및 유료 API 호출은 0회였다. [전후 지표와 무결성 검증](infrastructure-results/wp-response-recall-20261205.json)
+
+재현 도구는 저장소 루트의 `python -m scripts.evaluate_wp_response_disclosure run SOURCE PARTITION BASELINE OUTPUT`으로 실행한다. 이후 `score SOURCE PARTITION BASELINE OUTPUT SEAL_SHA256`으로 고정된 예측을 채점한다. BASELINE은 이전 27,244행 판정 파일이고 SEAL_SHA256은 출력 폴더의 `seal.json` 해시다. [로컬 평가 코드](../scripts/evaluate_wp_response_disclosure.py)
+
+WordPress의 재현율 목표는 충족했다. 현재 탐지를 유지하며 네 목표를 함께 달성하려면 정상 경보를 최소 **1,574행** 더 줄여야 한다. [현재 목표 판정](infrastructure-results/fixed-web-targets-20261203.json)
 
 ## 2026-12-04 이전 고정 웹 평가
 

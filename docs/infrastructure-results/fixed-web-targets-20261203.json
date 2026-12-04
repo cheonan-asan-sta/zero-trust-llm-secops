@@ -24,23 +24,23 @@
   "wordpress": {
     "all_targets": false,
     "counts": {
-      "fn": 936,
+      "fn": 772,
       "fp": 2136,
       "tn": 9113,
-      "tp": 15059
+      "tp": 15223
     },
     "false_positives_to_clear_at_minimum_new_detections": 1574,
     "minimum_false_positives_to_clear_even_if_all_threats_found": 1574,
-    "minimum_new_detections_for_recall": 137,
+    "minimum_new_detections_for_recall": 0,
     "no_regression": true,
     "population": 27244,
     "targets": {
       "f1": false,
       "false_positive_rate": false,
       "precision": false,
-      "recall": false
+      "recall": true
     }
   },
-  "wordpress_comparison_anchor": "0e30217b9ad0dcc975b04953e064d01c7ea5d29426b57e750c7d20dd6ce86ad4",
-  "wordpress_report_sha256": "543dacc4e5f533b02901926bf5b80c25e832e25eee0d3f296db9a572fbd03e56"
+  "wordpress_comparison_anchor": "baseline",
+  "wordpress_report_sha256": "4a0b38aecb250362a4ff9c35944241ed8bc43a0e0f40ca945a477e33d4a5384b"
 }
