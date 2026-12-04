@@ -8,11 +8,26 @@ AIT는 기존 탐지 후에도 경보가 남은 요청을 HTTP 메서드·응답
 
 WordPress에서는 같은 브라우저로 관측된 앞선 30초·5분 동안의 자원 변경, 반복, 응답 실패를 비교했다. Windows와 WSL에서 평가 구간의 적격 27,046행의 특징·예측이 일치했다. 응답 상태가 없는 190행의 요청 출처를 분리하는 실험에서도 추가로 회복한 위협은 0건이었다. 두 실험의 입력은 고정 평가와 맞췄고 후기 정답을 다시 열기 전에 현재 판정과 동일함을 확인했다. [WordPress 이력·출처 근거](infrastructure-results/wp-history-origin-20261204.json)
 
-별도 공개 사이트의 WordPress 로그 12개월 표본을 수집해 70,476행 중 70,339행의 요청 형태를 읽었다. 지정한 일반 경로에서 본문 없는 GET으로 보이는 리디렉션 형태가 666행 있었고, 이 가운데 137행에 같은 사이트 참조가 남았다. 이 로그에는 정상·위협 판정, 원래 Location, 응답 본문이 없어 기존 오탐을 해제할 수 있는 근거처럼 사용하지 않았다. WordPress의 현재 정밀도 87.55%, 재현율 93.95%, F1 90.64%, 오탐률 18.99%는 동일하다. [CDSL WordPress 원본](https://github.com/cdsl-research/website-access-logs-public/tree/0a6b6a3bf8500e0735b73be6b023b5e8072bfe7e) · [행별 판정 요약](infrastructure-results/fixed-web-targets-20261203.json)
+별도 공개 사이트의 WordPress 로그 12개월 표본을 수집해 70,476행 중 70,339행의 요청 형태를 읽었다. 지정한 일반 경로에서 본문 없는 GET으로 보이는 리디렉션 형태가 666행 있었고, 이 가운데 137행에 같은 사이트 참조가 남았다. 이 로그에는 정상·위협 판정, 원래 Location, 응답 본문이 없어 기존 오탐을 해제할 수 있는 근거처럼 사용하지 않았다. 이 실험으로 직전 WordPress 판정이 바뀐 행은 없었다. [CDSL WordPress 원본](https://github.com/cdsl-research/website-access-logs-public/tree/0a6b6a3bf8500e0735b73be6b023b5e8072bfe7e) · [행별 판정 요약](infrastructure-results/fixed-web-targets-20261203.json)
+
+### WordPress 요청 매개변수와 응답 본문 보강
+
+동일한 시간순 WordPress 27,244행에서 기존 위협 탐지를 모두 유지하면서 위협 32행을 새로 탐지했다. 새 오탐은 0행이었다. 최초 고정 실행과 비교하면 미탐 122행과 오탐 133행이 줄었다.
+
+| 동일한 평가 데이터 | TP / FP / FN / TN | 정밀도 | 재현율 | F1 | 오탐률 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 직전 결과 | 15,027 / 2,136 / 968 / 9,113 | 87.55% | 93.95% | 90.64% | 18.99% |
+| 요청 매개변수와 PHP 응답 근거 반영 | 15,059 / 2,136 / 936 / 9,113 | 87.58% | 94.15% | 90.74% | 18.99% |
+
+공개 HttpParamsDataset의 매개변수 값으로 문자 조합과 구조를 보는 분류기를 따로 학습했다. 두 점수가 모두 0.90 이상이고 초기 WordPress 및 외부 조정·검증에서 오경보가 없었던 조건으로 후기 위협 24행을 추가 탐지했다. PHP 파일을 직접 요청한 HTTP 응답이 PHP 프로그램 형태인지 별도로 검사해 위협 8행을 추가 탐지했다. PHP 본문은 실행하지 않고 토큰과 문법만 검사했다. 이 근거만으로 공식 배포본의 원본 파일임을 확인할 수는 없다. Windows와 WSL의 매개변수 예측은 일치했고, Windows에서 생성한 PHP 후보를 두 환경에서 같은 방식으로 채점했다. 운영 적용이나 유료 호출 없이 남긴 로컬 연구 결과다. [실행 근거와 파일 지문](infrastructure-results/wp-parameter-and-response-evidence-20261204.json) · [매개변수 공개 자료](https://github.com/Morzeux/HttpParamsDataset)
+
+정상으로 확인할 수 있는 독립 근거가 가장 부족한 형태는 단일 문자열 JSON을 쿼리에 넣는 요청이다. 이 형태의 후기 요청을 1,237행 확인했다. 초기 WordPress와 별도 정상·위협 자료의 대조 결과, 기존 경보를 안전하게 해제할 조건을 찾지 못했다. 별도 사이트의 WAF 차단 기록에서도 해당 요청 형식을 찾지 못했다. 차단 기록에는 정상 분모가 없으므로 이 결과로 예외를 만들지 않았다. [정상 요청 근거 조사](infrastructure-results/wp-singleton-query-evidence-20261204.json)
+
+WordPress가 네 목표를 함께 충족하려면 기존 위협 탐지를 유지하면서 미탐을 최소 **137행**, 오탐을 최소 **1,574행** 더 줄여야 한다. [현재 목표 판정](infrastructure-results/fixed-web-targets-20261203.json)
 
 ## 2026-12-04 이전 고정 웹 평가
 
-로컬 `extra`에서 WordPress와 AIT Onion의 고정 평가를 재확인했다. WordPress는 모든 지표가 목표 미달이고, AIT는 정밀도만 목표 미달이다. 처음과 비교해 WordPress에서 오탐 133건과 미탐 90건, AIT에서 오탐 528건을 줄였다. 두 평가에서 새 오탐과 기존 위협 탐지 손실은 0건이다. [최종 목표 판정](infrastructure-results/fixed-web-targets-20261203.json)
+아래 표는 로컬 `extra`에서 위의 개선을 적용하기 전에 기록한 고정 평가다. 당시 WordPress는 네 지표가, AIT는 정밀도가 목표 미달이었다. 처음과 비교해 WordPress에서 오탐 133건과 미탐 90건, AIT에서 오탐 528건을 줄였다. 두 평가에서 새 오탐과 기존 위협 탐지 손실은 0건이다. [최종 목표 판정](infrastructure-results/fixed-web-targets-20261203.json)
 
 | 고정 평가 | 정밀도 목표 ≥95% | 재현율 목표 ≥95% | F1 목표 ≥95% | 오탐률 목표 ≤5% | 목표까지 필요한 변화 |
 | --- | ---: | ---: | ---: | ---: | --- |
