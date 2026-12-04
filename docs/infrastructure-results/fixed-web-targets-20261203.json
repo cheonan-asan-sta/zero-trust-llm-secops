@@ -25,12 +25,12 @@
     "all_targets": false,
     "counts": {
       "fn": 772,
-      "fp": 2136,
-      "tn": 9113,
+      "fp": 939,
+      "tn": 10310,
       "tp": 15223
     },
-    "false_positives_to_clear_at_minimum_new_detections": 1574,
-    "minimum_false_positives_to_clear_even_if_all_threats_found": 1574,
+    "false_positives_to_clear_at_minimum_new_detections": 377,
+    "minimum_false_positives_to_clear_even_if_all_threats_found": 377,
     "minimum_new_detections_for_recall": 0,
     "no_regression": true,
     "population": 27244,
@@ -42,5 +42,5 @@
     }
   },
   "wordpress_comparison_anchor": "baseline",
-  "wordpress_report_sha256": "4a0b38aecb250362a4ff9c35944241ed8bc43a0e0f40ca945a477e33d4a5384b"
+  "wordpress_report_sha256": "cbdf33a91b0fcded20166e86f7864dad592b99169d9c21f8431a5f39d2ade00a"
 }
