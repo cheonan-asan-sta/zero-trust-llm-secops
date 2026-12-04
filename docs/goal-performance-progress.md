@@ -1,3 +1,26 @@
+## 2026-12-05 WordPress 고정 평가 목표 달성
+
+동일한 시간순 공개 WordPress 27,244행에서 네 목표를 모두 충족했다. 정상 11,249행과 위협 15,995행으로 비교했다. 기존 위협 탐지 15,223건을 모두 유지했고, 새 오탐은 0건이었다. 이전에 별도로 보존한 관리자 AJAX 경보 31건의 판정도 유지했다. [행별 비교와 입력 지문](infrastructure-results/wp-corroborated-precision-target-20261205.json)
+
+| 지표 | 직전 기준 | 최종 | 목표 |
+| --- | ---: | ---: | ---: |
+| 정밀도 | 87.70% | **96.59%** | ≥95% |
+| 재현율 | 95.17% | **95.17%** | ≥95% |
+| F1 | 91.28% | **95.88%** | ≥95% |
+| 오탐률 | 18.99% | **4.77%** | ≤5% |
+| 오탐 | 2,136 | **537** | ≤562 |
+| 미탐 | 772 | **772** | ≤799 |
+
+- **관리자 AJAX 1,197건.** PHP 7.4의 공식 방문 통계 4.9·5.9에서 인증된 관리자가 정상 조회로 받은 빈 표와 일치하는 기록을 대조했다. 필드가 추가된 경우와 이전 경보 31건은 기존 판정을 유지했다. [레거시 통계 실험](infrastructure-results/wp-legacy-empty-statistics-20261205.json)
+- **공개 홈페이지·아이콘·일부 정적 파일 275건.** 독립된 로컬 WordPress에서 확인한 기본 동작과 공식 배포본의 해시를 사용했다. 사이트별 정상 형태의 홈 응답이 반복되고 보존 본문이 일치하는 경우만 홈페이지 판단에 썼다. 아이콘은 로컬 기본 테마 세 개에서 리디렉션 목적지와 받은 파일을 확인했고, 별도 CDSL 로그에서 같은 경로의 302 응답 55건을 확인했다. 과거 자료에는 목적지 헤더가 남지 않았다. [WordPress 아이콘 처리](https://developer.wordpress.org/reference/functions/do_favicon/) · [CDSL 공개 접근 로그](https://github.com/cdsl-research/website-access-logs-public/tree/0a6b6a3bf8500e0735b73be6b023b5e8072bfe7e)
+- **프로필·정적 파일 순증 127건.** 본문 없는 코어 프로필 조회에서 실제 WordPress가 반환하는 관리자 화면의 구조를 확인했다. 로컬 게스트 대조군은 로그인으로 이동했고 프로필을 반환하지 않았다. 나머지는 공식 코어 또는 플러그인 배포 파일의 정확한 경로와 해당하는 경우 배포 버전까지 대조했다. 로컬 정적 파일 6개는 캐시 버전 값의 유무와 상관없이 공식 배포본과 같은 바이트를 반환했다. 과거 본문이 없을 때는 배포본에 있는 경로임을 확인하는 데 그쳤다. 두 개선에서 중복된 26행은 한 번만 집계했다. [WordPress 정적 파일 버전 명세](https://developer.wordpress.org/reference/functions/wp_enqueue_script/) · [공식 플러그인 무결성 검증](https://developer.wordpress.org/cli/commands/plugin/verify-checksums/)
+
+Windows와 WSL에서 각 실험의 후보·채점과 최종 행별 예측이 일치했다. 관련 회귀 시험은 각 환경에서 26개 통과했다. 과거 요청 재전송, AWS 사용, 유료 API 사용은 각각 0회였다. AIT Onion 합의 라벨 결과와 정수 기준의 목표 검사도 충족 상태를 유지했다. [고정 평가 목표 판정](infrastructure-results/fixed-web-targets-20261203.json)
+
+이 수치는 같은 평가 자료를 여러 개선 단계에서 다시 확인한 고정 회귀 수치다. 독립적으로 확인한 WordPress 동작과 파일을 분류 근거로 사용했다. 과거 악성 요청을 실행하거나 당시 세션의 인가를 재확인하지 않았고, 서비스의 접근 정책에는 이 분류 조건을 사용하지 않는다.
+
+로컬 재현은 아래 평가 스크립트의 'capture'로 후보와 지문을 저장한 뒤 'score'로 채점한다. 최종 합산 스크립트에는 같은 원본·분할·기준 예측·31건 고정 목록과 세 평가 결과 폴더를 넘긴다. 합산 스크립트는 중복 행을 제거하고 정답 기준 탐지 손실과 새 오탐을 다시 검사한다. [레거시 통계](../scripts/evaluate_wp_legacy_empty_statistics.py) · [공개 요청](../scripts/evaluate_wp_public_contracts_fixed.py) · [프로필과 배포 파일](../scripts/evaluate_wp_owned_navigation_fixed.py) · [전체 합산](../scripts/compare_wp_corroborated_precision.py)
+
 ## 2026-12-04 목표 수치 추가 검증
 
 **AIT Onion 합의 라벨 81,932행은 네 목표를 모두 충족했다.** 정밀도 **95.0189%**, 재현율 **98.3901%**, F1 **96.6751%**, 오탐률 **0.4369%**였다. 직전 오탐 347건을 330건으로 줄였고 위협 탐지 6,295건과 미탐 103건은 동일하다. 시간 라벨만 적용해도 네 목표를 충족했다. 유사도 라벨 단독에서는 정밀도 94.9329%로 95%에 미달했다. 세 라벨 기준에서 기존 탐지 손실과 새 오탐은 각각 0건이었다. [최종 AIT 채점](infrastructure-results/ait-v11-empty-timeout-20261204.json) · [정수 기준 목표 판정](infrastructure-results/fixed-web-targets-20261203.json)
@@ -161,7 +184,7 @@ PHP 7.4.33과 공식 방문 통계 플러그인 4.9·5.9를 설치한 로컬 Wor
 
 오탐 1,197행을 해제했고 기존 위협 탐지 손실과 새 오탐은 각각 0행이었다. 예측과 채점이 Windows·WSL에서 일치했고 관련 회귀 시험 22개를 통과했다. 과거 요청 재전송과 유료 API 호출은 각각 0회였다. 변경 범위는 이 공개 자료의 로컬 평가다. [실행·검증 결과](infrastructure-results/wp-legacy-empty-statistics-20261205.json)
 
-WordPress의 재현율 목표는 충족했다. 현재 탐지를 유지하며 네 목표를 함께 달성하려면 정상 경보를 최소 **377행** 더 줄여야 한다. [현재 목표 판정](infrastructure-results/fixed-web-targets-20261203.json)
+레거시 통계 근거만 반영한 시점에는 재현율 목표를 충족했고, 네 목표를 함께 달성하려면 정상 경보를 최소 377행 더 줄여야 했다. [중간 단계 집계](infrastructure-results/wp-legacy-empty-statistics-20261205.json)
 
 ## 2026-12-04 이전 고정 웹 평가
 
