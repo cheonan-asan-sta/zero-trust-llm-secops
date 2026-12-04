@@ -1,0 +1,386 @@
+{
+  "candidate_trials": {
+    "earlier_reviewed_exact_requests": {
+      "changes_accepted": 0,
+      "plan": {
+        "baseline_sha256": "c650199c46fdc1354473ab3ff415b3b661bbeda0d2c41ec2d98c7bb0eec8c712",
+        "changed_rows": 0,
+        "coverage": {
+          "calibration": {
+            "administrator_request_rows": 277
+          },
+          "evaluation": {
+            "administrator_request_rows": 9093
+          },
+          "fit": {
+            "administrator_request_rows": 5413
+          }
+        },
+        "eligible_prior_review_keys": 0,
+        "partition_sha256": "595a9bc03c4353c2bb3333ddc9708a4e62e44181fcf6de5b6eddf1138544c7af",
+        "prior_review_unique_normal_keys": 50,
+        "provider_calls": 0,
+        "reach": {},
+        "requests_replayed": 0,
+        "response_inputs": 0,
+        "runner_sha256": "b54f045eb201097087bf4c7c7b73212e860925cc4c3b273f43cd1cfa4d9b73c3",
+        "scope": "Chronological prior labels only. Exact request reuse is historical corroboration, not unseen-group generalization or authorization.",
+        "source_sha256": "f959c79e185502b03206f6fdeb29306a65571394c2f009dda503d43ba306d16d",
+        "target_labels_opened": false,
+        "vetoed_keys": 752
+      },
+      "platforms_match": true,
+      "seal": {
+        "plan_sha256": "cfaa3276d92c043b719f69c7a4879cb170241434428bc903c9f600cf22c55b43",
+        "prediction_sha256": "264ee55fc20fba3699575f1dfd0477e08d3acf84ac2d5b03efd527f1fca3327e"
+      }
+    },
+    "request_workflow": {
+      "changes_accepted": 0,
+      "plan": {
+        "admitted_profiles": 0,
+        "baseline_sha256": "c650199c46fdc1354473ab3ff415b3b661bbeda0d2c41ec2d98c7bb0eec8c712",
+        "changed_rows": 0,
+        "development_support": {
+          "calibration": {},
+          "fit": {}
+        },
+        "evaluation_reach": {
+          "alert": 2631,
+          "no_alert": 48
+        },
+        "partition_sha256": "595a9bc03c4353c2bb3333ddc9708a4e62e44181fcf6de5b6eddf1138544c7af",
+        "provider_calls": 0,
+        "requests_by_stage": {
+          "calibration": {
+            "admin_ajax": 36,
+            "admin_asset": 21,
+            "admin_document": 42,
+            "ajax_GET/other_fields": 32,
+            "ajax_POST/ordinary_fields": 4,
+            "core_asset": 21,
+            "login_submit": 12
+          },
+          "evaluation": {
+            "admin_ajax": 6281,
+            "admin_asset": 123,
+            "admin_document": 492,
+            "ajax_GET/ordinary_fields": 364,
+            "ajax_GET/other_fields": 4453,
+            "ajax_GET/singleton_json": 1237,
+            "ajax_POST/ordinary_fields": 224,
+            "ajax_POST/other_fields": 3,
+            "core_asset": 700,
+            "dashboard": 58,
+            "login_form": 2,
+            "login_submit": 56
+          },
+          "fit": {
+            "admin_asset": 4,
+            "core_asset": 23,
+            "login_submit": 484
+          },
+          "other_observed": {
+            "admin_ajax": 282,
+            "admin_asset": 27,
+            "admin_document": 63,
+            "ajax_GET/ordinary_fields": 3,
+            "ajax_GET/singleton_json": 279,
+            "core_asset": 147,
+            "dashboard": 70,
+            "login_form": 1,
+            "login_submit": 16
+          }
+        },
+        "requests_replayed": 0,
+        "response_inputs": 0,
+        "rows_with_workflow": {
+          "calibration": 4,
+          "evaluation": 2679
+        },
+        "runner_sha256": "70cef289be576064b16bbf5bb3e154d68aeef0434c209265d57fbd83fe113a02",
+        "source_sha256": "f959c79e185502b03206f6fdeb29306a65571394c2f009dda503d43ba306d16d",
+        "target_labels_opened": false
+      },
+      "platforms_match": true,
+      "seal": {
+        "plan_sha256": "c5fa5b788a463b87de656d2d532d2f6eafb78dd004a99b60a7f8dd929da10b4b",
+        "prediction_sha256": "264ee55fc20fba3699575f1dfd0477e08d3acf84ac2d5b03efd527f1fca3327e"
+      }
+    }
+  },
+  "f1_change_percentage_points": 0,
+  "false_positive_rate_change_percentage_points": 0,
+  "false_positives_removed": 0,
+  "fixed_result": {
+    "all_targets": false,
+    "counts": {
+      "fn": 936,
+      "fp": 2136,
+      "tn": 9113,
+      "tp": 15059
+    },
+    "false_positives_to_clear_at_minimum_new_detections": 1574,
+    "minimum_false_positives_to_clear_even_if_all_threats_found": 1574,
+    "minimum_new_detections_for_recall": 137,
+    "no_regression": true,
+    "population": 27244,
+    "targets": {
+      "f1": false,
+      "false_positive_rate": false,
+      "precision": false,
+      "recall": false
+    }
+  },
+  "fixed_rows_compared": 27244,
+  "fixture_invariant_checks_passed": true,
+  "gate_sha256": "8f8d72df4aac6539b5e06a273c8b2a1180679a65e6da0e794353f760608b7ab9",
+  "lost_existing_detections": 0,
+  "new_false_positives": 0,
+  "precision_change_percentage_points": 0,
+  "recall_change_percentage_points": 0,
+  "research_commits": [
+    "aafecf2",
+    "0956160"
+  ],
+  "retrospective_bulk_suppression": {
+    "analysis_only": true,
+    "baseline_prediction_sha256": "c650199c46fdc1354473ab3ff415b3b661bbeda0d2c41ec2d98c7bb0eec8c712",
+    "by_shape": {
+      "GET/other_fields": {
+        "protected": 2600
+      },
+      "GET/singleton_json": {
+        "normal": 28
+      },
+      "POST/ordinary_fields": {
+        "normal": 3
+      }
+    },
+    "candidate_plan_sha256": "c5fa5b788a463b87de656d2d532d2f6eafb78dd004a99b60a7f8dd929da10b4b",
+    "counterfactual": {
+      "exact_request_groups": {
+        "baseline": {
+          "accuracy": 0.904692509472457,
+          "f1": 0.9332244231161936,
+          "false_positive_rate": 0.17522658610271905,
+          "fn": 153,
+          "fp": 174,
+          "inference_errors": 176,
+          "population": 3431,
+          "precision": 0.9292395282635217,
+          "recall": 0.9372436423297785,
+          "tn": 819,
+          "tp": 2285
+        },
+        "successful_post": {
+          "accuracy": 0.8085106382978723,
+          "f1": 0.8561418874534705,
+          "false_positive_rate": 0.17522658610271905,
+          "fn": 483,
+          "fp": 174,
+          "inference_errors": 162,
+          "population": 3431,
+          "precision": 0.918271488961954,
+          "recall": 0.8018867924528302,
+          "tn": 819,
+          "tp": 1955
+        }
+      },
+      "families": {
+        "fileinclusion-ldf": {
+          "baseline": {
+            "accuracy": 0.4763231197771588,
+            "f1": 0.6452830188679245,
+            "false_positive_rate": null,
+            "fn": 376,
+            "fp": 0,
+            "inference_errors": 170,
+            "population": 718,
+            "precision": 1.0,
+            "recall": 0.4763231197771588,
+            "tn": 0,
+            "tp": 342
+          },
+          "successful_post": {
+            "accuracy": 0.4763231197771588,
+            "f1": 0.6452830188679245,
+            "false_positive_rate": null,
+            "fn": 376,
+            "fp": 0,
+            "inference_errors": 170,
+            "population": 718,
+            "precision": 1.0,
+            "recall": 0.4763231197771588,
+            "tn": 0,
+            "tp": 342
+          }
+        },
+        "normal": {
+          "baseline": {
+            "accuracy": 0.8101164547959818,
+            "f1": 0.0,
+            "false_positive_rate": 0.18988354520401812,
+            "fn": 0,
+            "fp": 2136,
+            "inference_errors": 1,
+            "population": 11249,
+            "precision": 0.0,
+            "recall": null,
+            "tn": 9113,
+            "tp": 0
+          },
+          "successful_post": {
+            "accuracy": 0.8128722553115832,
+            "f1": 0.0,
+            "false_positive_rate": 0.18712774468841675,
+            "fn": 0,
+            "fp": 2105,
+            "inference_errors": 1,
+            "population": 11249,
+            "precision": 0.0,
+            "recall": null,
+            "tn": 9144,
+            "tp": 0
+          }
+        },
+        "rce": {
+          "baseline": {
+            "accuracy": 0.8669975186104218,
+            "f1": 0.9287612971823498,
+            "false_positive_rate": null,
+            "fn": 536,
+            "fp": 0,
+            "inference_errors": 19,
+            "population": 4030,
+            "precision": 1.0,
+            "recall": 0.8669975186104218,
+            "tn": 0,
+            "tp": 3494
+          },
+          "successful_post": {
+            "accuracy": 0.2977667493796526,
+            "f1": 0.4588910133843212,
+            "false_positive_rate": null,
+            "fn": 2830,
+            "fp": 0,
+            "inference_errors": 19,
+            "population": 4030,
+            "precision": 1.0,
+            "recall": 0.2977667493796526,
+            "tn": 0,
+            "tp": 1200
+          }
+        },
+        "sqli": {
+          "baseline": {
+            "accuracy": 0.9996326230712711,
+            "f1": 0.9998162777879845,
+            "false_positive_rate": null,
+            "fn": 1,
+            "fp": 0,
+            "inference_errors": 0,
+            "population": 2722,
+            "precision": 1.0,
+            "recall": 0.9996326230712711,
+            "tn": 0,
+            "tp": 2721
+          },
+          "successful_post": {
+            "accuracy": 0.8872152828802351,
+            "f1": 0.9402374927000194,
+            "false_positive_rate": null,
+            "fn": 307,
+            "fp": 0,
+            "inference_errors": 0,
+            "population": 2722,
+            "precision": 1.0,
+            "recall": 0.8872152828802351,
+            "tn": 0,
+            "tp": 2415
+          }
+        },
+        "xss": {
+          "baseline": {
+            "accuracy": 0.9973020527859238,
+            "f1": 0.9986492042050861,
+            "false_positive_rate": null,
+            "fn": 23,
+            "fp": 0,
+            "inference_errors": 0,
+            "population": 8525,
+            "precision": 1.0,
+            "recall": 0.9973020527859238,
+            "tn": 0,
+            "tp": 8502
+          },
+          "successful_post": {
+            "accuracy": 0.9973020527859238,
+            "f1": 0.9986492042050861,
+            "false_positive_rate": null,
+            "fn": 23,
+            "fp": 0,
+            "inference_errors": 0,
+            "population": 8525,
+            "precision": 1.0,
+            "recall": 0.9973020527859238,
+            "tn": 0,
+            "tp": 8502
+          }
+        }
+      },
+      "mixed_label_groups": 23,
+      "observed_groups": 3454,
+      "rows": {
+        "baseline": {
+          "accuracy": 0.8872412274262222,
+          "f1": 0.9074420006025912,
+          "false_positive_rate": 0.18988354520401812,
+          "fn": 936,
+          "fp": 2136,
+          "inference_errors": 190,
+          "population": 27244,
+          "precision": 0.8757778423960454,
+          "recall": 0.9414817130353236,
+          "tn": 9113,
+          "tp": 15059
+        },
+        "successful_post": {
+          "accuracy": 0.7929452356482162,
+          "f1": 0.8154062632939559,
+          "false_positive_rate": 0.18712774468841675,
+          "fn": 3536,
+          "fp": 2105,
+          "inference_errors": 190,
+          "population": 27244,
+          "precision": 0.8554655314474046,
+          "recall": 0.7789309159112222,
+          "tn": 9144,
+          "tp": 12459
+        }
+      },
+      "targets": {
+        "f1": false,
+        "false_positive_rate": false,
+        "precision": false,
+        "recall": false
+      },
+      "transitions": {
+        "lost_existing_detections": 2600,
+        "new_false_positives": 0,
+        "recovered_threats": 0,
+        "removed_false_positives": 31
+      }
+    },
+    "matched_current_alerts": {
+      "normal": 31,
+      "protected": 2600
+    },
+    "provider_calls": 0,
+    "requests_replayed": 0,
+    "rows_compared": 27244,
+    "runner_sha256": "973fabd30ca298873a7d1630325be5fe75feef5d4c630ea1d8cc9fa96346a190",
+    "scope": "Counterfactual bulk suppression, never used for selection or deployment.",
+    "source_sha256": "f959c79e185502b03206f6fdeb29306a65571394c2f009dda503d43ba306d16d"
+  }
+}
