@@ -1,0 +1,120 @@
+{
+  "decision": {
+    "approved_alert_clear_rules": 0,
+    "focus_alerts_preserved": 31,
+    "rechecked_exact_counts_tests_passed": 5
+  },
+  "fixed_baseline_commit": "d7bc193",
+  "fixed_row_recheck": {
+    "after": {
+      "accuracy": 0.8872412274262222,
+      "f1": 0.9074420006025912,
+      "false_positive_rate": 0.18988354520401812,
+      "fn": 936,
+      "fp": 2136,
+      "inference_errors": 190,
+      "population": 27244,
+      "precision": 0.8757778423960454,
+      "recall": 0.9414817130353236,
+      "tn": 9113,
+      "tp": 15059
+    },
+    "before": {
+      "accuracy": 0.8872412274262222,
+      "f1": 0.9074420006025912,
+      "false_positive_rate": 0.18988354520401812,
+      "fn": 936,
+      "fp": 2136,
+      "inference_errors": 190,
+      "population": 27244,
+      "precision": 0.8757778423960454,
+      "recall": 0.9414817130353236,
+      "tn": 9113,
+      "tp": 15059
+    },
+    "changed_rows": 0,
+    "evaluated_decisions_sha256": "264ee55fc20fba3699575f1dfd0477e08d3acf84ac2d5b03efd527f1fca3327e",
+    "independent_contract_audit_sha256": "a59f82ff71f3bdea7968e71bd4bbbb503c9171a3badc41d3d3b4ad68ccdcea21",
+    "provider_calls": 0,
+    "requests_replayed": 0,
+    "rows": 27244,
+    "targets": {
+      "all_targets": false,
+      "counts": {
+        "fn": 936,
+        "fp": 2136,
+        "tn": 9113,
+        "tp": 15059
+      },
+      "false_positives_to_clear_at_minimum_new_detections": 1574,
+      "minimum_false_positives_to_clear_even_if_all_threats_found": 1574,
+      "minimum_new_detections_for_recall": 137,
+      "population": 27244,
+      "targets": {
+        "f1": false,
+        "false_positive_rate": false,
+        "precision": false,
+        "recall": false
+      }
+    },
+    "transitions": {
+      "lost_existing_detections": 0,
+      "new_false_positives": 0,
+      "recovered_threats": 0,
+      "removed_false_positives": 0
+    }
+  },
+  "independent_source_audit": {
+    "candidate_plan_sha256": "c5fa5b788a463b87de656d2d532d2f6eafb78dd004a99b60a7f8dd929da10b4b",
+    "current_prediction_sha256": "c650199c46fdc1354473ab3ff415b3b661bbeda0d2c41ec2d98c7bb0eec8c712",
+    "distinct_post_action_symbols": 1,
+    "external_excluded_exact_groups": {},
+    "external_same_envelope_and_action": {},
+    "external_sha256": "9c73c90ce6564ae48b14f7179cd864d037a6a130ef69c68c1626ec5d7ce4a910",
+    "focus_rows": 31,
+    "pins": {
+      "core_sha256": "3757aa0f30e5e6f9952bcd08ca02c82f15b5fd25fb0cc6f9a8bc437af5a8f09f",
+      "statistics_source_sha256": {
+        "5.9": "6ec84df694302590e12fb721e12cabeed17a67bce1437753d25e0228836f4336",
+        "8.9.1": "5a7c16963d608972d1f538c3b333cde7231d099f788be31a14d54723dfb5e362"
+      },
+      "verified_template_files": {
+        "includes/wsm_init.php": "b78e51f80028c3004ad57e0a62e2bae0e70a2394c830f9d0a8d3bbc60e1fd3de",
+        "includes/wsm_statistics.php": "2af8a683a152a823d2112c3fb0494ac427fd89fe2184a031e42686adbf0a5fe2"
+      }
+    },
+    "provider_calls": 0,
+    "public_contract_classification": {
+      "get_json/source_method_differs": 28,
+      "post_action_only/not_registered_in_checked_sources": 3
+    },
+    "requests_replayed": 0,
+    "rows_compared": 27244,
+    "runner_sha256": "8eb05de34235382fdf2c3bcbd2506664e13a274006bfc272790c8f79db4432a5",
+    "source_sha256": "f959c79e185502b03206f6fdeb29306a65571394c2f009dda503d43ba306d16d",
+    "target_labels_opened": false
+  },
+  "limitations": [
+    "The GET observations use a different HTTP method than the pinned official details UI.",
+    "The POST operation was absent from the checked core POST list and literal plugin registrations.",
+    "The public traffic comparison cannot verify the original sessions or approvals."
+  ],
+  "platform_parity": {
+    "fixed_row_recheck_platform": "Windows",
+    "source_audit_identical_on_windows_and_wsl": true
+  },
+  "required_thresholds": {
+    "f1_min": 0.95,
+    "false_positive_rate_max": 0.05,
+    "precision_min": 0.95,
+    "recall_min": 0.95
+  },
+  "research_runner_commit": "f18dbadbd6b4ac493f8bf71f44fb026e0454a3ce",
+  "scope": "The previously identified WordPress administrator false alerts on the frozen temporal evaluation set.",
+  "sources": {
+    "public_comparison": "https://doi.org/10.7910/DVN/OGOIXX",
+    "publisher_workbook": "https://zenodo.org/records/21872151",
+    "statistics_plugin": "https://wordpress.org/plugins/wp-stats-manager/",
+    "wordpress_core": "https://wordpress.org/download/releases/"
+  }
+}
