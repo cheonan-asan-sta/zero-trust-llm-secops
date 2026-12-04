@@ -1,6 +1,6 @@
 import pytest
 
-from scripts.check_fixed_web_targets import assess, safe
+from scripts.check_fixed_web_targets import assess, consistent_delta, safe
 
 
 def example(tp, fp, fn, tn):
@@ -30,3 +30,11 @@ def test_population_and_metric_inconsistencies_are_rejected():
     with pytest.raises(ValueError, match="precision"):
         assess({**c, "precision": .95}, (100, 100))
     assert not safe({"lost": 1, "new_false_positives": 0}, "lost")
+
+
+def test_claimed_row_deltas_must_reconcile_with_confusion_counts():
+    before = example(90, 10, 10, 90)
+    after = example(95, 5, 5, 95)
+    consistent_delta(before, after, gained=5, lost=0, cleared=5, added=0)
+    with pytest.raises(ValueError, match="row changes"):
+        consistent_delta(before, after, gained=5, lost=0, cleared=4, added=0)
