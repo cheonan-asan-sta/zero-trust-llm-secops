@@ -1,0 +1,164 @@
+{
+  "development": {
+    "hosts": {
+      "cup": {
+        "matching_rows": 2,
+        "matching_unclassified_normal": 2
+      },
+      "insect": {
+        "matching_rows": 3,
+        "matching_unclassified_normal": 3
+      },
+      "spiral": {}
+    },
+    "previous_predictions_sha256": "bad02551503d044227b32b0e742dfa74b6435fa22335267d653c69dad352fc13",
+    "runner_sha256": "d276ac13602d555eb645be6414f12402eee9b3db80f3444d6c5219e1d77b7961",
+    "scope": "Only unclassified records with absent request line, absent referer and user agent, and server timeout response.",
+    "source_sha256": "16b7098a69aa224a105c946176a70a6f8e6a26dca9f8358bb067c9cc8682798b",
+    "supported": true,
+    "target_labels_opened": false
+  },
+  "forecast_commit": "62053b2",
+  "local_apache": {
+    "apache": "Server version: Apache/2.4.58 (Win64)",
+    "binary_sha256": "7bd994ae100f079c7c2e36414ec40c059b38d440f0c48e89c0946896c8b0aeea",
+    "control_get_status": 200,
+    "idle_without_request": {
+      "empty_timeout": 3,
+      "other": 1
+    },
+    "loopback_only": true,
+    "observed_client_timeout_statuses": [
+      null,
+      null,
+      null
+    ],
+    "requests_sent_to_public_source": 0,
+    "timeout_module_sha256": "9d233a49598901a070b155fe718d64327737f1fd87284bc87a11e1bf9de9ed5b"
+  },
+  "platforms_match": true,
+  "prediction_sha256": "56cc70f7b1cac874647ea49d2e9de087b5df4f29be4fdc04d6ef5d6c430c9293",
+  "previous_prediction_sha256": "bad02551503d044227b32b0e742dfa74b6435fa22335267d653c69dad352fc13",
+  "provider_calls": 0,
+  "repaired_prior_unknown": {
+    "normal": 2
+  },
+  "results": {
+    "publisher_agreement_only": {
+      "before": {
+        "accuracy": 0.9946907191329395,
+        "f1": 0.9666026871401152,
+        "false_positive_rate": 0.00439537162072709,
+        "fn": 103,
+        "fp": 332,
+        "inference_errors": 2,
+        "population": 81932,
+        "precision": 0.9499019164025955,
+        "recall": 0.9839012191309784,
+        "tn": 75202,
+        "tp": 6295
+      },
+      "candidate": {
+        "accuracy": 0.9947151296196847,
+        "f1": 0.9667511326115334,
+        "false_positive_rate": 0.004368893478433553,
+        "fn": 103,
+        "fp": 330,
+        "inference_errors": 0,
+        "population": 81932,
+        "precision": 0.950188679245283,
+        "recall": 0.9839012191309784,
+        "tn": 75204,
+        "tp": 6295
+      },
+      "lost_existing_detections": 0,
+      "new_false_positives": 0,
+      "removed_false_positives": 2,
+      "targets": {
+        "f1": true,
+        "false_positive_rate": true,
+        "precision": true,
+        "recall": true
+      }
+    },
+    "publisher_similarity": {
+      "before": {
+        "accuracy": 0.994619523443505,
+        "f1": 0.9661576241270816,
+        "false_positive_rate": 0.004472970290478396,
+        "fn": 103,
+        "fp": 338,
+        "inference_errors": 2,
+        "population": 81963,
+        "precision": 0.9490426654605759,
+        "recall": 0.9839012191309784,
+        "tn": 75227,
+        "tp": 6295
+      },
+      "candidate": {
+        "accuracy": 0.9946439246977294,
+        "f1": 0.9663059329188732,
+        "false_positive_rate": 0.00444650301065308,
+        "fn": 103,
+        "fp": 336,
+        "inference_errors": 0,
+        "population": 81963,
+        "precision": 0.9493289096667169,
+        "recall": 0.9839012191309784,
+        "tn": 75229,
+        "tp": 6295
+      },
+      "lost_existing_detections": 0,
+      "new_false_positives": 0,
+      "removed_false_positives": 2,
+      "targets": {
+        "f1": true,
+        "false_positive_rate": true,
+        "precision": false,
+        "recall": true
+      }
+    },
+    "publisher_time": {
+      "before": {
+        "accuracy": 0.9943877115283726,
+        "f1": 0.9647833409891288,
+        "false_positive_rate": 0.00439537162072709,
+        "fn": 128,
+        "fp": 332,
+        "inference_errors": 2,
+        "population": 81963,
+        "precision": 0.9499472335293231,
+        "recall": 0.9800902162078083,
+        "tn": 75202,
+        "tp": 6301
+      },
+      "candidate": {
+        "accuracy": 0.994412112782597,
+        "f1": 0.9649310872894333,
+        "false_positive_rate": 0.004368893478433553,
+        "fn": 128,
+        "fp": 330,
+        "inference_errors": 0,
+        "population": 81963,
+        "precision": 0.9502337505655256,
+        "recall": 0.9800902162078083,
+        "tn": 75204,
+        "tp": 6301
+      },
+      "lost_existing_detections": 0,
+      "new_false_positives": 0,
+      "removed_false_positives": 2,
+      "targets": {
+        "f1": true,
+        "false_positive_rate": true,
+        "precision": true,
+        "recall": true
+      }
+    }
+  },
+  "seals": {
+    "development.json": "56414e63466f773e8f6a7c1e133084907a259d83e59e172da37f1753e8d652fa",
+    "forecast.json": "ae56783d86a79e51b540eb106e66d0585c37112a34b3873fcf474a6d1d3595d0",
+    "score.json": "5f812616b8663f10d6116d85a1d22b6573465547bb0a579af97f89fb6c7c8d33"
+  }
+}

@@ -1,6 +1,6 @@
 import pytest
 
-from scripts.check_fixed_web_targets import assess, consistent_delta, safe
+from scripts.check_fixed_web_targets import ait_view, assess, consistent_delta, safe
 
 
 def example(tp, fp, fn, tn):
@@ -38,3 +38,12 @@ def test_claimed_row_deltas_must_reconcile_with_confusion_counts():
     consistent_delta(before, after, gained=5, lost=0, cleared=5, added=0)
     with pytest.raises(ValueError, match="row changes"):
         consistent_delta(before, after, gained=5, lost=0, cleared=4, added=0)
+
+
+def test_recovering_a_previously_undecided_normal_row_preserves_detection():
+    view = {"before": {**example(95, 6, 5, 94), "inference_errors": 1},
+            "candidate": {**example(95, 5, 5, 95), "inference_errors": 0},
+            "lost_existing_detections": 0, "new_false_positives": 0, "removed_false_positives": 1}
+    assert ait_view(view, (100, 100))["no_regression"]
+    view["candidate"]["inference_errors"] = 2
+    assert not ait_view(view, (100, 100))["no_regression"]

@@ -73,7 +73,11 @@ def ait_view(view, expected):
     gained = after["tp"] - before["tp"] + view["lost_existing_detections"]
     consistent_delta(before, after, gained=gained, lost=view["lost_existing_detections"],
                      cleared=view["removed_false_positives"], added=view["new_false_positives"])
-    result["no_regression"] = changes and after["inference_errors"] == before["inference_errors"]
+    for counts in (before, after):
+        errors = counts["inference_errors"]
+        if type(errors) is not int or not 0 <= errors <= counts["fp"] + counts["fn"]:
+            raise ValueError("invalid inference error count")
+    result["no_regression"] = changes and after["inference_errors"] <= before["inference_errors"]
     return result
 
 

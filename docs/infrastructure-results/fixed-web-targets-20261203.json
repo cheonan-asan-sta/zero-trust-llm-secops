@@ -1,13 +1,13 @@
 {
   "ait_onion": {
-    "all_targets": false,
+    "all_targets": true,
     "counts": {
       "fn": 103,
-      "fp": 332,
-      "tn": 75202,
+      "fp": 330,
+      "tn": 75204,
       "tp": 6295
     },
-    "false_positives_to_clear_at_minimum_new_detections": 1,
+    "false_positives_to_clear_at_minimum_new_detections": 0,
     "minimum_false_positives_to_clear_even_if_all_threats_found": 0,
     "minimum_new_detections_for_recall": 0,
     "no_regression": true,
@@ -15,11 +15,11 @@
     "targets": {
       "f1": true,
       "false_positive_rate": true,
-      "precision": false,
+      "precision": true,
       "recall": true
     }
   },
-  "ait_report_sha256": "e1324796d50013664ff7c1a934937955c6a339530df8f82c1c04554b3798bd43",
+  "ait_report_sha256": "4ef11c4b23317720818c215c6d330da2fcca5c4fffb6eb2c9d700eb1b436888d",
   "both_pass": false,
   "wordpress": {
     "all_targets": false,
