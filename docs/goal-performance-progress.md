@@ -61,6 +61,12 @@ WordPress 6.6.1에 관리자와 구독자로 실제 로그인하고, 시험용 �
 
 재현은 Windows에서 XAMPP와 체크섬을 확인한 공식 6.6.1 ZIP을 사용한다. 기존 로컬 시험 도구는 연구 커밋 809aa61의 scripts/collect_local_wp_navigation.py다. 이를 임시 파일로 꺼낸 뒤 저장소 루트에서 `python -m scripts.run_wordpress_admin_access_acceptance WORDPRESS_ZIP FIXTURE_HELPER OUTPUT_JSON`을 실행한다. 시험용 읽기 경로와 게이트웨이는 통제 환경 안에서만 동작한다. 종료 시 임시 서버와 데이터베이스를 정리한다.
 
+#### 승인 철회와 세션 변경 이후의 WordPress 접근
+
+정상 읽기 성공 뒤 같은 자원에 네 가지 조건으로 다시 접근했다. 승인만 철회하면 WordPress 로그인은 유효한 상태에서 403을 반환했다. 같은 관리자 계정으로 새 로그인 세션을 열어도 원래 세션의 승인이 넘어가지 않아 403이었다. WordPress가 기존 로그인 세션을 실제로 종료한 뒤에는 401이었다. 승인이 유효할 때도 WordPress의 신원 확인 응답을 받아들이지 못하면 게이트웨이는 503을 반환하고 검토를 유지했다. 이 네 경우 모두 보호 자원의 읽기는 실행되지 않았다.
+
+이전 7건의 결과를 유지했고, 새 사례를 포함한 11건에서 접근 검토 오경보는 2건에서 0건으로 줄었다. 검토가 필요한 9건은 모두 유지했다. 두 번의 새 로컬 실행 결과가 일치했고 기존 회귀 시험 12개도 통과했다. 이 결과는 시험용 게이트웨이와 실제 로컬 WordPress의 접근 검증 범위다. WordPress 공개 고정 평가와 AIT의 목표 판정 파일 지문은 그대로였다. [승인 철회·세션 변경 사례별 결과](infrastructure-results/local-wordpress-admin-access-lifecycle-20261204.json)
+
 WordPress가 네 목표를 함께 충족하려면 기존 위협 탐지를 유지하면서 미탐을 최소 **137행**, 오탐을 최소 **1,574행** 더 줄여야 한다. [현재 목표 판정](infrastructure-results/fixed-web-targets-20261203.json)
 
 ## 2026-12-04 이전 고정 웹 평가
