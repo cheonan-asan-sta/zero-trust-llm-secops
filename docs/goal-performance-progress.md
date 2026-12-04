@@ -100,6 +100,15 @@ Windows와 WSL에서 소스 대조 결과가 일치했다. 공개 WordPress 원�
 
 [대조 자료의 체크섬과 전체 재채점 결과](infrastructure-results/wp-admin-independent-contracts-20261205.json)
 
+#### 12월 5일 WordPress 공개 화면과 정적 리소스 오탐 대조
+
+이전 관리자 AJAX 경보 31행을 유지했다. 그 외 오탐은 관리자 AJAX 1,324행, 사이트 루트 289행, 기타 경로 180행, 플러그인의 정적·기타 경로 170행 순이었다. 루트 오탐 중 167행은 게시물 ID 필드 `p`가 정수형이 아니었다. WordPress가 문서화한 게시물 조회 형식으로 확인되지 않아 해당 경보를 유지했다. [WordPress 게시물 조회 명세](https://developer.wordpress.org/reference/classes/wp_query/)
+
+- **사이트 아이콘 리디렉션 175행.** 로컬 Apache와 공식 WordPress 6.6.1을 기본 테마 세 개로 각각 구동했다. 세 시험 모두 아이콘 요청의 302 목적지가 같은 사이트의 기본 이미지였고, 받은 바이트는 공식 패키지 파일과 일치했다. 고정 로그는 목적지 헤더를 보존하지 않았다. 같은 브라우저에서 앞선 홈 화면과 후속 기본 이미지 조회가 모두 관측된 경보는 2행이었다. CDSL에는 같은 경로의 302가 55행 있었으나 같은 요청 순서는 0행이었고, SR-BH에서도 302 사례는 0행이었다. [WordPress 아이콘 처리](https://developer.wordpress.org/reference/functions/do_favicon/) · [CDSL 공개 로그](https://github.com/cdsl-research/website-access-logs-public/tree/0a6b6a3bf8500e0735b73be6b023b5e8072bfe7e) · [SR-BH 공개 자료](https://doi.org/10.7910/DVN/OGOIXX)
+- **플러그인 버전형 정적 파일 오탐군 99행.** 보존된 HTML에서 완전히 닫힌 태그만 읽고, 같은 사이트와 브라우저의 앞선 페이지가 현재 파일의 경로와 버전을 그대로 가리키는지 대조했다. 로컬에서 실제로 받은 파일은 플러그인 CSS 9건, 코어 파일 7건, 테마 파일 1건이었다. 고정 로그의 정적 파일 범위에서 공식 플러그인 경로와 버전이 일치한 경보는 22행이었다. 이 중 이전 페이지가 같은 파일을 가리킨 경보는 0행이었다. [WordPress의 정적 파일 버전 필드](https://developer.wordpress.org/reference/functions/wp_enqueue_style/)
+
+기존 WordPress 27,244행을 Windows와 WSL에서 다시 채점했다. TP 15,059행, FP 2,136행, FN 936행, TN 9,113행이었다. 해제된 오탐, 기존 탐지 손실, 새 오탐이 모두 0행이었다. 정밀도 87.58%, 재현율 94.15%, F1 90.74%, 오탐률 18.99%를 유지했다. 관련 회귀 시험 53개가 통과했다. API 비용과 과거 요청 재전송은 0건이었다. [로컬 시험·외부 대조·행별 재채점](infrastructure-results/wp-residual-public-resources-20261205.json)
+
 WordPress가 네 목표를 함께 충족하려면 기존 위협 탐지를 유지하면서 미탐을 최소 **137행**, 오탐을 최소 **1,574행** 더 줄여야 한다. [현재 목표 판정](infrastructure-results/fixed-web-targets-20261203.json)
 
 ## 2026-12-04 이전 고정 웹 평가

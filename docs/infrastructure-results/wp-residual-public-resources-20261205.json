@@ -1,0 +1,359 @@
+{
+  "evaluator_commit": "5a555a49570362ab20afddf4002c06c92acd598c",
+  "external_cdsl": {
+    "by_month": {
+      "202304": {
+        "favicon_302": 15,
+        "favicon_400": 1
+      },
+      "202307": {
+        "favicon_302": 3
+      },
+      "202310": {},
+      "202401": {
+        "favicon_302": 1
+      },
+      "202404": {
+        "favicon_302": 4
+      },
+      "202407": {
+        "favicon_302": 7
+      },
+      "202410": {
+        "favicon_302": 4
+      },
+      "202501": {
+        "favicon_301": 1,
+        "favicon_302": 6
+      },
+      "202504": {
+        "favicon_302": 2
+      },
+      "202507": {
+        "favicon_302": 3
+      },
+      "202510": {
+        "favicon_302": 5
+      },
+      "202601": {
+        "favicon_302": 5
+      }
+    },
+    "exact_official_plugin_target_groups": 0,
+    "inventory_sha256": "243a78156edfa7ae302b7a4856c2d26777493597513c719bbd59dcc44e37cff6",
+    "labeled": false,
+    "provider_calls": 0,
+    "requests_replayed": 0,
+    "total": {
+      "favicon_301": 1,
+      "favicon_302": 55,
+      "favicon_400": 1
+    }
+  },
+  "favicon_scope": {
+    "archived_evidence_plan": {
+      "admitted": false,
+      "baseline_sha256": "c650199c46fdc1354473ab3ff415b3b661bbeda0d2c41ec2d98c7bb0eec8c712",
+      "development_support": {
+        "paired": {}
+      },
+      "external_distinct_days": {
+        "404/threat": 2
+      },
+      "external_sha256": "9c73c90ce6564ae48b14f7179cd864d037a6a130ef69c68c1626ec5d7ce4a910",
+      "external_status_labels": {
+        "404/threat": 2
+      },
+      "local_sha256": "72cdbd55067c0e96c25cd54689c096de741faf0b8ad24cc3bbe861fc23a6d67f",
+      "partition_sha256": "595a9bc03c4353c2bb3333ddc9708a4e62e44181fcf6de5b6eddf1138544c7af",
+      "provider_calls": 0,
+      "reach": {
+        "earlier_home": {
+          "alert": 3,
+          "no_alert": 2
+        },
+        "exact_redirect_without_location": {
+          "alert": 175,
+          "no_alert": 23
+        },
+        "next_default_icon": {
+          "alert": 3
+        },
+        "observed_home": {
+          "alert": 53,
+          "no_alert": 126
+        },
+        "paired": {
+          "alert": 2
+        }
+      },
+      "requests_replayed": 0,
+      "runner_sha256": "551c228c86588c6da3b4734af3d3eebab886ec34b01a9c7fcf98041d37835f8a",
+      "source_sha256": "f959c79e185502b03206f6fdeb29306a65571394c2f009dda503d43ba306d16d",
+      "target_labels_opened": false
+    },
+    "fixed_cohort_composition": {
+      "earlier_home": {
+        "normal_alert": 3,
+        "normal_other": 2
+      },
+      "exact_redirect_without_location": {
+        "normal_alert": 175,
+        "normal_other": 23
+      },
+      "next_default_icon": {
+        "normal_alert": 3
+      },
+      "observed_home": {
+        "normal_alert": 53,
+        "normal_other": 126
+      },
+      "paired": {
+        "normal_alert": 2
+      }
+    },
+    "full_cohort_evaluation_sha256": "5116e2d5485d3e46dfafab2fa5cef619f57407705a6b0d4d083d37c115456ac3"
+  },
+  "full_comparison": {
+    "administrator_alerts_preserved": 31,
+    "after": {
+      "accuracy": 0.8872412274262222,
+      "f1": 0.9074420006025912,
+      "false_positive_rate": 0.18988354520401812,
+      "fn": 936,
+      "fp": 2136,
+      "inference_errors": 190,
+      "population": 27244,
+      "precision": 0.8757778423960454,
+      "recall": 0.9414817130353236,
+      "tn": 9113,
+      "tp": 15059
+    },
+    "before": {
+      "accuracy": 0.8872412274262222,
+      "f1": 0.9074420006025912,
+      "false_positive_rate": 0.18988354520401812,
+      "fn": 936,
+      "fp": 2136,
+      "inference_errors": 190,
+      "population": 27244,
+      "precision": 0.8757778423960454,
+      "recall": 0.9414817130353236,
+      "tn": 9113,
+      "tp": 15059
+    },
+    "changed_rows": 0,
+    "provider_calls": 0,
+    "requests_replayed": 0,
+    "rows": 27244,
+    "runs": {
+      "assets": {
+        "plan_sha256": "033c0c12b2c60d4694a8d801ca57b35b834c246fb444dc45fd7b5edae8174040",
+        "prediction_sha256": "264ee55fc20fba3699575f1dfd0477e08d3acf84ac2d5b03efd527f1fca3327e"
+      },
+      "favicon": {
+        "plan_sha256": "2fdace35f46c6d9e535a3e170c97cb373099369e9df9cd661a219dd8966acb8d",
+        "prediction_sha256": "264ee55fc20fba3699575f1dfd0477e08d3acf84ac2d5b03efd527f1fca3327e"
+      }
+    },
+    "target_check": {
+      "all_targets": false,
+      "counts": {
+        "fn": 936,
+        "fp": 2136,
+        "tn": 9113,
+        "tp": 15059
+      },
+      "false_positives_to_clear_at_minimum_new_detections": 1574,
+      "minimum_false_positives_to_clear_even_if_all_threats_found": 1574,
+      "minimum_new_detections_for_recall": 137,
+      "population": 27244,
+      "targets": {
+        "f1": false,
+        "false_positive_rate": false,
+        "precision": false,
+        "recall": false
+      }
+    },
+    "transitions": {
+      "lost_existing_detections": 0,
+      "new_false_positives": 0,
+      "recovered_threats": 0,
+      "removed_false_positives": 0
+    }
+  },
+  "inventoried_false_positives": 2136,
+  "local_official_wordpress": {
+    "result": {
+      "checks": {
+        "cross_origin_references_rejected": 3,
+        "favicon_location_and_official_bytes_confirmed": 3,
+        "truncated_documents_with_complete_tags": 3,
+        "unfinished_tags_rejected": 3
+      },
+      "core_sha256": "3757aa0f30e5e6f9952bcd08ca02c82f15b5fd25fb0cc6f9a8bc437af5a8f09f",
+      "core_version": "6.6.1",
+      "families": {
+        "core": {
+          "confirmed": 7,
+          "different_themes": 3
+        },
+        "plugin": {
+          "confirmed": 9,
+          "different_themes": 3
+        },
+        "theme": {
+          "confirmed": 1,
+          "different_themes": 1
+        }
+      },
+      "plugin_css_version": "8.9.1",
+      "provider_calls": 0,
+      "source": "loopback_wordpress"
+    },
+    "sha256": "72cdbd55067c0e96c25cd54689c096de741faf0b8ad24cc3bbe861fc23a6d67f"
+  },
+  "previous_extra_commit": "dee5db3",
+  "public_root_triage": {
+    "all_false_positives": 289,
+    "nonnumeric_post_id_false_positives": 167,
+    "plain_homepage_observed": {
+      "normal_alert": 53,
+      "normal_other": 126
+    }
+  },
+  "remaining_false_positives_by_route": {
+    "other": 180,
+    "other_php": 6,
+    "plugin_other": 170,
+    "plugin_program": 37,
+    "site_root": 289,
+    "wp_admin": 54,
+    "wp_ajax": 1324,
+    "wp_content_other": 19,
+    "wp_login": 10,
+    "wp_static_core": 16
+  },
+  "scope": "Defensive comparison on the previously examined WordPress temporal cohort after preserving the prior 31 admin AJAX alerts.",
+  "sources": {
+    "cdsl_wordpress_access": "https://github.com/cdsl-research/website-access-logs-public/tree/0a6b6a3bf8500e0735b73be6b023b5e8072bfe7e",
+    "srbh_labels": "https://doi.org/10.7910/DVN/OGOIXX",
+    "wordpress_public_workbook": "https://zenodo.org/records/21872151",
+    "wordpress_releases": "https://wordpress.org/download/releases/"
+  },
+  "static_asset_scope": {
+    "archived_evidence_plan": {
+      "admitted": [],
+      "baseline_sha256": "c650199c46fdc1354473ab3ff415b3b661bbeda0d2c41ec2d98c7bb0eec8c712",
+      "changed_rows": 0,
+      "development_support": {
+        "core/bundled_file": {
+          "calibration": {
+            "normal": 21,
+            "normal_groups": 10,
+            "threat": 0
+          },
+          "fit": {
+            "normal": 23,
+            "normal_groups": 13,
+            "threat": 0
+          }
+        },
+        "core/linked": {
+          "fit": {
+            "normal": 4,
+            "normal_groups": 2,
+            "threat": 0
+          }
+        },
+        "core/linked_and_version_verified": {
+          "fit": {
+            "normal": 4,
+            "normal_groups": 2,
+            "threat": 0
+          }
+        },
+        "plugin/plugin_file_exact_version": {
+          "calibration": {
+            "normal": 5,
+            "normal_groups": 3,
+            "threat": 0
+          },
+          "fit": {
+            "normal": 12,
+            "normal_groups": 6,
+            "threat": 0
+          }
+        },
+        "plugin/plugin_file_version_unconfirmed": {
+          "fit": {
+            "normal": 1,
+            "normal_groups": 1,
+            "threat": 0
+          }
+        },
+        "theme/bundled_file": {
+          "calibration": {
+            "normal": 3,
+            "normal_groups": 3,
+            "threat": 0
+          },
+          "fit": {
+            "normal": 5,
+            "normal_groups": 3,
+            "threat": 0
+          }
+        }
+      },
+      "local_reference_sha256": "72cdbd55067c0e96c25cd54689c096de741faf0b8ad24cc3bbe861fc23a6d67f",
+      "manifest_sha256": "09c7e2dafccd18717877eaf9a86365d9282091c5522ba00032f1666ba361a409",
+      "partition_sha256": "595a9bc03c4353c2bb3333ddc9708a4e62e44181fcf6de5b6eddf1138544c7af",
+      "provider_calls": 0,
+      "reach_by_evidence": {
+        "core/bundled_file": {
+          "alert": 14,
+          "no_alert": 697
+        },
+        "core/linked": {
+          "no_alert": 51
+        },
+        "core/linked_and_version_verified": {
+          "no_alert": 51
+        },
+        "plugin/bundled_file": {
+          "alert": 2,
+          "no_alert": 1
+        },
+        "plugin/linked": {
+          "no_alert": 80
+        },
+        "plugin/linked_and_version_verified": {
+          "no_alert": 15
+        },
+        "plugin/plugin_file_exact_version": {
+          "alert": 22,
+          "no_alert": 236
+        },
+        "plugin/plugin_file_version_unconfirmed": {
+          "alert": 32,
+          "no_alert": 111
+        },
+        "theme/linked": {
+          "no_alert": 30
+        }
+      },
+      "rejected": {},
+      "requests_replayed": 0,
+      "runner_sha256": "7fda1818d73604af40abd954e44c15ac24b67840a2625ebec228e08cd45af054",
+      "source_sha256": "f959c79e185502b03206f6fdeb29306a65571394c2f009dda503d43ba306d16d",
+      "target_labels_opened": false
+    },
+    "full_cohort_evaluation_sha256": "85841b307b0e60656e6b67a8ed9991e94df85c001e632819c63ad31d678420c9",
+    "residual_single_version_query_type_false_positives": 99
+  },
+  "validation": {
+    "focused_existing_tests_passed": 53,
+    "windows_scored_both_plans": true,
+    "wsl_independent_combined_rescore": true
+  }
+}
