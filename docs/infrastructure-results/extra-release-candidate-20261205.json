@@ -1,0 +1,127 @@
+{
+  "deployment": {
+    "aws_runtime_used": false,
+    "paid_api_calls": 0
+  },
+  "fixed_web_gate_sha256": "f07532e0b5e02369e31f4b0edd15e0e3022a79c4199fa35f88cd284df273e2d0",
+  "focused_after_fixture_change": {
+    "windows": {
+      "duration_seconds": 40.518,
+      "errors": 0,
+      "failed_test_modules": {},
+      "failures": 0,
+      "passed": 35,
+      "sha256": "eb0a4821e39deca58f1dda9a7a2be6c8df3d17b2536f233becec65697571a285",
+      "skipped": 0,
+      "tests": 35
+    },
+    "wsl": {
+      "duration_seconds": 91.057,
+      "errors": 0,
+      "failed_test_modules": {},
+      "failures": 0,
+      "passed": 35,
+      "sha256": "3311574e0d6ec06ced32445321a6d9f8b47fd7f12ac29cf1083d95ce376f2b30",
+      "skipped": 0,
+      "tests": 35
+    }
+  },
+  "keycloak": {
+    "audit_integrity": true,
+    "container_removed": true,
+    "original_failure": "Windows sharing conflict while Docker read the fixture snapshot",
+    "otp_passed_values": {
+      "mfa_correct": 200,
+      "mfa_missing": 400,
+      "mfa_wrong": 400
+    },
+    "queue_recovery": {
+      "analysis_and_audit_duplicates": 0,
+      "analysis_audit_rows": 4,
+      "approval_and_delivery_history_rows": 8,
+      "dashboard_approval_mode": "authenticated_dashboard_api",
+      "duplicate_approvals_reused": 4,
+      "exact_replay_details_matched": 4,
+      "held_alert_fired_and_cleared": "C01LoginQueueHeld",
+      "keycloak_mfa_and_mtls": 4
+    },
+    "retry_passed": true,
+    "revocation_status": {
+      "downgraded_role": 403,
+      "old_token_after_role_removal": 401,
+      "token_after_provider_logout": 401
+    },
+    "sha256": "73a42848ea5224fc1fb35f333b6a47f3f625496153e8f598f3ea9d4e0fb2c7bc",
+    "web_access_review": {
+      "access_review_with_authority": {
+        "accuracy": 1.0,
+        "f1": 1.0,
+        "false_positive_rate": 0.0,
+        "fn": 0,
+        "fp": 0,
+        "inference_errors": 0,
+        "population": 13,
+        "precision": 1.0,
+        "recall": 1.0,
+        "tn": 4,
+        "tp": 9
+      },
+      "access_review_without_authority": {
+        "accuracy": 0.6923076923076923,
+        "f1": 0.8181818181818182,
+        "false_positive_rate": 1.0,
+        "fn": 0,
+        "fp": 4,
+        "inference_errors": 0,
+        "population": 13,
+        "precision": 0.6923076923076923,
+        "recall": 1.0,
+        "tn": 0,
+        "tp": 9
+      },
+      "lost_existing_content_alerts": 0,
+      "lost_threat_access_reviews": 0,
+      "new_access_review_false_positives": 0
+    }
+  },
+  "main_comparison": {
+    "ahead_behind": [
+      "0",
+      "112"
+    ],
+    "remote_main_observed": "19398fc9884cad394575f297088e3745c6ccf5a7"
+  },
+  "source": {
+    "archive_sha256": "34d745cbfa5ddca8220addf17e9d21ae13807e54867ca2134a789ab8a4720872",
+    "candidate_commit": "143ac97388189085cfa32990bdce25036cf0a6c1",
+    "candidate_delta": [
+      "scripts/local_keycloak_dashboard_recovery.py",
+      "tests/test_local_keycloak_monitor_snapshot.py"
+    ],
+    "whole_regression_commit": "f58a56937caccd6a1e1c10aea424f2367c61e5c4"
+  },
+  "whole_regression": {
+    "windows": {
+      "duration_seconds": 2925.042,
+      "errors": 0,
+      "exit_code": 0,
+      "failed_test_modules": {},
+      "failures": 0,
+      "passed": 8831,
+      "sha256": "c326bae82d4baee57331e775cc71afe57fc486f5f0d97bdba0cc02d1840bc2c0",
+      "skipped": 623,
+      "tests": 9454
+    },
+    "wsl": {
+      "duration_seconds": 2122.421,
+      "errors": 0,
+      "exit_code": 0,
+      "failed_test_modules": {},
+      "failures": 0,
+      "passed": 9448,
+      "sha256": "2deeba809411722308c0cc04c2404fa1978eaac2efc88b4f9c1defeeeca498bc",
+      "skipped": 6,
+      "tests": 9454
+    }
+  }
+}
