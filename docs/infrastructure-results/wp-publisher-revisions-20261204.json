@@ -1,0 +1,44 @@
+{
+  "applied_prediction_changes": 0,
+  "audit": {
+    "baseline_prediction_sha256": "c650199c46fdc1354473ab3ff415b3b661bbeda0d2c41ec2d98c7bb0eec8c712",
+    "current_sha256": "f959c79e185502b03206f6fdeb29306a65571394c2f009dda503d43ba306d16d",
+    "fixed_overlap": {
+      "body_equal": 4019,
+      "exact_transaction_matches": 6400,
+      "singleton_shape_matches": 1237,
+      "unmatched_or_ambiguous": 20844
+    },
+    "fixed_rows_compared": 27244,
+    "older_columns_outside_predictor_view": [
+      "label"
+    ],
+    "older_sheet_columns": 26,
+    "older_sheet_rows": {
+      "older_only_earlier": 133,
+      "older_overlaps_latest_by_id_or_observation": 88039,
+      "older_rows": 88172
+    },
+    "partitions_sha256": "595a9bc03c4353c2bb3333ddc9708a4e62e44181fcf6de5b6eddf1138544c7af",
+    "predecessor_only_disjoint_singleton_groups": {},
+    "predecessor_sha256": "2831777c55edd2dd07840877c6e85af0771b5735c3f4402ddd5bf11d6380e5a6",
+    "provider_calls": 0,
+    "requests_replayed": 0,
+    "runner_sha256": "06b2b4f76642e4e124a4a20f2bba25b657d5173daa771ff2f37d101127ffbb5b",
+    "target_labels_opened": false
+  },
+  "current_record": "https://doi.org/10.5281/zenodo.21872151",
+  "fixed_gate_sha256": "8f8d72df4aac6539b5e06a273c8b2a1180679a65e6da0e794353f760608b7ab9",
+  "full_headers": {
+    "additional_columns_in_predecessor": [],
+    "column_count": 26,
+    "same_full_header": true,
+    "sources": [
+      "2831777c55edd2dd07840877c6e85af0771b5735c3f4402ddd5bf11d6380e5a6",
+      "f959c79e185502b03206f6fdeb29306a65571394c2f009dda503d43ba306d16d"
+    ]
+  },
+  "native_platform_reports_match": true,
+  "predecessor_record": "https://doi.org/10.5281/zenodo.17471965",
+  "research_commit": "3ccc1a3"
+}
