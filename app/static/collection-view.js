@@ -1,5 +1,17 @@
 /* Read-only navigation of caller-bound unchanged live collections. */
 window.CollectionView = class CollectionView {
+  static async retryAuditRead(read, isCurrent) {
+    try {
+      return await read();
+    } catch (error) {
+      if (error.status !== 503 || error.retryAfter !== "1" ||
+          error.detail !== "Audit query capacity is temporarily exhausted") throw error;
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      if (!isCurrent()) throw new DOMException("Audit query changed", "AbortError");
+      return read();
+    }
+  }
+
   constructor(config) {
     this.config = config;
     this.generation = 0;

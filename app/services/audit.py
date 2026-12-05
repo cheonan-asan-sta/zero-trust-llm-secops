@@ -6,6 +6,9 @@ import math
 import os
 import stat
 import threading
+from collections import defaultdict
+from collections.abc import Iterable
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Protocol
 
@@ -13,7 +16,16 @@ import boto3
 from boto3.dynamodb.conditions import Key
 
 from app.config import Settings
-from app.models import AnalysisResult, MetricsSummary, ReviewStatus
+from app.models import (
+    AnalysisResult,
+    AuditAnalysisLatency,
+    HybridFallbackReason,
+    HybridRoutingFilter,
+    HybridRoutingSummary,
+    HybridRoutingWindow,
+    MetricsSummary,
+    ReviewStatus,
+)
 
 
 class AuditRepository(Protocol):
@@ -499,11 +511,36 @@ def _record_hash(previous_hash: str, payload: str) -> str:
     return hashlib.sha256(f"{previous_hash}.{payload}".encode()).hexdigest()
 
 
-def _summarize(records: list[AnalysisResult]) -> MetricsSummary:
+def _analysis_latencies(values: Iterable[float]) -> AuditAnalysisLatency:
+    ordered = sorted(values)
+    if not ordered:
+        return AuditAnalysisLatency(average_ms=0, p95_ms=0)
+    p95 = ordered[math.ceil(len(ordered) * 0.95) - 1]
+    return AuditAnalysisLatency(average_ms=round(sum(ordered) / len(ordered), 2), p95_ms=round(p95, 2))
+
+
+def _hybrid_routes(records: Iterable[AnalysisResult]) -> HybridRoutingSummary:
+    by_route: dict[HybridRoutingFilter, list[float]] = defaultdict(list)
+    by_reason: dict[HybridFallbackReason, list[float]] = defaultdict(list)
+    for record in records:
+        route = record.hybrid_routing
+        by_route[route.state if route else "unknown_history"].append(record.latency_ms)
+        if route and route.fallback_reason:
+            by_reason[route.fallback_reason].append(record.latency_ms)
+    return HybridRoutingSummary(
+        **{key: len(values) for key, values in by_route.items()},
+        fallback_reason_counts={key: len(values) for key, values in by_reason.items()},
+        latency_by_route={key: _analysis_latencies(values) for key, values in by_route.items()},
+        latency_by_fallback_reason={key: _analysis_latencies(values) for key, values in by_reason.items()},
+    )
+
+
+def _summarize(records: list[AnalysisResult], *, now: datetime | None = None) -> MetricsSummary:
     risk_counts: dict[str, int] = {}
     action_counts: dict[str, int] = {}
     analyzer_counts: dict[str, int] = {}
     review_counts: dict[str, int] = {}
+    hybrid_records = []
 
     for record in records:
         risk = record.assessment.risk_level.value
@@ -513,12 +550,18 @@ def _summarize(records: list[AnalysisResult]) -> MetricsSummary:
         analyzer_counts[record.analyzer] = analyzer_counts.get(record.analyzer, 0) + 1
         review = record.review_status.value
         review_counts[review] = review_counts.get(review, 0) + 1
+        if record.analyzer == "hybrid":
+            hybrid_records.append(record)
 
+    end = now or datetime.now(UTC)
+    end = end.replace(microsecond=end.microsecond // 1000 * 1000)
+    start = end - timedelta(hours=1)
+    recent = _hybrid_routes(
+        record for record in hybrid_records
+        if record.analyzed_at.utcoffset() is not None and start <= record.analyzed_at < end
+    )
     latest = records[-1].event_id if records else None
-    latencies = sorted(record.latency_ms for record in records)
-    average_latency = sum(latencies) / len(latencies) if latencies else 0
-    p95_index = max(math.ceil(len(latencies) * 0.95) - 1, 0) if latencies else 0
-    p95_latency = latencies[p95_index] if latencies else 0
+    latency = _analysis_latencies(record.latency_ms for record in records)
     return MetricsSummary(
         total_analyses=len(records),
         risk_counts=risk_counts,
@@ -530,6 +573,8 @@ def _summarize(records: list[AnalysisResult]) -> MetricsSummary:
             + review_counts.get(ReviewStatus.IN_REVIEW.value, 0)
         ),
         latest_event_id=latest,
-        average_latency_ms=round(average_latency, 2),
-        p95_latency_ms=round(p95_latency, 2),
+        average_latency_ms=latency.average_ms,
+        p95_latency_ms=latency.p95_ms,
+        hybrid_routing=_hybrid_routes(hybrid_records),
+        hybrid_recent_hour=HybridRoutingWindow(analyzed_from=start, analyzed_before=end, summary=recent),
     )

@@ -1,0 +1,118 @@
+{
+  "plan": {
+    "family_roles": {
+      "calibration": 6,
+      "evaluation": 12,
+      "fit": 18
+    },
+    "partition_sha256": "10a17c6bbef18ea8ef0295b58cc50d3951005e58bf1c698b3a6017797b084e88",
+    "profiles": {
+      "typed_observations": {
+        "corroborated_projections": 0,
+        "projected_evaluation_rows": 33
+      },
+      "with_behavior_context": {
+        "corroborated_projections": 0,
+        "projected_evaluation_rows": 33
+      }
+    },
+    "provider_calls": 0,
+    "runner_sha256": "fdb30bb48408fab76d2a0cc0c28e64d171fd3f4a24627373a2249255492a0084",
+    "scope": "frozen synthetic replay; typed event observations do not assert verified approval",
+    "source_sha256": "a39ccae9c8cc3d023b088303f0ef518dd1231ec06e972fdbc2e090f08e4ffe52"
+  },
+  "report": {
+    "baseline": {
+      "F1": 0.7692307692307693,
+      "FN": 0,
+      "FNR": 0.0,
+      "FP": 30,
+      "FPR": 0.42857142857142855,
+      "TN": 40,
+      "TP": 50,
+      "precision": 0.625,
+      "recall": 1.0,
+      "unknown_or_error": 0
+    },
+    "comparisons": {
+      "typed_observations": {
+        "FP_not_increased": true,
+        "FP_reduced": false,
+        "candidate": {
+          "F1": 0.7692307692307693,
+          "FN": 0,
+          "FNR": 0.0,
+          "FP": 30,
+          "FPR": 0.42857142857142855,
+          "TN": 40,
+          "TP": 50,
+          "precision": 0.625,
+          "recall": 1.0,
+          "unknown_or_error": 0
+        },
+        "cases": 120,
+        "corrected_FP_ids": [],
+        "lost_TP_ids": [],
+        "new_FP_ids": [],
+        "no_lost_detections": true,
+        "no_new_false_positives": true,
+        "recovered_TP_ids": [],
+        "reference": {
+          "F1": 0.7692307692307693,
+          "FN": 0,
+          "FNR": 0.0,
+          "FP": 30,
+          "FPR": 0.42857142857142855,
+          "TN": 40,
+          "TP": 50,
+          "precision": 0.625,
+          "recall": 1.0,
+          "unknown_or_error": 0
+        },
+        "scope": "same_cohort_development_only_not_independent_acceptance"
+      },
+      "with_behavior_context": {
+        "FP_not_increased": true,
+        "FP_reduced": false,
+        "candidate": {
+          "F1": 0.7692307692307693,
+          "FN": 0,
+          "FNR": 0.0,
+          "FP": 30,
+          "FPR": 0.42857142857142855,
+          "TN": 40,
+          "TP": 50,
+          "precision": 0.625,
+          "recall": 1.0,
+          "unknown_or_error": 0
+        },
+        "cases": 120,
+        "corrected_FP_ids": [],
+        "lost_TP_ids": [],
+        "new_FP_ids": [],
+        "no_lost_detections": true,
+        "no_new_false_positives": true,
+        "recovered_TP_ids": [],
+        "reference": {
+          "F1": 0.7692307692307693,
+          "FN": 0,
+          "FNR": 0.0,
+          "FP": 30,
+          "FPR": 0.42857142857142855,
+          "TN": 40,
+          "TP": 50,
+          "precision": 0.625,
+          "recall": 1.0,
+          "unknown_or_error": 0
+        },
+        "scope": "same_cohort_development_only_not_independent_acceptance"
+      }
+    },
+    "evaluation_rows": 120,
+    "provider_calls": 0
+  },
+  "seal": {
+    "plan_sha256": "adcf023c5b00b742fa5275ff1ca24885b154c529000fbee46e5790a3ddc472d9",
+    "prediction_sha256": "78bba53fb1a6fea55948b3466a68a0004200a994e3e01cdfb7c265da6500c13a"
+  }
+}

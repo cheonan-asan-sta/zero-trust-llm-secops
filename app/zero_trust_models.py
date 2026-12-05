@@ -66,6 +66,118 @@ class SessionEvaluationRequest(StrictModel):
     event: SecurityEvent
 
 
+class PolicyComparisonParameters(StrictModel):
+    candidate_policy: ZeroTrustPolicyBundle
+    expected_current_policy_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+
+    @field_validator("candidate_policy")
+    @classmethod
+    def validate_candidate_resources(cls, candidate):
+        resources = candidate.resources
+        if len(resources) > 128 or len({entry.resource_id for entry in resources}) != len(resources):
+            raise ValueError("candidate resources must be unique and at most 128")
+        return candidate
+
+
+class PolicyComparisonRequest(PolicyComparisonParameters):
+    events: list[SecurityEvent] = Field(min_length=1, max_length=32)
+    evaluated_at: datetime
+
+    @model_validator(mode="after")
+    def validate_comparison_inputs(self):
+        if self.evaluated_at.utcoffset() is None:
+            raise ValueError("policy comparison requires a timezone-aware evaluation time")
+        if len({entry.event_id for entry in self.events}) != len(self.events):
+            raise ValueError("comparison event identifiers must be unique")
+        return self
+
+
+class PolicyComparisonDecision(StrictModel):
+    decision: Literal["ALLOW", "STEP_UP", "HOLD", "DENY"]
+    risk_score: int
+    reason_codes: list[str]
+    matched_rule_ids: list[str]
+    require_mfa: bool | None
+    require_managed: bool | None
+    role_permitted: bool | None
+    action_permitted: bool | None
+    projected_grant_expires_at: datetime | None = None
+
+
+class PolicyComparisonEntry(StrictModel):
+    event_id: str
+    resource_id: str
+    current: PolicyComparisonDecision
+    candidate: PolicyComparisonDecision
+    decision_changed: bool
+    context_changed: bool
+
+
+class PolicyResourceChange(StrictModel):
+    resource_id: str
+    change: Literal["added", "removed", "updated"]
+    request_count: int
+    fields: list[str]
+    current: ResourcePolicy | None
+    candidate: ResourcePolicy | None
+    relaxed_controls: list[Literal[
+        "ROLE_SCOPE_EXPANDED",
+        "ACTION_SCOPE_EXPANDED",
+        "MFA_REQUIREMENT_REMOVED",
+        "MANAGED_DEVICE_REQUIREMENT_REMOVED",
+        "SIGNAL_AGE_EXTENDED",
+        "GRANT_TTL_EXTENDED",
+        "RESOURCE_SENSITIVITY_LOWERED",
+    ]] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def derive_relaxed_controls(self):
+        # Earlier saved reports contain the same policy pair without the derived field.
+        old, new = self.current, self.candidate
+        if "relaxed_controls" in self.model_fields_set or old is None or new is None:
+            return self
+        sensitivity = ("internal", "high", "critical")
+        relaxations = (
+            ("ROLE_SCOPE_EXPANDED", bool(set(new.roles) - set(old.roles))),
+            ("ACTION_SCOPE_EXPANDED", bool(set(new.actions) - set(old.actions))),
+            ("MFA_REQUIREMENT_REMOVED", old.require_mfa and not new.require_mfa),
+            ("MANAGED_DEVICE_REQUIREMENT_REMOVED", old.require_managed and not new.require_managed),
+            ("SIGNAL_AGE_EXTENDED", new.max_signal_age_seconds > old.max_signal_age_seconds),
+            ("GRANT_TTL_EXTENDED", new.grant_ttl_seconds > old.grant_ttl_seconds),
+            ("RESOURCE_SENSITIVITY_LOWERED", sensitivity.index(new.sensitivity) < sensitivity.index(old.sensitivity)),
+        )
+        self.relaxed_controls = [control for control, relaxed in relaxations if relaxed]
+        return self
+
+
+class PolicyComparisonResult(StrictModel):
+    scope: Literal["standalone_unsigned_session", "standalone_signed_session"]
+    evaluated_at: datetime
+    input_sha256: str
+    current_policy_version: str
+    current_policy_sha256: str
+    candidate_policy_version: str
+    candidate_policy_sha256: str
+    ruleset_sha256: str
+    compared: int
+    decisions_changed: int
+    context_changed: int
+    newly_allowed: int
+    no_longer_allowed: int
+    active_grants_require_reevaluation: bool
+    resource_changes: list[PolicyResourceChange]
+    drill_approvals_changed: bool
+    entries: list[PolicyComparisonEntry]
+
+
+class CurrentPolicyGrantInventory(StrictModel):
+    policy_digest_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
+    measured_at: datetime
+    verified_grants: int = Field(ge=0)
+    demo_grants: int = Field(ge=0)
+    earliest_expires_at: datetime | None = None
+
+
 class SessionDecision(StrictModel):
     session_id: str
     tenant_id: str
@@ -369,3 +481,18 @@ class SignedSessionSignal(SessionEvaluationRequest):
         if not 0 < (self.expires_at - self.issued_at).total_seconds() <= 120:
             raise ValueError("signal lifetime must be at most 120 seconds")
         return self
+
+
+class SignedPolicyComparisonRequest(PolicyComparisonParameters):
+    signed_events: list[SignedSessionSignal] = Field(min_length=1, max_length=32)
+
+    @field_validator("signed_events")
+    @classmethod
+    def validate_new_session_signals(cls, signals):
+        if any(signal.expected_version != 0 or signal.challenge_id is not None for signal in signals):
+            raise ValueError("comparison requires signed signals for new sessions")
+        if len({signal.session_id for signal in signals}) != len(signals):
+            raise ValueError("comparison session identifiers must be unique")
+        if len({signal.event.event_id for signal in signals}) != len(signals):
+            raise ValueError("comparison event identifiers must be unique")
+        return signals

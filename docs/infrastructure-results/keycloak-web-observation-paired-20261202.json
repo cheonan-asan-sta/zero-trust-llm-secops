@@ -1,0 +1,67 @@
+{
+  "baseline_revision": "f5e3ae1",
+  "comparison": {
+    "access_review_with_authority": {
+      "accuracy": 1.0,
+      "f1": 1.0,
+      "false_positive_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "inference_errors": 0,
+      "population": 13,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tn": 4,
+      "tp": 9
+    },
+    "access_review_without_authority": {
+      "accuracy": 0.6923076923076923,
+      "f1": 0.8181818181818182,
+      "false_positive_rate": 1.0,
+      "fn": 0,
+      "fp": 4,
+      "inference_errors": 0,
+      "population": 13,
+      "precision": 0.6923076923076923,
+      "recall": 1.0,
+      "tn": 0,
+      "tp": 9
+    },
+    "gateway_access_content_detector_with_context": {
+      "accuracy": 0.8461538461538461,
+      "f1": 0.875,
+      "false_positive_rate": 0.0,
+      "fn": 2,
+      "fp": 0,
+      "inference_errors": 0,
+      "population": 13,
+      "precision": 1.0,
+      "recall": 0.7777777777777778,
+      "tn": 4,
+      "tp": 7
+    },
+    "gateway_access_content_detector_without_context": {
+      "accuracy": 0.8461538461538461,
+      "f1": 0.875,
+      "false_positive_rate": 0.0,
+      "fn": 2,
+      "fp": 0,
+      "inference_errors": 0,
+      "population": 13,
+      "precision": 1.0,
+      "recall": 0.7777777777777778,
+      "tn": 4,
+      "tp": 7
+    },
+    "lost_existing_content_alerts": 0,
+    "lost_threat_access_reviews": 0,
+    "new_access_review_false_positives": 0,
+    "paired_baseline_same_requests_and_times": true,
+    "scope": "local protected-access controls, not an independent web payload benchmark"
+  },
+  "container_removed": true,
+  "focused_windows_linux_each": 187,
+  "paid_api_calls": 0,
+  "paired_cases": 13,
+  "whole_report_sha256": "5f8f55a66d9c1ca383a2f2f793f1eddcd9f15639abb4679c2707e32e3b525deb"
+}

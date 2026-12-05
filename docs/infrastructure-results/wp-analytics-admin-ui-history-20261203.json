@@ -1,0 +1,157 @@
+{
+  "all_existing_memberships_match": true,
+  "changed_decisions": 0,
+  "evaluation_outcomes": {
+    "normal_alert": 1233,
+    "normal_no_alert": 12,
+    "threat_alert": 2110
+  },
+  "historical": {
+    "calibration": {
+      "label_classes": {
+        "threat": 32
+      },
+      "methods": {
+        "GET": 32
+      },
+      "retained_response": {
+        "contains_table_markup": 32
+      },
+      "statuses": {
+        "200": 32
+      }
+    },
+    "evaluation": {
+      "label_classes": {
+        "normal": 1245,
+        "threat": 2110
+      },
+      "methods": {
+        "GET": 3355
+      },
+      "retained_response": {
+        "contains_table_markup": 3355
+      },
+      "statuses": {
+        "200": 3355
+      }
+    },
+    "fit": {
+      "label_classes": {},
+      "methods": {},
+      "retained_response": {},
+      "statuses": {}
+    }
+  },
+  "late_exact_response_seen_earlier": {
+    "normal_alert": 1233,
+    "normal_no_alert": 12,
+    "threat_alert": 1716
+  },
+  "late_table_shape_seen_earlier": {
+    "normal_alert": 1233,
+    "normal_no_alert": 12,
+    "threat_alert": 1716
+  },
+  "latest_prediction_sha256": "7e5c88fe02241985c5371472e1cae891e2aa489de551fa4e3c4a11ca765cb489",
+  "previous_membership_sha256": "6f2fe2da1698205f3e5e0c32549a56b98edf9f948fbf3baccd98617da576de6f",
+  "release_source": "https://wordpress.org/plugins/wp-stats-manager/",
+  "response_groups": {
+    "calibration": {
+      "distinct_exact_response_texts": 1,
+      "distinct_table_shapes": 1,
+      "table_shapes": [
+        {
+          "rows": 32,
+          "table": 1,
+          "td": 0,
+          "th": 0,
+          "tr": 0
+        }
+      ]
+    },
+    "evaluation": {
+      "distinct_exact_response_texts": 14,
+      "distinct_table_shapes": 4,
+      "table_shapes": [
+        {
+          "rows": 2961,
+          "table": 1,
+          "td": 0,
+          "th": 0,
+          "tr": 0
+        },
+        {
+          "rows": 174,
+          "table": 1,
+          "td": 2,
+          "th": 0,
+          "tr": 1
+        },
+        {
+          "rows": 214,
+          "table": 1,
+          "td": 4,
+          "th": 0,
+          "tr": 2
+        },
+        {
+          "rows": 6,
+          "table": 1,
+          "td": 6,
+          "th": 0,
+          "tr": 3
+        }
+      ]
+    },
+    "fit": {
+      "distinct_exact_response_texts": 0,
+      "distinct_table_shapes": 0,
+      "table_shapes": []
+    }
+  },
+  "scope": "Official presentation source, active/commented tokens and retained response syntax; no inference of historical authorization or execution",
+  "source_sha256": "f959c79e185502b03206f6fdeb29306a65571394c2f009dda503d43ba306d16d",
+  "versions": {
+    "4.9": {
+      "action_token_location": "active_template",
+      "file_sha256": "bca7952a3f579ddcf1291490b9b2cdb99f340b790f222e77ddca8234b84527de",
+      "manifest_sha256": "696c806a247885c13ddd7529b6369749d3c259a79ca19ceab6d819c1acf77775",
+      "markup_insertion_literal": true,
+      "method_literal": "POST",
+      "row_control_class_in_active_template": true
+    },
+    "5.9": {
+      "action_token_location": "php_comment",
+      "file_sha256": "230ff9b274148f8aac531483134c8f0e92da27f2003d7fd3b32fc8cea9f723ce",
+      "manifest_sha256": "ac027a3bc864e26283528e99b2083151ef6ab33602e6ecf68f095a34d3a8a494",
+      "markup_insertion_literal": true,
+      "method_literal": "POST",
+      "row_control_class_in_active_template": false
+    },
+    "6.9.6": {
+      "action_token_location": "php_comment",
+      "file_sha256": "e00f0317ab4e5d1288dbf0a1a5af5619c80e8593d2d7f30f4cf658139a9bef77",
+      "manifest_sha256": "c627eaf974ebe7c56899972f39a18a46e7331932a128ec57d2921b3289e0f393",
+      "markup_insertion_literal": true,
+      "method_literal": "POST",
+      "row_control_class_in_active_template": false
+    },
+    "7.9": {
+      "action_token_location": "php_comment",
+      "file_sha256": "aed821474f7f5d8bdc02af678ae3276761170f2eaf9ba2392c8bdd803fc9483a",
+      "manifest_sha256": "9f65883c5c864a0a18cbc8d1e9a370eda0d0ff93c7e5c52055bf087b176ba351",
+      "markup_insertion_literal": true,
+      "method_literal": "POST",
+      "row_control_class_in_active_template": false
+    },
+    "8.9.1": {
+      "action_token_location": "php_comment",
+      "file_sha256": "2af8a683a152a823d2112c3fb0494ac427fd89fe2184a031e42686adbf0a5fe2",
+      "manifest_sha256": "e54a6a6b8e311ba162a3e14b02f0f66e5b6cd6f60908826308bc3672f5722c48",
+      "markup_insertion_literal": true,
+      "method_literal": "POST",
+      "row_control_class_in_active_template": false
+    }
+  }
+}

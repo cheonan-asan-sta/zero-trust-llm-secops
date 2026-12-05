@@ -111,6 +111,19 @@ def run_monitor():
                 server.shutdown()
 
 
+def replace_monitor_snapshot(staged, destination):
+    # Docker Desktop can hold the bind-mounted destination open during a poll.
+    deadline = monotonic() + 1
+    while True:
+        try:
+            staged.replace(destination)
+            return
+        except PermissionError as error:
+            if getattr(error, "winerror", None) not in {5, 32, 33} or monotonic() >= deadline:
+                raise
+            sleep(0.02)
+
+
 @contextmanager
 def monitoring(feed, spool):
     feed.mkdir()
@@ -123,7 +136,7 @@ def monitoring(feed, spool):
             try:
                 staged = feed / "snapshot.new"
                 staged.write_text(json.dumps(spool.status_snapshot()), encoding="utf-8")
-                staged.replace(feed / "snapshot.json")
+                replace_monitor_snapshot(staged, feed / "snapshot.json")
             except OSError as error:
                 errors.append(type(error).__name__)
             stop.wait(0.5)

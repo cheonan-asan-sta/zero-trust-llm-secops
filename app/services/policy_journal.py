@@ -269,12 +269,16 @@ def initialize(path: Path, limits: JournalLimits) -> None:
 
 
 @contextmanager
-def transaction(path: Path, limits: JournalLimits):
+def transaction(path: Path, limits: JournalLimits, *, write: bool = True):
     connection = None
     try:
-        connection = sqlite3.connect(path, timeout=5)
-        connection.execute("PRAGMA synchronous=FULL")
-        connection.execute("BEGIN IMMEDIATE")
+        if write:
+            connection = sqlite3.connect(path, timeout=5)
+            connection.execute("PRAGMA synchronous=FULL")
+            connection.execute("BEGIN IMMEDIATE")
+        else:
+            connection = sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True, timeout=5)
+            connection.execute("BEGIN")
         try:
             txn = _load(connection, limits)
         except (ValueError, TypeError, KeyError, OverflowError, zlib.error) as exc:

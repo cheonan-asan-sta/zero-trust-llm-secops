@@ -568,6 +568,10 @@ def exception_context(event: SecurityEvent) -> dict:
     }
 
 
+class GroundingValidationFailure(RuntimeError):
+    """The model's citations do not match the evidence seen for this request."""
+
+
 def validate_grounded(
     assessment: SecurityAssessment,
     event: SecurityEvent,
@@ -577,7 +581,7 @@ def validate_grounded(
     if not assessment.evidence or any(
         path not in catalog or catalog[path] is None for path in assessment.evidence
     ):
-        raise RuntimeError("LLM returned unsupported evidence references")
+        raise GroundingValidationFailure("LLM returned unsupported evidence references")
     # Repeated valid citations add no information, but do not invalidate the actual finding.
     # Validate every raw reference before canonicalizing; never drop an unsupported reference.
     return assessment.model_copy(

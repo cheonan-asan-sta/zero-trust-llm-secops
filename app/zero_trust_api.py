@@ -1,3 +1,5 @@
+from contextlib import nullcontext
+from datetime import UTC, datetime
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query, Request, Response
@@ -16,13 +18,21 @@ from app.services.behavior_context_store import ContextRecordConflict, ContextSt
 from app.services.collection_paging import CollectionPage, read_collection
 from app.services.continuous_signals import ContinuousSignalService
 from app.services.federated_audit import AuditQueryUnavailable
+from app.services.policy_comparison import PolicyBaselineChanged, compare_policy
+from app.services.settled_io import settled_io
 from app.services.signal_inbox import (
     InboxConflict,
     InboxFull,
     InboxMissing,
     InboxUnavailable,
 )
-from app.services.trusted_signals import SignalRegistryUnavailable, SignalRejected
+from app.services.trusted_signals import SignalRegistryUnavailable, SignalRejected, VerifiedSignal
+from app.services.web_access_evidence import (
+    CAPTURE_STATE,
+    EVIDENCE_STATE,
+    WebAccessCapture,
+    WebAccessEvidence,
+)
 from app.services.zero_trust import (
     JournalUnavailable,
     SessionConflict,
@@ -30,13 +40,17 @@ from app.services.zero_trust import (
     ZeroTrustOperations,
 )
 from app.zero_trust_models import (
+    CurrentPolicyGrantInventory,
     FanoutDrillApproval,
+    PolicyComparisonRequest,
+    PolicyComparisonResult,
     ProtectedAccessRequest,
     ProtectedAccessResult,
     SessionDecision,
     SessionEvaluationRequest,
     SessionEvaluationResult,
     SessionRevocationRequest,
+    SignedPolicyComparisonRequest,
     SignedSessionSignal,
     ZeroTrustPolicyBundle,
 )
@@ -45,6 +59,25 @@ Viewer = Annotated[Principal, Depends(require_roles(Role.VIEWER))]
 Analyst = Annotated[Principal, Depends(require_roles(Role.ANALYST))]
 Responder = Annotated[Principal, Depends(require_roles(Role.RESPONDER))]
 ApprovalID = Annotated[str, Path(pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")]
+
+
+def _require_policy_baseline(operations: ZeroTrustOperations, expected: str) -> None:
+    if operations.policy_digest != expected:
+        raise HTTPException(412, "Current policy differs from the comparison baseline")
+
+
+def _compare(
+    operations: ZeroTrustOperations, body: PolicyComparisonRequest,
+    verified_signals: dict[str, VerifiedSignal] | None = None,
+) -> PolicyComparisonResult:
+    try:
+        result = compare_policy(operations.policy, body, verified_signals=verified_signals)
+        _require_policy_baseline(operations, result.current_policy_sha256)
+        return result
+    except PolicyBaselineChanged as error:
+        raise HTTPException(412, str(error)) from error
+    except OverflowError as error:
+        raise HTTPException(422, "Policy comparison time outside the supported range") from error
 
 
 def zero_trust_router(service: ZeroTrustOperations | None,
@@ -78,8 +111,69 @@ def zero_trust_router(service: ZeroTrustOperations | None,
         return intake.receipt(event_id, principal)
 
     @router.get("/policies", response_model=ZeroTrustPolicyBundle)
-    def policies(_: Viewer, operations: Service):
+    def policies(response: Response, _: Viewer, operations: Service):
+        response.headers["ETag"] = f'"p1-{operations.policy_digest}"'
         return operations.policy
+
+    @router.get("/policies/active-grants", response_model=CurrentPolicyGrantInventory)
+    async def current_policy_grants(
+        request: Request, principal: Analyst, operations: Service,
+        expected_policy_sha256: Annotated[str, Query(pattern=r"^[a-f0-9]{64}$")],
+    ) -> CurrentPolicyGrantInventory:
+        check_caller = getattr(request.state, "authentication_revalidator", None)
+        if principal.auth_method not in {"api_key", "oidc"} or check_caller is None:
+            raise HTTPException(401, "Authenticated analyst required for grant inventory")
+        def read_inventory():
+            check_caller()
+            _require_policy_baseline(operations, expected_policy_sha256)
+            inventory = operations.current_policy_grants(principal)
+            check_caller()
+            _require_policy_baseline(operations, expected_policy_sha256)
+            if inventory.policy_digest_sha256 != expected_policy_sha256:
+                raise HTTPException(412, "Current policy differs from the comparison baseline")
+            return inventory
+
+        async with (page_slot() if page_slot is not None else nullcontext()):
+            return await settled_io(read_inventory)
+
+    @router.post("/policies/compare", response_model=PolicyComparisonResult)
+    def compare_access_policy(
+        body: PolicyComparisonRequest, _: Analyst, operations: Service,
+    ) -> PolicyComparisonResult:
+        return _compare(operations, body)
+
+    @router.post("/policies/compare-signed", response_model=PolicyComparisonResult)
+    def compare_signed_access_policy(
+        body: SignedPolicyComparisonRequest, request: Request, principal: Analyst, operations: Service,
+    ) -> PolicyComparisonResult:
+        check_caller = getattr(request.state, "authentication_revalidator", None)
+        if principal.auth_method not in {"api_key", "oidc"} or check_caller is None:
+            raise HTTPException(401, "Authenticated analyst required for signed policy comparison")
+        check_caller()
+        evaluated_at = datetime.now(UTC)
+        verifier = operations.signal_verifier
+        verified = {
+            signal.event.event_id: verifier.verify(signal, principal, evaluated_at)
+            for signal in body.signed_events
+        }
+        comparison = PolicyComparisonRequest(
+            candidate_policy=body.candidate_policy,
+            expected_current_policy_sha256=body.expected_current_policy_sha256,
+            events=[signal.event for signal in body.signed_events],
+            evaluated_at=evaluated_at,
+        )
+        result = _compare(operations, comparison, verified)
+        returned_at = datetime.now(UTC)
+        active_sources = verifier.current_source_digests(returned_at)
+        if any(
+            proof.expires_at <= returned_at
+            or active_sources.get((principal.tenant_id, proof.source_id, proof.key_id)) != proof.source_digest
+            for proof in verified.values()
+        ):
+            raise SignalRejected("signal source changed or expired during comparison")
+        check_caller()
+        _require_policy_baseline(operations, result.current_policy_sha256)
+        return result
 
     @router.post("/sessions/evaluate", response_model=SessionEvaluationResult)
     def evaluate(request: SessionEvaluationRequest, principal: Analyst, operations: Service):
@@ -177,8 +271,32 @@ def zero_trust_router(service: ZeroTrustOperations | None,
 
     @router.post("/protected-access", response_model=ProtectedAccessResult)
     def protected_access(request: ProtectedAccessRequest, principal: Analyst,
-                         operations: Service, response: Response):
-        result = operations.access(request, principal)
+                         operations: Service, response: Response, http_request: Request):
+        capture = getattr(http_request.state, CAPTURE_STATE, None)
+        authority = getattr(http_request.app.state, "oidc_live_authority", None)
+        correlation = None
+        if isinstance(capture, WebAccessCapture) and callable(authority):
+            policy_sha = operations.policy_digest
+            correlation = capture.correlate(principal, request, policy_sha, getattr(authority, "issuer", ""))
+        if correlation is None:
+            result = operations.access(request, principal)
+        else:
+            http_request.state.authentication_revalidator()
+            result = operations.access(request, principal, execution_request_sha256=correlation[0])
+            journal_verified = not result.allowed
+            if result.allowed and result.session_version is not None:
+                try:
+                    operations.analysis_execution_access(
+                        request.session_id, principal, correlation[0],
+                        expected_version=result.session_version,
+                    )
+                    journal_verified = True
+                except (SessionConflict, SessionMissing, JournalUnavailable, OSError):
+                    pass
+            if journal_verified and operations.policy_digest == policy_sha:
+                setattr(http_request.state, EVIDENCE_STATE, WebAccessEvidence.from_result(
+                    capture, correlation, policy_sha, request, result,
+                ))
         if not result.allowed:
             response.status_code = 403
         return result

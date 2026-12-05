@@ -16,6 +16,7 @@ from app import main, security
 from app.config import Settings
 from app.models import ReviewStatus
 from app.services.sqlite_audit import SQLiteAuditStore
+from app.services.zero_trust import ZeroTrustOperations
 from scripts.local_oidc_authority import LocalOIDCAuthority
 
 
@@ -104,6 +105,44 @@ def test_cancelled_query_holds_capacity_until_disk_read_finishes(api, monkeypatc
             assert api.capacity._value == 1 and api.store.integrity()["verified_lines"] == 2
             recovered = await client.get(url, headers=api.headers)
             assert recovered.status_code == 200 and "audit-cancel-2" not in recovered.text
+
+    asyncio.run(run())
+
+
+def test_cancelled_grant_inventory_releases_shared_audit_capacity_after_the_read(api, monkeypatch, tmp_path):
+    entered, release = threading.Event(), threading.Event()
+    policy = ZeroTrustOperations(tmp_path / "inventory.sqlite3")
+    initial = policy.path.read_bytes()
+
+    def blocked(principal):
+        entered.set()
+        assert release.wait(5)
+        return policy.current_policy_grants(principal)
+
+    monkeypatch.setattr(main.zero_trust_operations, "current_policy_grants", blocked)
+    path = "/zero-trust/policies/active-grants"
+    params = {"expected_policy_sha256": policy.policy_digest}
+
+    async def run():
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=main.app), base_url="http://testserver",
+        ) as client:
+            task = asyncio.create_task(client.get(path, headers=api.headers, params=params))
+            try:
+                assert await asyncio.to_thread(entered.wait, 3)
+                task.cancel()
+                await asyncio.sleep(0)
+                assert not task.done() and api.capacity._value == 0
+                rejected = await client.get("/audit/results", headers=api.headers)
+                assert rejected.status_code == 503 and rejected.headers["Retry-After"] == "1"
+            finally:
+                release.set()
+                outcome, = await asyncio.gather(task, return_exceptions=True)
+            assert isinstance(outcome, asyncio.CancelledError) and api.capacity._value == 1
+            inventory = await client.get(path, headers=api.headers, params=params)
+            assert inventory.status_code == 200 and inventory.json()["demo_grants"] == 0
+            assert (await client.get("/audit/results", headers=api.headers)).status_code == 200
+            assert policy.path.read_bytes() == initial
 
     asyncio.run(run())
 

@@ -1,0 +1,163 @@
+{
+  "accepted_target_gate_sha256": "b005696288e77d110f992d5e17c8d7e324a7b18eca4f228e2bfc63e88c43f307",
+  "ait_development_only": {
+    "final_onion_labels_reopened": false,
+    "get_reference_fp_reduction": 41,
+    "get_reference_time_label_lost_tp": 3,
+    "prior_application_response_plan_sha256": "e1fc8ca7061b9bf13faa5b54a58bcfdb2725f646532f8dd6e607cfef2d96a8e0",
+    "publisher_views": {
+      "publisher_agreement_only": {
+        "lost_existing_detections": 0,
+        "removed_false_positives": 41
+      },
+      "publisher_similarity": {
+        "lost_existing_detections": 0,
+        "removed_false_positives": 44
+      },
+      "publisher_time": {
+        "lost_existing_detections": 3,
+        "removed_false_positives": 41
+      }
+    },
+    "retained_prior_application_response_arms": 0,
+    "reviewed_plan_sha256": "70e35dd9d638e796f6485d73a58e461beac5522081f04038932e7301737dca94"
+  },
+  "ait_predictions_sha256": "c15817b51669d96887dd6132abf4f3e74794c9588796c194dba73523b7d4b556",
+  "local_regression_tests": {
+    "additional_benign_search_tests": 4,
+    "additional_response_scanner_test": 1,
+    "linux_wsl": 96,
+    "windows": 96
+  },
+  "package_ui_review": {
+    "active_post": 16,
+    "commented_post": 40,
+    "report_sha256": "3f88e3c98faf06b7e5f4b7e91f87e5e3cdd9664692e0b2c8eae870b2353a2cf3",
+    "verified_versions": 56
+  },
+  "provider_calls": 0,
+  "wordpress": {
+    "archived_http_language_structure": {
+      "incremental_changes": 0,
+      "plan_sha256": "635b57f0e33b48aeaaf34ca92c320f7fcd2b834261820e9090cca704bed67b0f",
+      "predictions_sha256": "20ea2e86ab3a22b7369a4427adb0f05e51057d3b16a1c7c606c8533cacf71ffe",
+      "rows_checked": 27244
+    },
+    "centered_codebert": {
+      "development_support": {
+        "external_cal": {
+          "right": 26,
+          "wrong": 0
+        },
+        "external_verify": {
+          "right": 24,
+          "wrong": 0
+        },
+        "wp_cal": {
+          "right": 7,
+          "wrong": 0
+        }
+      },
+      "incremental_changes": 0,
+      "plan_sha256": "eaf7ba9b09e27f0962df6960c9341470b64964f71f60d9878e31c33c7429e474",
+      "predictions_sha256": "20ea2e86ab3a22b7369a4427adb0f05e51057d3b16a1c7c606c8533cacf71ffe",
+      "rows_checked": 27244
+    },
+    "csic_classifier": {
+      "incremental_changes": 0,
+      "plan_sha256": "a2d8317a8ee2b90512ed0875f5e8fb2cb8cdfb1125da0397de8186a29cb19807",
+      "predictions_sha256": "20ea2e86ab3a22b7369a4427adb0f05e51057d3b16a1c7c606c8533cacf71ffe",
+      "qualified_conditions": 0,
+      "rows_checked": 27244
+    },
+    "earlier_page_links": {
+      "coverage": {
+        "evaluation": 4
+      },
+      "incremental_changes": 0,
+      "plan_sha256": "7a4f05661da31b3d353b3f997f72194362d3d691480ed786496b45a3a2f0695c",
+      "predictions_sha256": "20ea2e86ab3a22b7369a4427adb0f05e51057d3b16a1c7c606c8533cacf71ffe",
+      "rows_checked": 27244,
+      "windows_linux_predictions_match": true
+    },
+    "package_checksums": {
+      "coverage": {
+        "evaluation": {
+          "missing_or_truncated_content": 266,
+          "no_manifest_member": 4821,
+          "other": 22157
+        },
+        "outside": {
+          "missing_or_truncated_content": 77,
+          "no_manifest_member": 33,
+          "other": 81529
+        }
+      },
+      "incremental_changes": 0,
+      "plan_sha256": "27add9620104db16e0550e1b9b8de0a06cb32c6296e9c540846889f4e0f557cb",
+      "predictions_sha256": "20ea2e86ab3a22b7369a4427adb0f05e51057d3b16a1c7c606c8533cacf71ffe",
+      "rows_checked": 27244,
+      "windows_linux_predictions_match": true
+    },
+    "repeat_request_history": {
+      "incremental_changes": 0,
+      "plan_sha256": "167a4fca313d11a2ddea0302ea14586c90ec13b08335b6ae7c0fdf65fe3a368d",
+      "predictions_sha256": "20ea2e86ab3a22b7369a4427adb0f05e51057d3b16a1c7c606c8533cacf71ffe",
+      "qualified_conditions": 0,
+      "reproduced_plan_sha256": "94931ba1051cc9f7ecc521211485d769fb6271347e738457435ae7687d46be98",
+      "rows_checked": 27244
+    },
+    "response_only_rules": {
+      "distinct_bodies_with_findings": 5,
+      "incremental_changes": 0,
+      "marked_rows_by_cohort": {
+        "calibration": {
+          "observations": 7
+        },
+        "evaluation": {
+          "observations": 35
+        }
+      },
+      "plan_sha256": {
+        "linux": "b4a91a81c3493c5b363d221e07466a6ecbb58299786f0d1996721f796476d3e2",
+        "windows": "ac5de83694bb669dc2db78db85c4edd4e165f611a036af4e4b3791088296724c"
+      },
+      "predictions_sha256": "20ea2e86ab3a22b7369a4427adb0f05e51057d3b16a1c7c606c8533cacf71ffe",
+      "qualified_families": [],
+      "unique_non_placeholder_bodies": 1386,
+      "windows_linux_predictions_match": true
+    },
+    "strictly_earlier_resource_activity": {
+      "incremental_changes": 0,
+      "plan_sha256": "0dccc2fb5194d8f20990de4e4b89ebdd5360d828e2d11b1b2800797d7ceff754",
+      "predictions_sha256": "20ea2e86ab3a22b7369a4427adb0f05e51057d3b16a1c7c606c8533cacf71ffe",
+      "rows_checked": 27244
+    }
+  },
+  "wordpress_predictions_sha256": "26d7d9c6e61e87966a1120838f071186c296797c380ffe7f552f18965d26b37d",
+  "wordpress_redirect_report_sha256": "fb3fb955540dcad8a957ce8004b77d9a5bb72e2d391ae027171dabc2deedd374",
+  "wordpress_search_archive": {
+    "accepted_corrections": {
+      "archive": false,
+      "search": false
+    },
+    "local_requests": 24,
+    "local_sha256": "53e3ad1a414563591cca6dc5bde579aa27216bc5801ed04c40c06c599b818aed",
+    "report_sha256": "420258eefafa4a4d38307cffcd147b2eb5dc0804b1b6d1d4d3eac29c209bff5f",
+    "theme_observations": {
+      "twentytwentyfour": {
+        "archive": 4,
+        "search": 4
+      },
+      "twentytwentythree": {
+        "archive": 4,
+        "search": 4
+      },
+      "twentytwentytwo": {
+        "archive": 0,
+        "search": 4
+      }
+    },
+    "unchanged_baselines": 2
+  }
+}

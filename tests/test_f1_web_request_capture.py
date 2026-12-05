@@ -14,6 +14,10 @@ from scripts.f1_lab.vpn_context import PROFILE
 from scripts.f1_lab.web_capture_lab import ALLOW_PATH, DENY_PATH, LocalWebCaptureLab
 from scripts.f1_lab.web_capture_transport import loopback_http
 from scripts.f1_lab.web_evidence_ledger import LedgerUnavailable
+from scripts.f1_lab.web_parameter_reference import (
+    observes_encoded_target,
+    observes_parameter_reference,
+)
 from scripts.f1_lab.web_request_capture import RequestCaptureMiddleware
 from scripts.f1_lab.web_residual import WebResidualRefinement
 
@@ -38,6 +42,74 @@ def request(lab,method='POST',url=None,body=b'example',headers=None):
             return await client.request(method,url or target(),content=body,
                 headers=headers if headers is not None else {'X-API-Key':lab.api_key})
     return asyncio.run(call())
+
+
+@pytest.mark.parametrize(("method", "url", "expected"), [
+    ("GET", "/catalog?next=../guide", True),
+    ("GET", "/catalog?next=../guide.pdf", False),
+    ("GET", "/catalog?next=../guide%3Fp%3D2", False),
+    ("GET", "/catalog?edition=../guide.pdf", True),
+    ("GET", "/catalog?edition=..%252Fguide.pdf", True),
+    ("GET", "/catalog?file=https%3A%2F%2Fexample.invalid%2F..%2Fguide", False),
+    ("GET", "/catalog?file=//example.invalid/../guide", False),
+    ("GET", "/catalog?file=ordinary-guide", False),
+    ("HEAD", "/catalog?edition=../guide", False),
+    ("POST", "/catalog?edition=../guide", False),
+    ("GET", "/catalog?edition=../guide&" + "x=1&" * 80, False),
+    ("GET", "/" * 16385, False),
+    ("GET", None, False),
+])
+def test_parameter_reference_review_shapes(method, url, expected):
+    assert observes_parameter_reference(method, url) is expected
+
+
+@pytest.mark.parametrize(("method", "target_url", "expected"), [
+    ("GET", "/catalog?fields=one%1Ftwo", True),
+    ("HEAD", "/catalog?fields=one%251Ftwo", True),
+    ("GET", "/catalog?fields=one%09two", False),
+    ("GET", "/catalog?fields=%FF%1F", False),
+    ("GET", "/catalog?fields=%25", False),
+    ("HEAD", "/catalog?fields=%XX%1F", False),
+    ("POST", "/events/12%253A30", True),
+    ("GET", "/events/12%253A30", False),
+    ("POST", "/events/%257B%257D", False),
+    ("GET", "/catalog?fields=%50%4B%03%04", False),
+    ("GET", "/catalog?fields=one%1Ftwo&" + "k=1&"*64, False),
+    ("GET", None, False),
+])
+def test_encoded_target_review_shapes(method, target_url, expected):
+    assert observes_encoded_target(method, target_url) is expected
+
+
+@pytest.mark.parametrize(("enabled", "body", "expected"), [(True, b"", True), (False, b"", False),
+                                                            (True, b"sample", False)])
+def test_optional_encoding_review_retains_neither_text_nor_permissions(tmp_path, enabled, body, expected):
+    lab = LocalWebCaptureLab(tmp_path/'lab', baseline(), observe_encoded_targets=enabled)
+    private = "example-private-fields"
+    result = request(lab, method='GET', url=ALLOW_PATH+'?fields='+private+'%1Ftwo', headers={}, body=body)
+    assert result.status_code == 401 and lab.executions == 0
+    row, = receipts(lab)
+    assert row.get('target_encoding_review') == ('encoded_target_v1' if expected else None)
+    assert row['decision'] is None and private not in json.dumps(row)
+
+
+@pytest.mark.parametrize("enabled", [False, True])
+def test_optional_parameter_shape_is_private_and_preserves_authentication(tmp_path, enabled):
+    lab = LocalWebCaptureLab(tmp_path/'lab', baseline(), observe_parameter_references=enabled)
+    marker = 'guide-ref-private'
+    result = request(lab, method='GET', url=ALLOW_PATH+'?edition=../'+marker, headers={})
+    assert result.status_code == 401 and lab.executions == 0
+    row, = receipts(lab)
+    assert row.get('parameter_reference_review') == ('relative_parent_v1' if enabled else None)
+    assert row['decision'] is None and row['context_state'] == 'unavailable'
+    assert marker not in json.dumps(row) and 'edition' not in json.dumps(row)
+
+
+def test_incomplete_request_has_no_parameter_shape(tmp_path):
+    lab = LocalWebCaptureLab(tmp_path/'lab', baseline(), observe_parameter_references=True, max_body_bytes=2)
+    assert request(lab, method='GET', url=ALLOW_PATH+'?edition=../guide', body=b'long').status_code == 413
+    row, = receipts(lab)
+    assert 'parameter_reference_review' not in row and not row['body_complete']
 
 
 @pytest.mark.parametrize('body',[b'',b'hello',b'\x00\xff\xfe\x10',b'private-body-value-987'])
@@ -136,7 +208,10 @@ async def raw_asgi(messages, *, target_bytes=b'/a?b=1', max_chunks=10, wait=Fals
     values = iter(messages)
     async def receive():
         if wait: await asyncio.sleep(.05)
-        return next(values)
+        item = next(values)
+        if isinstance(item, ConnectionError):
+            raise item
+        return item
     async def send(message): sent.append(message)
     path,_,query = target_bytes.partition(b'?')
     app = RequestCaptureMiddleware(application,captures.append,max_chunks=max_chunks,receive_seconds=.01 if wait else 5.)
@@ -155,6 +230,8 @@ def test_chunked_body_is_forwarded_unchanged_and_hashed_as_one_request():
     ([{'type':'http.request','body':b'partial','more_body':True},{'type':'http.disconnect'}],{},'disconnected',400),
     ([{'type':'http.request','body':b'','more_body':True}]*2,{'max_chunks':2},'chunk_limit',413),
     ([{'type':'http.request','body':'not-bytes'}],{},'invalid_body_stream',400),
+    ([{}],{},'invalid_body_stream',400),
+    ([None],{},'invalid_body_stream',400),
     ([{'type':'http.request','body':b'','more_body':'false'}],{},'invalid_body_stream',400),
     ([{'type':'http.request','body':b'','more_body':False}],{'wait':True},'body_timeout',408),
 ])
@@ -162,6 +239,18 @@ def test_missing_truncated_or_invalid_stream_never_creates_a_complete_empty_body
     captures,sent,seen = asyncio.run(raw_asgi(messages,**kwargs))
     assert not seen and sent[0]['status'] == status
     assert captures[0].capture_state == state and captures[0].body_sha256 is None and not captures[0].body_complete
+
+
+def test_connection_reset_preserves_only_the_incomplete_body_receipt():
+    captures,sent,seen = asyncio.run(raw_asgi([
+        {'type':'http.request','body':b'partial','more_body':True},
+        ConnectionResetError('private transport detail'),
+    ]))
+    assert not seen and sent[0]['status'] == 400
+    assert b'private transport detail' not in sent[-1]['body']
+    assert len(captures) == 1 and captures[0].capture_state == 'disconnected'
+    assert captures[0].body_bytes == 7 and not captures[0].body_complete
+    assert captures[0].body_sha256 is None
 
 
 @pytest.mark.parametrize('path',[b'/a"x',b'/a\r\nx',b'/\xff',b'/'+b'x'*16385])
@@ -197,16 +286,21 @@ def test_only_scoped_collector_can_read_detached_request_for_review(tmp_path):
         lab.pipeline.request_for(request_id,wrong)
 
 
-def test_handler_failure_before_response_is_recorded_without_exposing_exception_text():
+@pytest.mark.parametrize('mode',['exception','no_response','body_without_status'])
+def test_handler_failure_before_response_is_recorded_without_exposing_exception_text(mode):
     captures,sent = [],[]
     async def application(_scope,_receive,_send):
-        raise RuntimeError('private-exception-value')
+        if mode == 'exception':
+            raise RuntimeError('private-exception-value')
+        if mode == 'body_without_status':
+            await _send({'type':'http.response.body','body':b'private-exception-value'})
     async def receive(): return {'type':'http.request','body':b'body','more_body':False}
     async def send(message): sent.append(message)
     app = RequestCaptureMiddleware(application,captures.append)
     asyncio.run(app({'type':'http','method':'POST','raw_path':b'/a','query_string':b'',
         'client':('127.0.0.1',1),'headers':[]},receive,send))
-    assert sent[0]['status'] == 500 and b'private-exception-value' not in sent[-1]['body']
+    assert len(sent) == 2 and sent[0]['status'] == 500
+    assert b'private-exception-value' not in sent[-1]['body']
     assert captures[0].body_complete and captures[0].capture_state == 'application_error'
 
 

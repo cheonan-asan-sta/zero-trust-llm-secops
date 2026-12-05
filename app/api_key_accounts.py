@@ -17,8 +17,8 @@ class ApiKeyAccount(StrictModel):
     sha256: str = Field(pattern=r"^[a-f0-9]{64}$", min_length=64, max_length=64, repr=False)
     subject: str = Field(min_length=1, max_length=128)
     tenant_id: str = Field(pattern=r"^[A-Za-z0-9._-]{1,64}$")
-    roles: list[Literal["viewer", "analyst", "responder", "admin"]] = Field(
-        min_length=1, max_length=4
+    roles: list[Literal["viewer", "analyst", "responder", "admin", "metrics"]] = Field(
+        min_length=1, max_length=5
     )
     enabled: bool = Field(default=True, strict=True)
 

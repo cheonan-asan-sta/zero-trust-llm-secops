@@ -43,10 +43,12 @@ def test_catalog_covers_business_writes_and_matches_actual_contracts():
     covered = {(item[3], item[2].lower()) for item in OPERATIONS}
     # The collector owns login submissions. The dedicated panel owns approval and
     # binds each submission to the held item and authenticated review identity.
+    # The OIDC provider owns back-channel logout notifications.
     dedicated_writes = {
         ("/analysis/verified-login", "post"),
         ("/analysis/login-delivery", "post"),
         ("/dashboard/login-queue/approvals", "post"),
+        ("/auth/oidc/backchannel-logout", "post"),
     }
     writes = {(path, method) for path, methods in specification.items()
               for method in methods if method in {"post", "put", "patch", "delete"}

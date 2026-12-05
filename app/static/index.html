@@ -339,6 +339,28 @@
         서명 검증 → Inbox → worker → 세션 판단
        </div>
       </article>
+      <article class="card hybrid-routing-card">
+       <div class="card-heading">
+        <div>
+         <h2>Hybrid 분석 경로</h2>
+         <p id="hybridRoutingScope">현재 테넌트의 누적 감사 기록</p>
+        </div>
+        <select id="hybridRoutingWindow" aria-label="Hybrid 집계 기간">
+         <option value="all">누적</option>
+         <option value="recent">최근 1시간</option>
+        </select>
+       </div>
+       <dl class="scope-list" id="hybridRoutingCounts" aria-label="분석 경로별 건수"></dl>
+       <details id="hybridLatencyDetails" hidden>
+        <summary>경로별 분석 시간</summary>
+        <p>감사 저장 전까지 처리한 시간입니다.</p>
+        <ul id="hybridLatencyByRoute"></ul>
+       </details>
+       <details id="hybridRoutingDetails" hidden>
+        <summary>규칙 전환 사유</summary>
+        <ul id="hybridRoutingReasons"></ul>
+       </details>
+      </article>
       <article class="card boundary-card">
        <div class="card-heading">
         <div>
@@ -395,6 +417,25 @@
       <form id="auditSearchForm" class="filter-bar" aria-label="전체 감사 기록 검색">
        <label class="search-box">전체 기록 검색<input id="auditQuery" type="search" maxlength="256" placeholder="이벤트·주체·판단 근거·검토 메모" /></label>
        <label>전체 기록 분석기<select id="auditAnalyzer"><option value="">모든 분석기</option><option value="rule">규칙</option><option value="openai">OpenAI</option><option value="hybrid">하이브리드</option></select></label>
+       <label>Hybrid 경로<select id="auditHybridRoute">
+        <option value="">모든 경로</option>
+        <optgroup label="분석 경로">
+         <option value="rule_only">규칙 단독</option>
+         <option value="model_reviewed">모델 검토 완료</option>
+         <option value="rule_fallback">실패 후 규칙 전환</option>
+         <option value="unknown_history">경로 미기록</option>
+        </optgroup>
+        <optgroup label="규칙 전환 사유">
+         <option value="timeout">시간 초과</option>
+         <option value="provider_error">제공자 오류</option>
+         <option value="invalid_response">응답 검증 실패</option>
+         <option value="review_error">검토 처리 오류</option>
+         <option value="provider_cooldown">연속 오류 뒤 호출 대기</option>
+        </optgroup>
+       </select></label>
+       <label>분석 시작 (현지 시각)<input id="auditFrom" type="datetime-local" step="1" /></label>
+       <label>분석 종료 시각 미포함<input id="auditBefore" type="datetime-local" step="1" /></label>
+       <button class="button secondary" id="auditLastHour" type="button">최근 1시간</button>
        <button class="button" type="submit">전체 기록 검색</button>
       </form>
       <div class="filter-bar">
@@ -465,6 +506,7 @@
        <button class="button secondary" id="exportLogs">
         현재 페이지 JSON
        </button>
+       <button class="button secondary" id="openAuditShare" type="button" disabled>시간·경로 공유</button>
       </div>
       <div class="table-meta">
        <span id="logCount">
@@ -819,6 +861,16 @@
    </div>
    <div id="detailBody">
    </div>
+  </dialog>
+  <dialog aria-labelledby="auditShareTitle" class="connection-dialog" id="auditShareDialog">
+   <h2 id="auditShareTitle">감사 조회 링크</h2>
+   <p>시간과 분석 경로를 공유합니다. 링크를 연 운영자의 권한으로 최신 기록을 조회합니다.</p>
+   <label>공유 주소<input id="auditShareLink" type="text" readonly></label>
+   <p id="auditShareStatus" role="status"></p>
+   <form method="dialog" class="dialog-actions">
+    <button class="button secondary">닫기</button>
+    <button class="button" id="copyAuditShare" type="button">복사</button>
+   </form>
   </dialog>
   <dialog aria-labelledby="connectionTitle" class="connection-dialog" id="connectionDialog">
    <form id="connectionForm">

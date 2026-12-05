@@ -1,0 +1,393 @@
+{
+  "baseline_extra_commit": "f8806cc",
+  "bound_core_scope": {
+    "request_response_actor_collisions": {
+      "ambiguous_groups_among_existing_alerts": 0,
+      "compared_groups": 898,
+      "existing_true_detections_in_those_groups": 0,
+      "normal_alerts_with_indistinguishable_existing_detection": 0
+    },
+    "request_response_collisions": {
+      "ambiguous_groups_among_existing_alerts": 0,
+      "compared_groups": 893,
+      "existing_true_detections_in_those_groups": 0,
+      "normal_alerts_with_indistinguishable_existing_detection": 0
+    }
+  },
+  "core_heartbeat_archive_signals": {
+    "GET/missing_operation": {
+      "positive/alert": 728,
+      "positive/other": 16
+    },
+    "GET/other_core_ajax": {
+      "negative/other": 3
+    },
+    "GET/other_operation": {
+      "negative/other": 361,
+      "positive/alert": 2305,
+      "positive/other": 40
+    },
+    "GET/statistics_details": {
+      "negative/alert": 1233,
+      "negative/other": 12,
+      "positive/alert": 2110
+    },
+    "POST/heartbeat": {
+      "negative/alert": 29,
+      "negative/other": 251
+    },
+    "POST/missing_operation": {
+      "negative/alert": 29,
+      "negative/other": 96,
+      "positive/alert": 437,
+      "positive/other": 59
+    },
+    "POST/other_core_ajax": {
+      "negative/alert": 3
+    },
+    "POST/other_operation": {
+      "negative/alert": 61,
+      "negative/other": 54,
+      "positive/alert": 56,
+      "positive/other": 9
+    },
+    "earlier_login_redirect_and_admin_document": {
+      "negative/alert": 19,
+      "negative/other": 17,
+      "positive/alert": 15,
+      "positive/other": 9
+    },
+    "typed_heartbeat": {
+      "negative/alert": 16,
+      "negative/other": 106
+    }
+  },
+  "core_heartbeat_owned_fixture": {
+    "archive_length_prefix_includes_nonce": false,
+    "official_core_sha256": "3757aa0f30e5e6f9952bcd08ca02c82f15b5fd25fb0cc6f9a8bc437af5a8f09f",
+    "outcomes": {
+      "another_authenticated_session": {
+        "backend_reports_authenticated": false,
+        "http_status": 200
+      },
+      "matching_authenticated_dashboard": {
+        "backend_reports_authenticated": true,
+        "http_status": 200
+      },
+      "missing_token_in_same_session": {
+        "backend_reports_authenticated": false,
+        "http_status": 200
+      },
+      "no_authenticated_session": {
+        "backend_reports_authenticated": false,
+        "http_status": 200
+      }
+    },
+    "provider_calls": 0,
+    "requests_replayed": 0,
+    "source": "disposable_loopback_wordpress"
+  },
+  "fixed_row_recheck": {
+    "after": {
+      "accuracy": 0.8932609014828953,
+      "f1": 0.9128140552857229,
+      "false_positive_rate": 0.18988354520401812,
+      "fn": 772,
+      "fp": 2136,
+      "inference_errors": 171,
+      "population": 27244,
+      "precision": 0.8769514372947751,
+      "recall": 0.951734917161613,
+      "tn": 9113,
+      "tp": 15223
+    },
+    "before": {
+      "accuracy": 0.8932609014828953,
+      "f1": 0.9128140552857229,
+      "false_positive_rate": 0.18988354520401812,
+      "fn": 772,
+      "fp": 2136,
+      "inference_errors": 171,
+      "population": 27244,
+      "precision": 0.8769514372947751,
+      "recall": 0.951734917161613,
+      "tn": 9113,
+      "tp": 15223
+    },
+    "fixed_plan_sha256": "b3a676244a679aea2a5e9905d6808ee5e8e6e8a20a8c2e3b32f59d76d064dd8b",
+    "fixed_predictions_sha256": "970e233ebe90ef89d98e351407472177bf89e822cd89d9e4fb7a4251dddfa523",
+    "fixed_score_sha256": "63d10650d9792fdc04ec02ab55b48267c0bc72c18ba4a982dae6a7a7163c5cc4",
+    "focused_tests_passed": 106,
+    "goal": {
+      "all_targets": false,
+      "counts": {
+        "fn": 772,
+        "fp": 2136,
+        "tn": 9113,
+        "tp": 15223
+      },
+      "false_positives_to_clear_at_minimum_new_detections": 1574,
+      "minimum_false_positives_to_clear_even_if_all_threats_found": 1574,
+      "minimum_new_detections_for_recall": 0,
+      "population": 27244,
+      "targets": {
+        "f1": false,
+        "false_positive_rate": false,
+        "precision": false,
+        "recall": true
+      }
+    },
+    "prior_predictions_sha256": "7fdc91787043c7e141bfeb7ac910c8533d75beba2d49a699d8a45ca786ec9574",
+    "protected_alerts_preserved": 31,
+    "rows": 27244,
+    "transitions": {
+      "lost_existing_detections": 0,
+      "new_false_positives": 0,
+      "recovered_threats": 0,
+      "removed_false_positives": 0
+    },
+    "windows_and_wsl_results_identical": true
+  },
+  "independent_srbh_heartbeat_forms": {
+    "archive_sha256": "9c73c90ce6564ae48b14f7179cd864d037a6a130ef69c68c1626ec5d7ce4a910",
+    "profiles": {
+      "subsite/no_query/form/partial_or_other_fields/additional_fields/wellformed_token/other_screen/expected_interval/expected_focus": 4
+    },
+    "provider_calls": 0,
+    "requests_replayed": 0
+  },
+  "largest_false_alert_groups": [
+    {
+      "all_observed": {
+        "negative/alert": 1225,
+        "negative/other": 12,
+        "positive/alert": 16
+      },
+      "false_alerts": 1197,
+      "type": "GET/statistics_details/query/empty_reference/empty_table"
+    },
+    {
+      "all_observed": {
+        "negative/alert": 33,
+        "negative/other": 38
+      },
+      "false_alerts": 30,
+      "type": "POST/other_operation/form/one_action_only/other"
+    },
+    {
+      "all_observed": {
+        "negative/alert": 29,
+        "negative/other": 237
+      },
+      "false_alerts": 29,
+      "type": "POST/heartbeat/form/form_with_fields/missing"
+    },
+    {
+      "all_observed": {
+        "negative/alert": 24,
+        "negative/other": 16,
+        "positive/alert": 56,
+        "positive/other": 9
+      },
+      "false_alerts": 24,
+      "type": "POST/other_operation/form/form_with_fields/missing"
+    },
+    {
+      "all_observed": {
+        "negative/alert": 24,
+        "negative/other": 94,
+        "positive/alert": 436,
+        "positive/other": 53
+      },
+      "false_alerts": 24,
+      "type": "POST/missing_operation/duplicate_field/no_parsed_fields/missing"
+    },
+    {
+      "all_observed": {
+        "negative/alert": 8,
+        "positive/alert": 731
+      },
+      "false_alerts": 8,
+      "type": "GET/statistics_details/query/other_reference_shape/empty_table"
+    },
+    {
+      "all_observed": {
+        "negative/alert": 5,
+        "negative/other": 1,
+        "positive/alert": 1
+      },
+      "false_alerts": 5,
+      "type": "POST/missing_operation/form/form_with_fields/other"
+    },
+    {
+      "all_observed": {
+        "negative/alert": 3
+      },
+      "false_alerts": 3,
+      "type": "POST/other_core_ajax/form/form_with_fields/missing"
+    },
+    {
+      "all_observed": {
+        "negative/alert": 3
+      },
+      "false_alerts": 3,
+      "type": "POST/other_operation/form/form_with_fields/json"
+    },
+    {
+      "all_observed": {
+        "negative/alert": 1
+      },
+      "false_alerts": 1,
+      "type": "POST/other_operation/form/form_with_fields/other"
+    }
+  ],
+  "minimal_heartbeat_additional_trial": {
+    "plan": {
+      "applied_changes": 0,
+      "archive_sha256": "cf3db9391ca42d3460a37b5ae393e0ec91c8961b4d0083f4442e384cf2776806",
+      "earlier_groups": 5,
+      "external_complete_heartbeat_op_count": {},
+      "external_normal_canonical_forms": 0,
+      "external_sha256": "9c73c90ce6564ae48b14f7179cd864d037a6a130ef69c68c1626ec5d7ce4a910",
+      "external_supported_shapes": 0,
+      "form_observations": 185,
+      "local_fixture_sha256": "5aef9cc2c94c5e60a87d35f7cb13e79c5854cbda1d8c617dce232476e7542354",
+      "partitions_sha256": "595a9bc03c4353c2bb3333ddc9708a4e62e44181fcf6de5b6eddf1138544c7af",
+      "prior_sha256": "7fdc91787043c7e141bfeb7ac910c8533d75beba2d49a699d8a45ca786ec9574",
+      "provider_calls": 0,
+      "requests_replayed": 0,
+      "runner_sha256": "4cbe6264e6a69c27debdc912ee0c0e903fd06b0ef2132a4a9e33319b7c3d78e0",
+      "source_sha256": "f959c79e185502b03206f6fdeb29306a65571394c2f009dda503d43ba306d16d",
+      "target_labels_opened": false
+    },
+    "request_evidence": {
+      "all_minimal_form": {
+        "normal/alert": 16,
+        "normal/other": 106
+      },
+      "retained_body/empty": {
+        "normal/alert": 16,
+        "normal/other": 106
+      }
+    }
+  },
+  "official_statistics_8_9_1_controlled_failure": {
+    "json_input_type_error": true
+  },
+  "official_statistics_post_fixtures_on_php_8_2_12": {
+    "4.9": {
+      "receipt_sha256": "6b76913adc7d66820248db163512dfbe29d86f446a4cd097f17892da7f9a31d6",
+      "report": {
+        "local_result": {
+          "authorized_body_bytes": 184,
+          "authorized_body_sha256": "b3dd0d0398b78e8d10cde4373ec870e874e758401192d1a534b5b2dd7f764e2f",
+          "authorized_empty_table": false,
+          "authorized_status": 500,
+          "guest_returned_table": false,
+          "guest_status": 400
+        },
+        "method_exercised": "POST",
+        "plugin_archive_sha256": "a90cced899b455ead9d7de54ff1a0891dc586ebd9b187953e615834a8dc36e1a",
+        "plugin_files": {
+          "checksums_sha256": "696c806a247885c13ddd7529b6369749d3c259a79ca19ceab6d819c1acf77775"
+        },
+        "plugin_version": "4.9",
+        "provider_calls": 0,
+        "requests_replayed": 0,
+        "wordpress_core_sha256": "3757aa0f30e5e6f9952bcd08ca02c82f15b5fd25fb0cc6f9a8bc437af5a8f09f"
+      }
+    },
+    "5.9": {
+      "receipt_sha256": "ffe27339468db0a4009e8bd79712328c3e3294d482c13563126ad4f8eeb5f0c5",
+      "report": {
+        "local_result": {
+          "authorized_body_bytes": 184,
+          "authorized_body_sha256": "b3dd0d0398b78e8d10cde4373ec870e874e758401192d1a534b5b2dd7f764e2f",
+          "authorized_empty_table": false,
+          "authorized_status": 500,
+          "guest_returned_table": false,
+          "guest_status": 400
+        },
+        "method_exercised": "POST",
+        "plugin_archive_sha256": "6ec84df694302590e12fb721e12cabeed17a67bce1437753d25e0228836f4336",
+        "plugin_files": {
+          "checksums_sha256": "ac027a3bc864e26283528e99b2083151ef6ab33602e6ecf68f095a34d3a8a494"
+        },
+        "plugin_version": "5.9",
+        "provider_calls": 0,
+        "requests_replayed": 0,
+        "wordpress_core_sha256": "3757aa0f30e5e6f9952bcd08ca02c82f15b5fd25fb0cc6f9a8bc437af5a8f09f"
+      }
+    },
+    "8.9.1": {
+      "receipt_sha256": "3c7ce36e9a9a20cf335a4a212ddb9889c5297381148baeda0311c2766c3aaf14",
+      "report": {
+        "local_result": {
+          "authorized_body_bytes": 184,
+          "authorized_body_sha256": "b3dd0d0398b78e8d10cde4373ec870e874e758401192d1a534b5b2dd7f764e2f",
+          "authorized_empty_table": false,
+          "authorized_status": 500,
+          "guest_returned_table": false,
+          "guest_status": 400
+        },
+        "method_exercised": "POST",
+        "plugin_archive_sha256": "5a7c16963d608972d1f538c3b333cde7231d099f788be31a14d54723dfb5e362",
+        "plugin_files": {
+          "includes/wsm_init.php": "b78e51f80028c3004ad57e0a62e2bae0e70a2394c830f9d0a8d3bbc60e1fd3de",
+          "includes/wsm_statistics.php": "2af8a683a152a823d2112c3fb0494ac427fd89fe2184a031e42686adbf0a5fe2"
+        },
+        "provider_calls": 0,
+        "requests_replayed": 0,
+        "wordpress_core_sha256": "3757aa0f30e5e6f9952bcd08ca02c82f15b5fd25fb0cc6f9a8bc437af5a8f09f"
+      }
+    }
+  },
+  "provider_calls": 0,
+  "remaining_admin_ajax_false_positives_excluding_protected": 1324,
+  "requests_replayed": 0,
+  "research_commit": "835c9f3a1cb414f10861cbc8248fdd33068b6508",
+  "scope": "Local defensive review of residual admin AJAX alerts. The prior 31 alerts and previously accepted recall decisions stay fixed.",
+  "statistics_empty_input_diagnostics": {
+    "exact_same_target_body_reply_normal_alerts_sharing_a_threat": 0,
+    "fixed_rows": 1213,
+    "independently_verified_get_workflow": false,
+    "provider_calls": 0,
+    "requests_replayed": 0,
+    "views": {
+      "exact_json_serialization": {
+        "normal": 1197,
+        "threat": 16
+      },
+      "field_count_2": {
+        "normal": 1197
+      },
+      "field_count_3": {
+        "threat": 16
+      },
+      "other_serialization_or_additional_fields": {
+        "normal": 1197,
+        "threat": 16
+      },
+      "root_admin_path": {
+        "normal": 1197,
+        "threat": 16
+      }
+    },
+    "without_auxiliary_31_alerts": true
+  },
+  "strict_empty_statistics_trial": {
+    "baseline_sha256": "7fdc91787043c7e141bfeb7ac910c8533d75beba2d49a699d8a45ca786ec9574",
+    "capture_sha256": "cf3db9391ca42d3460a37b5ae393e0ec91c8961b4d0083f4442e384cf2776806",
+    "local_receipt_sha256": "ffe27339468db0a4009e8bd79712328c3e3294d482c13563126ad4f8eeb5f0c5",
+    "minimal_empty_request_reach": 0,
+    "owned_response_available": false,
+    "partition_sha256": "595a9bc03c4353c2bb3333ddc9708a4e62e44181fcf6de5b6eddf1138544c7af",
+    "preserved_alerts": 31,
+    "provider_calls": 0,
+    "reference_matches": 0,
+    "requests_replayed": 0,
+    "runner_sha256": "9b6f7e41005f962cfdee4a707b3df19e8d5a64ae9aba5015b733437545d81c27",
+    "source_sha256": "f959c79e185502b03206f6fdeb29306a65571394c2f009dda503d43ba306d16d",
+    "target_labels_opened": false
+  }
+}

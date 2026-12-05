@@ -1,0 +1,169 @@
+{
+  "admitted": false,
+  "blind_sha256": "fc9b713615974a6ea8438aef1296fa3e35dfbeec390c621429ed0030dd9bf821",
+  "changes": {
+    "fp_cleared": 0,
+    "fp_gained": 0,
+    "tp_gained": 0,
+    "tp_loss": 0
+  },
+  "early_sha256": "884d5ca35b55b0de441323eae4e8fe27726958e00fc8e1b11d44b6aeadb7fafd",
+  "evaluation": {
+    "actual_decisions": {
+      "all": {
+        "normal_alert": 2135,
+        "normal_no_alert": 9113,
+        "normal_undecided": 1,
+        "threat_alert": 15027,
+        "threat_no_alert": 779,
+        "threat_undecided": 189
+      },
+      "broad_nonadmin": {
+        "normal_alert": 188,
+        "normal_no_alert": 27
+      },
+      "current_response_header_location": {},
+      "diagnostic_location_reference": {},
+      "double_prior_source": {},
+      "later_destination_60s_client": {
+        "normal_alert": 1
+      },
+      "local_mapping": {},
+      "local_prior_anchor": {},
+      "local_prior_canonical": {},
+      "local_prior_destination_60s_client": {},
+      "possible_slash": {
+        "normal_alert": 188,
+        "normal_no_alert": 27
+      },
+      "prior_destination_60s_client": {},
+      "prior_destination_60s_site": {},
+      "prior_destination_any_time": {},
+      "reference_other": {
+        "normal_alert": 176,
+        "normal_no_alert": 23
+      },
+      "retained_body_location_line": {}
+    },
+    "actual_within_reference_other": {
+      "all": {
+        "normal_alert": 176,
+        "normal_no_alert": 23
+      },
+      "broad_nonadmin": {
+        "normal_alert": 176,
+        "normal_no_alert": 23
+      },
+      "current_response_header_location": {},
+      "diagnostic_location_reference": {},
+      "double_prior_source": {},
+      "later_destination_60s_client": {
+        "normal_alert": 1
+      },
+      "local_mapping": {},
+      "local_prior_anchor": {},
+      "local_prior_canonical": {},
+      "local_prior_destination_60s_client": {},
+      "possible_slash": {
+        "normal_alert": 176,
+        "normal_no_alert": 23
+      },
+      "prior_destination_60s_client": {},
+      "prior_destination_60s_site": {},
+      "prior_destination_any_time": {},
+      "reference_other": {
+        "normal_alert": 176,
+        "normal_no_alert": 23
+      },
+      "retained_body_location_line": {}
+    },
+    "totals": {
+      "all": {
+        "fn": 968,
+        "fp": 2136,
+        "tn": 9113,
+        "tp": 15027
+      },
+      "broad_nonadmin": {
+        "fp": 188,
+        "tn": 27
+      },
+      "current_response_header_location": {},
+      "diagnostic_location_reference": {},
+      "double_prior_source": {},
+      "later_destination_60s_client": {
+        "fp": 1
+      },
+      "local_mapping": {},
+      "local_prior_anchor": {},
+      "local_prior_canonical": {},
+      "local_prior_destination_60s_client": {},
+      "possible_slash": {
+        "fp": 188,
+        "tn": 27
+      },
+      "prior_destination_60s_client": {},
+      "prior_destination_60s_site": {},
+      "prior_destination_any_time": {},
+      "reference_other": {
+        "fp": 176,
+        "tn": 23
+      },
+      "retained_body_location_line": {}
+    },
+    "within_reference_other": {
+      "all": {
+        "fp": 176,
+        "tn": 23
+      },
+      "broad_nonadmin": {
+        "fp": 176,
+        "tn": 23
+      },
+      "current_response_header_location": {},
+      "diagnostic_location_reference": {},
+      "double_prior_source": {},
+      "later_destination_60s_client": {
+        "fp": 1
+      },
+      "local_mapping": {},
+      "local_prior_anchor": {},
+      "local_prior_canonical": {},
+      "local_prior_destination_60s_client": {},
+      "possible_slash": {
+        "fp": 176,
+        "tn": 23
+      },
+      "prior_destination_60s_client": {},
+      "prior_destination_60s_site": {},
+      "prior_destination_any_time": {},
+      "reference_other": {
+        "fp": 176,
+        "tn": 23
+      },
+      "retained_body_location_line": {}
+    }
+  },
+  "final_confusion": {
+    "fn": 968,
+    "fp": 2136,
+    "tn": 9113,
+    "tp": 15027
+  },
+  "known_current_redirect_destinations": 0,
+  "local_sha256": "3a4c790f8e51a6e78b12c213028704f2df9cf64b0c85cf7527f7d7a20c3a1414",
+  "partition_sha256": "595a9bc03c4353c2bb3333ddc9708a4e62e44181fcf6de5b6eddf1138544c7af",
+  "plan_sha256": "23d5c051dbcc3374b4ecf6e064ffa4407c1739fea8419a46843336696424ae03",
+  "prediction_sha256": "26d7d9c6e61e87966a1120838f071186c296797c380ffe7f552f18965d26b37d",
+  "retained_response_columns": [
+    "response_protocol",
+    "response_status",
+    "response_body"
+  ],
+  "schema_has_response_header_columns": false,
+  "scope": "No current historical Location, proof of deployment identity, user permission or client receipt.",
+  "script_sha256": "261a851e2c18154e18afedfa8f337c51f8f707eee2d8727d87f6bc1d42235035",
+  "structured_location_columns": [],
+  "unknowns_preserved": 190,
+  "workbook_sha256": "f959c79e185502b03206f6fdeb29306a65571394c2f009dda503d43ba306d16d"
+}

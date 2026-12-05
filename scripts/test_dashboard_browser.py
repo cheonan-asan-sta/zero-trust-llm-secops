@@ -42,14 +42,27 @@ def run(args, directory, report):
     log = (args.output_dir / "server.log").open("w")
     command = [
         args.app_python, "-m", "scripts.serve_dashboard_demo", "--seed",
-        "--data-dir", str(directory / "data"), "--port", str(port),
+        "--data-dir", str(directory / "data"), "--port", str(port), "--stop-on-stdin-eof",
     ]
-    process = subprocess.Popen(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT,
-                               env=os.environ | {
-                                   "APP_ENVIRONMENT": "production", "ANALYZER_MODE": "openai",
-                                   "audit_backend": "dynamodb",
-                                   "OPENAI_API_KEY": "synthetic-must-never-be-used",
-                               })
+    environment = os.environ | {
+        "APP_ENVIRONMENT": "production", "ANALYZER_MODE": "openai",
+        "audit_backend": "dynamodb", "OPENAI_API_KEY": "synthetic-must-never-be-used",
+    }
+
+    def start_demo():
+        return subprocess.Popen(command, cwd=ROOT, stdin=subprocess.PIPE,
+                                stdout=log, stderr=subprocess.STDOUT, env=environment)
+
+    def stop_demo(process):
+        process.stdin.close()
+        try:
+            return process.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait(timeout=5)
+            raise
+
+    process = start_demo()
 
     def check(name, condition=True):
         report["checks"].append({"name": name, "passed": bool(condition)})
@@ -434,9 +447,8 @@ def run(args, directory, report):
             check("no_external_browser_requests", not external)
             browser.close()
 
-        process.terminate()
-        process.wait(timeout=10)
-        process = subprocess.Popen(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
+        check("demo_stops_gracefully_before_restart", stop_demo(process) == 0)
+        process = start_demo()
         deadline = time.monotonic() + 40
         while True:
             if process.poll() is not None:
@@ -466,13 +478,11 @@ def run(args, directory, report):
               rejected.returncode != 0 and sentinel.read_text() == "preserve me"
               and list(foreign.iterdir()) == [sentinel])
     finally:
-        process.terminate()
         try:
-            process.wait(timeout=10)
-        except subprocess.TimeoutExpired:
-            process.kill()
-            process.wait(timeout=5)
-        log.close()
+            stopped = stop_demo(process)
+        finally:
+            log.close()
+    check("restarted_demo_stops_gracefully", stopped == 0)
 
 
 def main():

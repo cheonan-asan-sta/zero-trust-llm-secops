@@ -4,7 +4,9 @@ import asyncio
 import base64
 import hashlib
 import ipaddress
+import logging
 import secrets
+import sqlite3
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -15,12 +17,25 @@ from starlette.responses import JSONResponse
 
 from app.config import get_settings
 from app.security import Principal
+from app.services.web_access_evidence import (
+    ACCESS_PATH,
+    CAPTURE_STATE,
+    EVIDENCE_STATE,
+    WebAccessCapture,
+    WebAccessEvidence,
+    provider_identity,
+)
 from scripts.ca_recovery_state import atomic
 from scripts.f1_lab.operation_context import canonical, core_features
 from scripts.f1_lab.raw_semantics import semantic_observations
 from scripts.f1_lab.web_durable_risk import DurableWebRisk
 from scripts.f1_lab.web_evidence_ledger import require
+from scripts.f1_lab.web_parameter_reference import (
+    observes_encoded_target,
+    observes_parameter_reference,
+)
 from scripts.f1_lab.web_residual import build_evidence, encoded_argv_request
+from scripts.f1_lab.web_response_completion import CompletionSpool, TransportObservation
 from scripts.f1_lab.web_verified_context import (
     REDIRECT_STATUSES,
     Authentication,
@@ -89,10 +104,19 @@ class Capture:
     observation: ServerObservation | None
     capture_state: str
     redirect: RedirectObservation | None = None
+    access_evidence: WebAccessEvidence | None = None
+    provider_identity_sha256: str | None = None
+
+    def request_record(self):
+        return {'schema':'zt-web-request-capture-1','request_id':self.request_id,'method':self.method,
+            'target_sha256':self.target_sha256,'body_sha256':self.body_sha256,'body_bytes':self.body_bytes,
+            'body_complete':self.body_complete,'status':self.status,'observed_at':self.observed_at.isoformat(),
+            'capture_state':self.capture_state}
 
 
 class RequestCaptureMiddleware:
-    def __init__(self, app, sink, *, max_body_bytes=1048576, max_chunks=1024, receive_seconds=5.):
+    def __init__(self, app, sink, *, max_body_bytes=1048576, max_chunks=1024, receive_seconds=5.,
+                 protected_access_only=False, completion_spool=None):
         require(get_settings().app_environment in {'local','test'},'web_capture_local_test_only')
         require(type(max_body_bytes) is int and 1 <= max_body_bytes <= 1048576
                 and type(max_chunks) is int and 1 <= max_chunks <= 4096
@@ -100,9 +124,17 @@ class RequestCaptureMiddleware:
                 'web_capture_limits')
         self.app,self.sink = app,sink
         self.max_body,self.max_chunks,self.seconds = max_body_bytes,max_chunks,receive_seconds
+        self.protected_access_only = protected_access_only
+        require(completion_spool is None or isinstance(completion_spool, CompletionSpool), 'web_completion_config')
+        if completion_spool is not None and isinstance(sink, WebCapturePipeline):
+            require(all((s.tenant_id, s.server_id) == (sink.operator.tenant_id, sink.server_id)
+                        for s in completion_spool.scopes.values()), 'web_completion_pipeline_scope')
+        self.completion_spool = completion_spool
 
     async def __call__(self, scope, receive, send):
-        if scope['type'] != 'http':
+        if scope['type'] != 'http' or (
+            self.protected_access_only and (scope.get('path'), scope.get('method')) != (ACCESS_PATH, 'POST')
+        ):
             await self.app(scope,receive,send)
             return
         require(get_settings().app_environment in {'local','test'},'web_capture_local_test_only')
@@ -130,13 +162,11 @@ class RequestCaptureMiddleware:
             async with asyncio.timeout(self.seconds):
                 for _ in range(self.max_chunks):
                     message = await receive()
-                    if not isinstance(message,dict):
-                        failure,status = 'invalid_body_stream',400
-                        break
-                    if message['type'] == 'http.disconnect':
+                    kind = message.get('type') if isinstance(message,dict) else None
+                    if kind == 'http.disconnect':
                         failure,status = 'disconnected',400
                         break
-                    if (message['type'] != 'http.request' or not isinstance(message.get('body',b''),bytes)
+                    if (kind != 'http.request' or not isinstance(message.get('body',b''),bytes)
                             or type(message.get('more_body',False)) is not bool):
                         failure,status = 'invalid_body_stream',400
                         break
@@ -154,26 +184,55 @@ class RequestCaptureMiddleware:
                     failure,status = 'chunk_limit',413
         except TimeoutError:
             failure,status = 'body_timeout',408
+        except ConnectionError:
+            failure,status = 'disconnected',400
         if target is None and complete:
             failure,status = 'invalid_raw_target',400
         delivered = False
         aborted = False
+        recorded = observation = None
+        observing = invalidated = False
         def capture(code, headers=()):
             context = scope['state'].get(STATE_KEY)
+            access = scope['state'].get(EVIDENCE_STATE) if self.protected_access_only else None
+            identity = None
+            if self.protected_access_only:
+                app_state = getattr(scope.get('app'), 'state', None)
+                authority = getattr(app_state, 'oidc_live_authority', None)
+                if callable(authority):
+                    identity = provider_identity(
+                        scope['state'].get('principal'), getattr(authority, 'issuer', None),
+                    )
             return Capture(request_id,scope['method'],hashlib.sha256(raw).hexdigest(),target,
                 hashed.hexdigest() if complete else None,size,complete,peer,code,datetime.now(UTC),
-                context if isinstance(context,ServerObservation) else None,failure,observe_redirect(code, headers))
+                context if isinstance(context,ServerObservation) else None,failure,observe_redirect(code, headers),
+                access if isinstance(access,WebAccessEvidence) else None, identity)
         async def unavailable():
             await JSONResponse({'detail':'Capture unavailable'},status_code=503)(scope,receive,send)
-        if not complete or target is None:
+
+        def persist(code, headers=()):
+            nonlocal recorded
             try:
-                self.sink(capture(status))
+                value = capture(code, headers)
+                self.sink(value)
             except (ValueError,OSError):
+                return False
+            if self.completion_spool is not None:
+                recorded = value.request_record()
+            return True
+
+        if not complete or target is None:
+            saved = persist(status)
+            if not saved and not self.protected_access_only:
                 await unavailable()
                 return
             await JSONResponse({'detail':failure},status_code=status,
-                headers={'X-Capture-Id':request_id})(scope,receive,send)
+                headers={'X-Capture-Id':request_id} if saved else None)(scope,receive,send)
             return
+        if self.protected_access_only:
+            scope['state'][CAPTURE_STATE] = WebAccessCapture(
+                request_id, scope['method'], hashlib.sha256(raw).hexdigest(), hashed.hexdigest(),
+            )
         cursor = 0
         async def replay():
             nonlocal cursor
@@ -182,43 +241,78 @@ class RequestCaptureMiddleware:
                 cursor += 1
                 return message
             return await receive()
-        async def observed_send(message):
-            nonlocal delivered,aborted
+        async def forward(message):
+            nonlocal delivered,aborted,observation
             if aborted:
                 return
             if message['type'] == 'http.response.start':
                 require(not delivered,'web_capture_response_started_twice')
                 response_headers = list(message.get('headers', []))
-                try:
-                    self.sink(capture(message['status'], response_headers))
-                except (ValueError,OSError):
+                saved = persist(message['status'], response_headers)
+                if not saved and not self.protected_access_only:
                     aborted = True
                     await unavailable()
                     return
                 delivered = True
-                message = {**message,'headers':[(k,v) for k,v in response_headers
-                    if k.lower() != b'x-capture-id']+[(b'x-capture-id',request_id.encode())]}
+                response_headers = [(k,v) for k,v in response_headers if k.lower() != b'x-capture-id']
+                if saved:
+                    response_headers.append((b'x-capture-id',request_id.encode()))
+                    if self.completion_spool is not None and recorded['body_bytes'] == 0:
+                        file = self.completion_spool.scopes.get(recorded['target_sha256'])
+                        if file is not None:
+                            observation = TransportObservation(scope, send, file, message['status'],
+                                response_headers, message.get('trailers', False))
+                message = {**message,'headers':response_headers}
+            elif message['type'] == 'http.response.body':
+                require(delivered,'web_capture_response_not_started')
+            if observation is not None:
+                observation.before()
             await send(message)
+            if observation is not None:
+                observation.after(message)
+
+        async def observed_send(message):
+            nonlocal observing,invalidated
+            # An application can catch a send error. The evidence remains unusable.
+            if observing:
+                invalidated = True
+            observing = True
+            try:
+                await forward(dict(message))
+            except BaseException:
+                invalidated = True
+                raise
+            finally:
+                observing = False
+
         try:
-            await self.app(scope,replay,observed_send)
+            await self.app(scope,replay,forward if self.completion_spool is None else observed_send)
+            require(delivered or aborted,'web_capture_application_no_response')
+            if not invalidated and not observing and observation is not None and observation.completed():
+                try:
+                    await asyncio.to_thread(self.completion_spool._save, recorded, observation.count,
+                                            observation.hash.hexdigest())
+                except (OSError, ValueError, sqlite3.Error):
+                    logging.getLogger(__name__).warning('Local response completion receipt was not saved')
         except Exception:
             if delivered or aborted:
                 raise
             failure = 'application_error'
-            try:
-                self.sink(capture(500))
-            except (ValueError,OSError):
+            saved = persist(500)
+            if not saved and not self.protected_access_only:
                 await unavailable()
                 return
             await JSONResponse({'detail':'Application failed'},status_code=500,
-                headers={'X-Capture-Id':request_id})(scope,receive,send)
+                headers={'X-Capture-Id':request_id} if saved else None)(scope,receive,send)
 
 
 class WebCapturePipeline:
     """Single-process receipt spool. Authoritative risk remains in the ledger."""
 
-    def __init__(self, model, operator, directory, *, server_id, keys, source_ids, max_records=1000):
+    def __init__(self, model, operator, directory, *, server_id, keys, source_ids, max_records=1000,
+                 observe_parameter_references=False, observe_encoded_targets=False):
         require(isinstance(model,DurableWebRisk) and type(max_records) is int and 1 <= max_records <= 1000
+                and type(observe_parameter_references) is bool and type(observe_encoded_targets) is bool
                 and set(keys) == set(source_ids) == {'authentication','authorization','runtime'}
                 and all(isinstance(k,Ed25519PrivateKey) for k in keys.values()),'web_capture_pipeline_config')
         directory = Path(directory)
@@ -226,6 +320,8 @@ class WebCapturePipeline:
         directory.mkdir(parents=True,mode=0o700)
         self.model,self.operator,self.directory,self.server_id = model,operator,directory,server_id
         self.keys,self.sources,self.maximum = dict(keys),dict(source_ids),max_records
+        self.observe_parameter_references = observe_parameter_references
+        self.observe_encoded_targets = observe_encoded_targets
         self.lock = RLock()
         self._requests = {}
 
@@ -273,11 +369,14 @@ class WebCapturePipeline:
         with self.lock:
             require(len(list(self.directory.iterdir())) < self.maximum,'web_capture_spool_capacity')
             require(len(value.request_id) == 32 and set(value.request_id) <= set('0123456789abcdef'), 'web_capture_id')
-            record = {'schema':'zt-web-request-capture-1','request_id':value.request_id,'method':value.method,
-                'target_sha256':value.target_sha256,'body_sha256':value.body_sha256,'body_bytes':value.body_bytes,
-                'body_complete':value.body_complete,'status':value.status,'observed_at':value.observed_at.isoformat(),
-                'capture_state':value.capture_state,'context_state':'unavailable','decision':None,
+            record = {**value.request_record(),'context_state':'unavailable','decision':None,
                 'source_kind':'local_asgi_projection','independent_malicious_label':None}
+            if (self.observe_parameter_references and value.capture_state == 'complete' and value.body_complete
+                    and observes_parameter_reference(value.method, value.raw_target)):
+                record['parameter_reference_review'] = 'relative_parent_v1'
+            if (self.observe_encoded_targets and value.capture_state == 'complete' and value.body_complete
+                    and value.body_bytes == 0 and observes_encoded_target(value.method, value.raw_target)):
+                record['target_encoding_review'] = 'encoded_target_v1'
             if value.redirect is not None:
                 record['redirect'] = {
                     'state': value.redirect.state, 'location_sha256': value.redirect.location_sha256,

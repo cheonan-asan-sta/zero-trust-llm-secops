@@ -16,11 +16,11 @@ from mangum import Mangum
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
-from app.analysis_metrics import ANALYSIS_PHASE_DURATION
+from app.analysis_metrics import ANALYSIS_PHASE_DURATION, HYBRID_ANALYSIS_ROUTES
 from app.analyzers import HybridAnalyzer, OpenAIAnalyzer, RuleBasedAnalyzer
 from app.analyzers.base import Analyzer
 from app.analyzers.evidence_agent import EvidenceReviewAgent
-from app.analyzers.hybrid import assess_verified_session_policy
+from app.analyzers.hybrid import assess_verified_session_policy, capture_hybrid_routing
 from app.behavior_context_api import behavior_context_router
 from app.config import get_settings
 from app.dashboard_api import router as dashboard_router
@@ -45,6 +45,8 @@ from app.models import (
     EvaluationRequest,
     EvaluationSummary,
     EventScenarioEvaluation,
+    HybridFallbackReason,
+    HybridRoutingFilter,
     IncidentCase,
     IncidentCaseCreateRequest,
     IncidentCaseCreateResult,
@@ -75,6 +77,7 @@ from app.models import (
     VerifiedLoginDetection,
 )
 from app.native_analysis_models import NativeServiceAnalysisRequest
+from app.oidc_logout_api import router as oidc_logout_router
 from app.response_api import response_router
 from app.scenarios import SCENARIOS, generate_events, get_scenario
 from app.security import Principal, Role, require_roles
@@ -210,6 +213,7 @@ app.mount("/static", StaticFiles(directory=static_dir), name="static")
 app.include_router(dashboard_router)
 app.include_router(dashboard_jobs_router)
 app.include_router(login_queue_router)
+app.include_router(oidc_logout_router)
 audit_store = create_audit_store(settings)
 audit_pager = create_audit_pager(settings)
 collection_pager = CollectionPager(lambda: audit_pager._master())
@@ -283,6 +287,7 @@ ViewerPrincipal = Annotated[Principal, Depends(require_roles(Role.VIEWER))]
 AnalystPrincipal = Annotated[Principal, Depends(require_roles(Role.ANALYST))]
 ResponderPrincipal = Annotated[Principal, Depends(require_roles(Role.RESPONDER))]
 AdminPrincipal = Annotated[Principal, Depends(require_roles(Role.ADMIN))]
+MetricsPrincipal = Annotated[Principal, Depends(require_roles(Role.ADMIN, Role.METRICS))]
 
 
 class AnalysisCapacityExceeded(RuntimeError):
@@ -656,6 +661,12 @@ def case_detail(case_id: str, principal: ViewerPrincipal) -> IncidentCase:
     if record is None:
         raise HTTPException(status_code=404, detail="Case not found")
     return record
+
+
+def install_local_gateway_case_review(review):
+    """Optional local startup hook. Existing deployments and case decisions stay unchanged."""
+    from scripts.f1_lab.web_gateway_case_api import install
+    install(app, review, lambda: case_store)
 
 
 @app.patch("/cases/{case_id}", response_model=IncidentCase)
@@ -1439,8 +1450,13 @@ async def _analyze_event_in_slot(
     async def revalidate_caller():
         await _analysis_caller_boundary(principal, caller_authority_check)
 
-    with bind_analysis_authority(revalidate_caller), ANALYSIS_PHASE_DURATION.labels("analyzer").time():
+    with (
+        bind_analysis_authority(revalidate_caller),
+        ANALYSIS_PHASE_DURATION.labels("analyzer").time(),
+        capture_hybrid_routing() as read_hybrid_routing,
+    ):
         assessment = await analyzer.analyze(event)
+        hybrid_routing = read_hybrid_routing() if analyzer.name == "hybrid" else None
     if verification_context is not None:
         assessment = assessment.model_copy(update={"requires_human_review": True})
     selected_context = (
@@ -1495,6 +1511,7 @@ async def _analyze_event_in_slot(
         login_delivery_sha256=login_delivery.payload_sha256 if login_delivery is not None else None,
         verification_context=snapshot,
         llm_trace=llm_trace_supplier() if llm_trace_supplier else None,
+        hybrid_routing=hybrid_routing,
         verified_review_controls=verified_controls,
         latency_ms=round((perf_counter() - started) * 1000, 2),
         tenant_id=principal.tenant_id,
@@ -1508,6 +1525,10 @@ async def _analyze_event_in_slot(
         before_persist()
     with ANALYSIS_PHASE_DURATION.labels("audit_write").time():
         await selected_audit_store.save(result)
+    if hybrid_routing is not None:
+        HYBRID_ANALYSIS_ROUTES.labels(
+            hybrid_routing.state, hybrid_routing.fallback_reason or "none",
+        ).inc()
     await _analysis_caller_boundary(principal, caller_authority_check)
     # A full audit scan may be slow. Revalidate evidence after it, so source
     # withdrawal/expiry during this added I/O cannot bypass the existing check.
@@ -1666,7 +1687,7 @@ async def metrics(request: Request, principal: ViewerPrincipal) -> MetricsSummar
 
 
 @app.get("/internal/metrics", include_in_schema=False)
-def prometheus_metrics(_: AdminPrincipal) -> Response:
+def prometheus_metrics(_: MetricsPrincipal) -> Response:
     return Response(content=generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 
@@ -1727,12 +1748,17 @@ async def paged_results(
     risk_level: RiskLevel | None = None,
     q: Annotated[str | None, Query(max_length=256)] = None,
     analyzer: Annotated[str | None, Query(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_.-]+$")] = None,
+    hybrid_route: HybridRoutingFilter | None = None,
+    hybrid_fallback_reason: HybridFallbackReason | None = None,
+    analyzed_from: datetime | None = None,
+    analyzed_before: datetime | None = None,
 ) -> AuditResultPage:
     async with _audit_query_slot():
         store = audit_store
         return await _audit_call_in_slot(
             store, audit_pager.page, principal, request,
             store, principal.tenant_id, limit, cursor, review_status, risk_level, q, analyzer,
+            hybrid_route, hybrid_fallback_reason, analyzed_from, analyzed_before,
         )
 
 

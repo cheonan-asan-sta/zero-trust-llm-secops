@@ -1,0 +1,22 @@
+{
+  "actual_provider_api_calls": 0,
+  "chain_head": "bd8495c713eb1f27b770c7a81362d6095899835ecb62096aa92c860078b7668d",
+  "checked_episode_seconds": 9583.966,
+  "completed_episode_file_sha256": "3d904b675a305e55595f21334891a082f9b3e0b9d9887645efc0bee252c19f8c",
+  "fallback_records": 12348,
+  "latest_record_at": "2026-12-01T14:50:02.925072+00:00",
+  "local_provider_calls": 7056,
+  "median_episode_seconds": 5.418,
+  "model_reviewed_records": 3528,
+  "p95_episode_seconds": 5.68,
+  "peak_rss_mib": 148.887,
+  "schema": "hybrid-provider-recovery-local-check-1",
+  "skipped_while_provider_cooldown": 8820,
+  "source_archive_sha256": "e24941081df2480517578877b70e4420e319574b12ab24c4c4cd149e4e1c541b",
+  "source_commit": "98ad192",
+  "started_at": "2026-12-01T12:09:58.623938+00:00",
+  "status": "completed",
+  "verified_audit_records": 15876,
+  "verified_episodes": 1764,
+  "wall_clock_seconds": 9604.301
+}

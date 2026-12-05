@@ -1,0 +1,93 @@
+{
+  "catalog_seal_sha256": "ab39813f6442a0b3e169c9e597b3b2ae93ec6d3d6d5b88e879fcf71905153859",
+  "hosts": {
+    "fox": {
+      "independent_final_counts": {
+        "fn": 7,
+        "fp": 23,
+        "tn": 2058,
+        "tp": 410834
+      },
+      "windows_linux_decision_sha256": "b5e7da430cf89e6fb5655ef6634bd623dfc2429d5991e9a80fe9575ef93ff82a"
+    },
+    "harrison": {
+      "independent_final_counts": {
+        "fn": 10,
+        "fp": 261,
+        "tn": 5194,
+        "tp": 415366
+      },
+      "windows_linux_decision_sha256": "97d77b656f8b1d4601f46f53368577d467916ce9f6be12bff37cb14ae0f35086"
+    },
+    "russellmitchell": {
+      "independent_final_counts": {
+        "fn": 9,
+        "fp": 14,
+        "tn": 821,
+        "tp": 7686
+      },
+      "windows_linux_decision_sha256": "a0f2cf73ae5aefe696d549053f0d3047e865e70751fadb880fcd0c83d56c37bc"
+    },
+    "santos": {
+      "independent_final_counts": {
+        "fn": 14,
+        "fp": 23,
+        "tn": 1645,
+        "tp": 7780
+      },
+      "windows_linux_decision_sha256": "9231d7cddbd88aed18e575a4d78d341c2200e976510183c52fe11e0c117eceae"
+    },
+    "shaw": {
+      "independent_final_counts": {
+        "fn": 5,
+        "fp": 27,
+        "tn": 1373,
+        "tp": 5221
+      },
+      "windows_linux_decision_sha256": "308d79bed0f304a7205388ab0945b6a1c6ec9c8b4343bca1e7c7ffb3ca07c506"
+    },
+    "wardbeck": {
+      "independent_final_counts": {
+        "fn": 25,
+        "fp": 40,
+        "tn": 5923,
+        "tp": 5274
+      },
+      "windows_linux_decision_sha256": "ae47f33abad74c60d49f2f941178c6abf6ee13aa13bd1993d46964ce75410760"
+    },
+    "wheeler": {
+      "independent_final_counts": {
+        "fn": 3,
+        "fp": 77,
+        "tn": 1557,
+        "tp": 431557
+      },
+      "windows_linux_decision_sha256": "f7737ce363d45842e00c2b1dc5b12f59cfe3ab514e19f69c04dfe308055cfff7"
+    },
+    "wilson": {
+      "independent_final_counts": {
+        "fn": 5,
+        "fp": 118,
+        "tn": 6364,
+        "tp": 428111
+      },
+      "windows_linux_decision_sha256": "4b64b112eafe93c78db806ecb11ab2fcf125901dc5afe55fb8c15181cec1a723"
+    }
+  },
+  "report_sha256": "79f34a79b08e9e7aab3164fe7f1c8a65c798a1c31114b03dfad4a5b870667823",
+  "scope": "All eight exact-member predictions independently recomputed in Windows and WSL Linux. A separate standard-library reader on Linux read each publisher JSONL annotation mirror, decoded the sealed per-ordinal decisions and tallied TP, FP, FN, TN without calling the project scorer. All counts matched.",
+  "tests": {
+    "linux": {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "tests": 35
+    },
+    "windows": {
+      "errors": 0,
+      "failures": 0,
+      "skipped": 0,
+      "tests": 35
+    }
+  }
+}

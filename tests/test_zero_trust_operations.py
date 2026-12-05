@@ -1,14 +1,18 @@
+import json
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
+from hashlib import sha256
 
 import pytest
 from fastapi.testclient import TestClient
 
+from app.config import Settings
 from app.main import app
-from app.models import SecurityEvent
+from app.models import EventAction, SecurityEvent
 from app.scenarios import synthetic_events
 from app.security import Principal, Role, get_principal
+from app.services.policy_comparison import compare_policy
 from app.services.zero_trust import (
     JournalUnavailable,
     SessionConflict,
@@ -16,6 +20,7 @@ from app.services.zero_trust import (
     ZeroTrustOperations,
 )
 from app.zero_trust_models import (
+    PolicyComparisonRequest,
     ProtectedAccessRequest,
     SessionEvaluationRequest,
     SessionRevocationRequest,
@@ -247,6 +252,358 @@ def test_production_simulation_routes_are_unavailable():
     with TestClient(isolated) as client:
         assert client.get("/zero-trust/policies").status_code == 404
         assert client.get("/zero-trust/sessions").status_code == 404
+
+
+def test_policy_comparison_orders_changed_decisions_and_preserves_signal_precedence(service):
+    policy = service.policy
+    documents = next(row for row in policy.resources if row.resource_id == "zt-demo-documents")
+    others = [row for row in policy.resources if row.resource_id != documents.resource_id]
+    current = policy.model_copy(update={
+        "resources": [documents.model_copy(update={"require_mfa": False}), *others],
+    })
+    candidate = policy.model_copy(update={"version": "draft-review", "resources": [documents, *others]})
+    inputs = [
+        event("good-always"),
+        event("signal-too-old", when=NOW - timedelta(seconds=400), auth_context={"mfa": "unknown"}),
+        event("missing-mfa", auth_context={"mfa": "unknown"}),
+    ]
+    request = PolicyComparisonRequest(candidate_policy=candidate, events=inputs, evaluated_at=NOW)
+    result = compare_policy(current, request)
+    assert result == compare_policy(current, request)
+    assert result.compared == 3
+    assert result.decisions_changed == 1
+    assert result.context_changed == 3
+    assert result.newly_allowed == 0
+    assert result.no_longer_allowed == 1
+    assert [row.event_id for row in result.entries] == ["missing-mfa", "good-always", "signal-too-old"]
+    changed, unchanged, stale = result.entries
+    assert (changed.current.decision, changed.candidate.decision) == ("ALLOW", "STEP_UP")
+    assert changed.candidate.reason_codes == ["FRESH_MFA_REQUIRED"]
+    assert unchanged.current.decision == unchanged.candidate.decision == "ALLOW"
+    assert stale.current.decision == stale.candidate.decision == "HOLD"
+    assert "SIGNAL_EXPIRED_OR_FUTURE" in stale.candidate.reason_codes
+    assert result.current_policy_sha256 != result.candidate_policy_sha256
+    relaxed = compare_policy(candidate, request.model_copy(update={"candidate_policy": current}))
+    assert relaxed.newly_allowed == 1
+    assert relaxed.no_longer_allowed == 0
+
+
+def test_policy_preview_never_updates_journal_or_uses_a_live_grant(service):
+    from fastapi import FastAPI
+
+    from app.zero_trust_api import zero_trust_router
+
+    live = evaluate(service)
+    policy = service.policy.model_dump(mode="json")
+    payload = {
+        "candidate_policy": policy,
+        "events": [event().model_dump(mode="json")],
+        "evaluated_at": NOW.isoformat(),
+    }
+    isolated = FastAPI()
+    isolated.include_router(zero_trust_router(service))
+    isolated.dependency_overrides[get_principal] = lambda: PRINCIPAL
+    with sqlite3.connect(service.path) as conn, TestClient(isolated) as client:
+        before = tuple(conn.iterdump())
+        endpoint = "/zero-trust/policies/compare"
+        active = client.get("/zero-trust/policies")
+        assert active.json() == policy
+        assert active.headers["etag"] == f'"p1-{service.policy_digest}"'
+        payload["expected_current_policy_sha256"] = service.policy_digest
+        response = client.post(endpoint, json=payload)
+        assert response.status_code == 200
+        original = response.json()
+        assert original == client.post(endpoint, json=payload).json()
+        assert original["decisions_changed"] == original["context_changed"] == 0
+        assert original["active_grants_require_reevaluation"] is False
+        for resource in policy["resources"]:
+            if resource["resource_id"] == live.session.resource_id:
+                resource["roles"] = ["security-review"]
+        changed = client.post(endpoint, json=payload).json()
+        assert changed["entries"][0]["candidate"]["decision"] == "DENY"
+        assert changed["entries"][0]["candidate"]["reason_codes"] == ["RESOURCE_SCOPE_DENIED"]
+        assert changed["entries"][0]["candidate"]["projected_grant_expires_at"] is None
+        assert changed["active_grants_require_reevaluation"] is True
+        assert live.grant_token not in str(changed)
+        assert client.post(endpoint, json={
+            **payload, "expected_current_policy_sha256": "0" * 64,
+        }).status_code == 412
+        assert tuple(conn.iterdump()) == before
+        assert client.post(endpoint, json={**payload, "events": payload["events"] * 2}).status_code == 422
+        assert client.post(endpoint, json={
+            **payload, "evaluated_at": NOW.replace(tzinfo=None).isoformat(),
+        }).status_code == 422
+        edge = datetime.max.replace(tzinfo=UTC)
+        assert client.post(endpoint, json={
+            **payload, "events": [event(when=edge).model_dump(mode="json")],
+            "evaluated_at": edge.isoformat(),
+        }).status_code == 422
+        isolated.dependency_overrides[get_principal] = lambda: Principal(
+            "viewer", "local", frozenset({Role.VIEWER}), "api_key",
+        )
+        assert client.post(endpoint, json=payload).status_code == 403
+    assert access(service, live.grant_token).allowed
+    assert not access(service, live.grant_token).allowed
+
+
+def test_policy_comparison_reports_changed_resources_with_no_request_coverage(service):
+    current = service.policy
+    documents = next(row for row in current.resources if row.resource_id == "zt-demo-documents")
+    extra_resource = documents.model_copy(update={"resource_id": "zt-new-reports"})
+    updated_ttl = documents.model_copy(update={"grant_ttl_seconds": documents.grant_ttl_seconds + 1})
+    candidate = current.model_copy(update={"resources": [updated_ttl, extra_resource]})
+    result = compare_policy(current, PolicyComparisonRequest(
+        candidate_policy=candidate, events=[event()], evaluated_at=NOW,
+    ))
+    changes = {row.resource_id: row for row in result.resource_changes}
+    assert result.decisions_changed == 0
+    assert result.context_changed == 1
+    assert result.entries[0].candidate.projected_grant_expires_at == (
+        result.entries[0].current.projected_grant_expires_at + timedelta(seconds=1)
+    )
+    assert changes["zt-new-reports"].change == "added"
+    assert changes["zt-new-reports"].request_count == 0
+    assert changes[documents.resource_id].fields == ["grant_ttl_seconds"]
+    assert changes[documents.resource_id].relaxed_controls == ["GRANT_TTL_EXTENDED"]
+    assert changes[documents.resource_id].request_count == 1
+    assert {key for key, row in changes.items() if row.change == "removed"} == {
+        row.resource_id for row in current.resources if row.resource_id != documents.resource_id
+    }
+
+
+def test_policy_comparison_flags_relaxed_fields_on_an_unsampled_resource(service):
+    current = service.policy
+    documents, vault = current.resources
+    relaxed_vault = vault.model_copy(update={
+        "roles": ["security-review"],
+        "actions": [EventAction.READ, EventAction.ADMIN],
+        "require_mfa": False,
+        "require_managed": False,
+        "max_signal_age_seconds": 600,
+        "grant_ttl_seconds": 60,
+        "sensitivity": "internal",
+    })
+    candidate = current.model_copy(update={"resources": [documents, relaxed_vault]})
+    result = compare_policy(current, PolicyComparisonRequest(
+        candidate_policy=candidate, events=[event()], evaluated_at=NOW,
+    ))
+    assert result.decisions_changed == 0
+    change, = result.resource_changes
+    assert change.resource_id == vault.resource_id
+    assert change.request_count == 0
+    assert change.relaxed_controls == [
+        "ROLE_SCOPE_EXPANDED", "ACTION_SCOPE_EXPANDED", "MFA_REQUIREMENT_REMOVED",
+        "MANAGED_DEVICE_REQUIREMENT_REMOVED", "SIGNAL_AGE_EXTENDED", "GRANT_TTL_EXTENDED",
+        "RESOURCE_SENSITIVITY_LOWERED",
+    ]
+    reverse = compare_policy(candidate, PolicyComparisonRequest(
+        candidate_policy=current, events=[event()], evaluated_at=NOW,
+    ))
+    assert reverse.resource_changes[0].relaxed_controls == ["ROLE_SCOPE_EXPANDED", "ACTION_SCOPE_EXPANDED"]
+
+
+def test_policy_comparison_warns_about_an_existing_grant_even_if_only_version_changes(service, tmp_path):
+    issued = evaluate(service)
+    draft = service.policy.model_copy(update={"version": "digest-only-change"})
+    comparison = compare_policy(service.policy, PolicyComparisonRequest(
+        candidate_policy=draft, events=[event()], evaluated_at=NOW,
+    ))
+    assert comparison.active_grants_require_reevaluation is True
+    assert comparison.decisions_changed == comparison.context_changed == 0
+    candidate_file = tmp_path / "digest-only-change.json"
+    candidate_file.write_text(draft.model_dump_json(), encoding="utf-8")
+    after_policy_switch = ZeroTrustOperations(service.path, candidate_file)
+    denied = access(after_policy_switch, issued.grant_token)
+    assert not denied.allowed
+    assert denied.reason_code == "POLICY_CHANGED"
+    assert access(service, issued.grant_token).allowed
+
+
+def test_current_grant_inventory_counts_only_unused_live_current_policy_grants(service, tmp_path):
+    def access_issued(result, resource="zt-demo-documents"):
+        return service.access(ProtectedAccessRequest(
+            session_id=result.session.session_id, resource_id=resource,
+            action="READ", grant_token=result.grant_token,
+        ), PRINCIPAL, now=NOW)
+
+    active = evaluate(service, event("inventory-active"), session_id="still-usable")
+    consumed = evaluate(service, event("inventory-used"), session_id="already-used")
+    assert access_issued(consumed).allowed
+    assert not access_issued(active, "zt-demo-vault").allowed
+    revoked = evaluate(service, event("inventory-revoked"), session_id="revoked-session")
+    service.revoke(revoked.session.session_id, SessionRevocationRequest(
+        expected_version=1, note="Synthetic operator revocation",
+    ), PRINCIPAL, now=NOW)
+    earlier = NOW - timedelta(minutes=2)
+    timed = evaluate(service, event("inventory-expired", when=earlier), session_id="expired-session", now=earlier)
+    assert timed.grant_token
+    foreign = Principal("operator-b", "tenant-b", frozenset({Role.ADMIN}), "api_key")
+    evaluate(service, event("inventory-foreign"), session_id="other-tenant", principal=foreign)
+
+    original = service.policy.model_copy(update={"version": "older-installation"})
+    old_config = tmp_path / "old-policy.json"
+    old_config.write_text(original.model_dump_json(), encoding="utf-8")
+    older_worker = ZeroTrustOperations(service.path, old_config)
+    evaluate(older_worker, event("inventory-old-policy"), session_id="old-policy-session")
+
+    before = service.path.read_bytes()
+    inventory = service.current_policy_grants(PRINCIPAL, now=NOW)
+    assert inventory.policy_digest_sha256 == service.policy_digest and inventory.measured_at == NOW
+    assert inventory.demo_grants == 1 and inventory.verified_grants == 0
+    assert inventory.earliest_expires_at == active.session.grant_expires_at
+    assert service.current_policy_grants(foreign, now=NOW).demo_grants == 1
+    assert service.current_policy_grants(PRINCIPAL, now=active.session.grant_expires_at).demo_grants == 0
+    assert service.path.read_bytes() == before
+    assert access_issued(active).allowed
+    assert service.current_policy_grants(PRINCIPAL, now=NOW).demo_grants == 0
+
+
+def test_current_grant_inventory_checks_baseline_and_current_caller(service, monkeypatch):
+    from fastapi import FastAPI
+
+    from app.zero_trust_api import zero_trust_router
+
+    issued_at = datetime.now(UTC)
+    candidate = evaluate(service, event(when=issued_at), now=issued_at)
+    isolated = FastAPI()
+    isolated.include_router(zero_trust_router(service))
+    settings = Settings(
+        _env_file=None, app_environment="test", auth_mode="api_key", api_key_tenant_id="tenant-a",
+        api_key_roles="analyst", api_key_sha256=sha256(b"synthetic-grant-reader").hexdigest(),
+    )
+    monkeypatch.setattr("app.security.get_settings", lambda: settings)
+    headers = {"X-API-Key": "synthetic-grant-reader"}
+    path = "/zero-trust/policies/active-grants"
+    params = {"expected_policy_sha256": service.policy_digest}
+    with TestClient(isolated) as client:
+        assert client.get(path, params=params).status_code == 401
+        assert client.get(path, params={"expected_policy_sha256": "0" * 64}, headers=headers).status_code == 412
+        response = client.get(path, params=params, headers=headers)
+        assert response.status_code == 200
+        assert response.json()["demo_grants"] == 1
+        assert candidate.grant_token not in response.text and candidate.session.session_id not in response.text
+        before = service.path.read_bytes()
+        original = service.current_policy_grants
+
+        def read_then_withdraw(principal):
+            result = original(principal)
+            settings.api_key_roles = "viewer"
+            return result
+
+        monkeypatch.setattr(service, "current_policy_grants", read_then_withdraw)
+        assert client.get(path, params=params, headers=headers).status_code == 401
+        assert client.get(path, params=params, headers=headers).status_code == 403
+        assert service.path.read_bytes() == before
+
+
+def test_current_grant_inventory_does_not_create_a_missing_journal(service, monkeypatch):
+    missing = service.path.with_name("missing-inventory.sqlite3")
+    monkeypatch.setattr(service, "path", missing)
+    with pytest.raises(JournalUnavailable):
+        service.current_policy_grants(PRINCIPAL, now=NOW)
+    assert not missing.exists()
+
+
+def test_policy_comparison_cli_verifies_report_without_replacing_it(service, tmp_path):
+    from scripts.compare_access_policy import main
+
+    current_path = tmp_path / "current.json"
+    request_path = tmp_path / "request.json"
+    report_path = tmp_path / "report.json"
+    current_path.write_text(service.policy.model_dump_json(), encoding="utf-8")
+    documents, vault = service.policy.resources
+    candidate = service.policy.model_copy(update={"resources": [
+        documents, vault.model_copy(update={"require_mfa": False}),
+    ]})
+    request = PolicyComparisonRequest(
+        candidate_policy=candidate, events=[event()], evaluated_at=NOW,
+        expected_current_policy_sha256=service.policy_digest,
+    )
+    request_path.write_text(request.model_dump_json(), encoding="utf-8")
+    inputs = ["--current", str(current_path), "--request", str(request_path)]
+    outputs = ["--output", str(report_path)]
+    assert main(inputs + outputs) == 0
+    previous = report_path.read_bytes()
+    verification = ["--verify", str(report_path)]
+    assert main(inputs + verification) == 0
+    assert main(inputs + outputs) == 2
+    legacy = json.loads(previous)
+    assert legacy["resource_changes"][0].pop("relaxed_controls") == ["MFA_REQUIREMENT_REMOVED"]
+    report_path.write_text(json.dumps(legacy), encoding="utf-8")
+    assert main(inputs + verification) == 0
+    legacy["resource_changes"][0]["relaxed_controls"] = []
+    report_path.write_text(json.dumps(legacy), encoding="utf-8")
+    assert main(inputs + verification) == 1
+    report_path.write_bytes(previous)
+    request_path.write_text(request.model_copy(update={
+        "evaluated_at": NOW + timedelta(seconds=1),
+    }).model_dump_json(), encoding="utf-8")
+    assert main(inputs + verification) == 1
+    assert report_path.read_bytes() == previous
+
+
+def test_policy_comparison_matches_fresh_session_decisions_in_two_local_journals(service, tmp_path):
+    current = service.policy
+    candidate = current.model_copy(update={
+        "version": "policy-parity-draft",
+        "resources": [
+            resource.model_copy(update={
+                "max_signal_age_seconds": 180,
+                "roles": ["employee"],
+                "require_mfa": False,
+            }) if resource.resource_id == "zt-demo-documents" else resource
+            for resource in current.resources
+        ],
+    })
+    candidate_file = tmp_path / "candidate.json"
+    candidate_file.write_text(candidate.model_dump_json(), encoding="utf-8")
+    isolated = ZeroTrustOperations(tmp_path / "candidate.sqlite3", candidate_file)
+    events = [
+        event(f"policy-case-{index:02}", when=NOW + timedelta(seconds=offset), **updates)
+        for index, (offset, updates) in enumerate([
+            (0, {}),
+            (-179, {}),
+            (-180, {}),
+            (-299, {}),
+            (-300, {}),
+            (30, {}),
+            (31, {}),
+            (0, {"auth_context": {"mfa": "unknown"}}),
+            (0, {"auth_context": {"mfa": "failed", "failed_attempts": 1}}),
+            (0, {"auth_context": {"authentication_result": "failure"}}),
+            (0, {"auth_context": {"authentication_result": "unknown"}}),
+            (0, {"device": {"managed": False}}),
+            (0, {"device": {"security_posture": "at_risk"}}),
+            (0, {"device": {"security_posture": "unknown"}}),
+            (0, {"device": {"security_posture": "compromised"}}),
+            (0, {"user": {"active": False}}),
+            (0, {"user": {"role": "guest"}}),
+            (0, {"user": {"role": "administrator"}}),
+            (0, {"action": "ADMIN"}),
+            (0, {"action": "DOWNLOAD"}),
+            (0, {"network": {"location_anomaly": True}}),
+            (0, {"network": {"access_method": "vpn"}}),
+            (0, {"resource": {"resource_id": "zt-demo-vault"}}),
+            (0, {"resource": {"resource_id": "not-registered"}}),
+        ])
+    ]
+    preview = compare_policy(current, PolicyComparisonRequest(
+        candidate_policy=candidate, events=events, evaluated_at=NOW,
+    ))
+    assert preview.compared == 24
+    assert preview.newly_allowed == 2
+    assert preview.no_longer_allowed == 3
+    assert service.integrity()["verified_entries"] == isolated.integrity()["verified_entries"] == 0
+    by_id = {item.event_id: item for item in preview.entries}
+    for observed in events:
+        row = by_id[observed.event_id]
+        for journal, decision in [(service, row.current), (isolated, row.candidate)]:
+            actual = evaluate(journal, observed, session_id=observed.event_id).session
+            assert actual.decision == decision.decision
+            assert actual.reason_codes == decision.reason_codes
+            assert actual.risk_score == decision.risk_score
+            assert actual.matched_rule_ids == decision.matched_rule_ids
+            assert actual.grant_expires_at == decision.projected_grant_expires_at
 
 
 def test_api_closed_loop_and_viewer_cannot_evaluate():

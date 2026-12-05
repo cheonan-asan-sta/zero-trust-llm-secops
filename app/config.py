@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     hybrid_confidence_threshold: float = Field(default=0.85, ge=0.5, le=1)
     hybrid_review_all: bool = False
     hybrid_llm_timeout_seconds: float = Field(default=2.5, ge=0.5, le=30)
+    hybrid_provider_failure_threshold: int = Field(default=0, ge=0, le=20)
+    hybrid_provider_cooldown_seconds: float = Field(default=30, ge=1, le=300)
     audit_log_path: Path = Path("runtime/audit.jsonl")
     case_log_path: Path = Path("runtime/cases.jsonl")
     outbox_log_path: Path = Path("runtime/integration-outbox.jsonl")
@@ -64,6 +66,9 @@ class Settings(BaseSettings):
     oidc_audience: str | None = None
     oidc_jwks_url: str | None = None
     oidc_revoked_subjects_path: Path | None = None
+    oidc_logout_db_path: Path | None = None
+    oidc_logout_client_id: str | None = Field(default=None, min_length=1, max_length=256)
+    oidc_logout_access_lifetime_seconds: int = Field(default=600, ge=60, le=3600)
     oidc_roles_claim: str = Field(default="roles", min_length=1, max_length=64)
     oidc_tenant_claim: str = Field(default="tenant_id", min_length=1, max_length=64)
     allowed_hosts: str = "127.0.0.1,localhost,testserver"
@@ -139,6 +144,11 @@ class Settings(BaseSettings):
             raise ValueError("incomplete retry output limit must exceed the initial limit")
         if self.app_environment == "production" and self.auth_mode == "disabled":
             raise ValueError("production requires api_key or oidc authentication")
+
+        if (self.oidc_logout_db_path is None) != (self.oidc_logout_client_id is None):
+            raise ValueError("OIDC back-channel logout requires both a database and a client ID")
+        if self.oidc_logout_db_path is not None and self.auth_mode != "oidc":
+            raise ValueError("OIDC back-channel logout requires OIDC authentication")
 
         if self.auth_mode == "api_key":
             digest = self.api_key_sha256.get_secret_value() if self.api_key_sha256 else ""

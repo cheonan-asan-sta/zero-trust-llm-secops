@@ -1,0 +1,424 @@
+{
+  "after": {
+    "accuracy": 0.8932609014828953,
+    "f1": 0.9128140552857229,
+    "false_positive_rate": 0.18988354520401812,
+    "fn": 772,
+    "fp": 2136,
+    "inference_errors": 171,
+    "population": 27244,
+    "precision": 0.8769514372947751,
+    "recall": 0.951734917161613,
+    "tn": 9113,
+    "tp": 15223
+  },
+  "baseline_sha256": "c650199c46fdc1354473ab3ff415b3b661bbeda0d2c41ec2d98c7bb0eec8c712",
+  "before": {
+    "accuracy": 0.8872412274262222,
+    "f1": 0.9074420006025912,
+    "false_positive_rate": 0.18988354520401812,
+    "fn": 936,
+    "fp": 2136,
+    "inference_errors": 190,
+    "population": 27244,
+    "precision": 0.8757778423960454,
+    "recall": 0.9414817130353236,
+    "tn": 9113,
+    "tp": 15059
+  },
+  "diagnostic_counts": {
+    "observation_multiple_file_names": {
+      "threat/review_remaining": 105
+    },
+    "observation_structured_table": {
+      "threat/review_remaining": 105
+    },
+    "observation_wrapped_process_identity": {
+      "normal/review_remaining": 1,
+      "threat/review_remaining": 1
+    },
+    "runtime_configuration_table": {
+      "threat/review_remaining": 105
+    },
+    "structured_private_config": {
+      "threat/already_detected": 4,
+      "threat/review_remaining": 9
+    },
+    "structured_private_file_listing": {
+      "normal/already_detected": 4
+    },
+    "structured_process_identity": {
+      "threat/review_remaining": 30
+    },
+    "structured_system_accounts": {
+      "normal/already_detected": 5,
+      "threat/already_detected": 5,
+      "threat/review_remaining": 20
+    }
+  },
+  "frozen_artifact_sha256": {
+    "diagnostics.json": "50222fcaf26707755e6e644cd52e5e53f901a89ad414d0cbad11a37cace3a7ec",
+    "plan.json": "36758234ca9516543eed0568a107f97152a8d757cc722750532e3891299cf29b",
+    "predictions.json": "7fdc91787043c7e141bfeb7ac910c8533d75beba2d49a699d8a45ca786ec9574",
+    "result.json": "00182d1bd42896fc6be38b6fbfd24aedda6d5efab0d24e5563d7dfedf2e5a402",
+    "seal.json": "f33e0d509cff473641279fd7445d5277643e07ba130c6db3678bd3f9839e939e"
+  },
+  "largest_missed_shapes": [
+    [
+      "plugin_program|GET|no_query|empty|200|data_table",
+      {
+        "fn": 123
+      }
+    ],
+    [
+      "plugin_program|GET|no_query|empty|200|other",
+      {
+        "fn": 114,
+        "tn": 1,
+        "tp": 4
+      }
+    ],
+    [
+      "plugin_program|GET|text+uri|empty|misc-or-missing|other",
+      {
+        "fn": 82
+      }
+    ],
+    [
+      "plugin_program|GET|text|empty|200|other",
+      {
+        "fn": 69,
+        "fp": 35,
+        "tn": 16,
+        "tp": 54
+      }
+    ],
+    [
+      "wp_ajax|POST|no_query|body|200|missing",
+      {
+        "fn": 68,
+        "fp": 80,
+        "tn": 347,
+        "tp": 492
+      }
+    ],
+    [
+      "site_root|POST|word|body|200|other",
+      {
+        "fn": 60,
+        "tn": 51
+      }
+    ],
+    [
+      "plugin_program|GET|text|empty|200|json",
+      {
+        "fn": 41,
+        "tp": 18
+      }
+    ],
+    [
+      "plugin_program|GET|text+uri|empty|200|other",
+      {
+        "fn": 40
+      }
+    ],
+    [
+      "wp_ajax|GET|text|empty|200|missing",
+      {
+        "fn": 40,
+        "tn": 1,
+        "tp": 2315
+      }
+    ],
+    [
+      "plugin_program|GET|no_query|empty|200|missing",
+      {
+        "fn": 38,
+        "tn": 23
+      }
+    ],
+    [
+      "wp_content_other|GET|text|empty|200|other",
+      {
+        "fn": 38,
+        "tp": 8
+      }
+    ],
+    [
+      "plugin_program|GET|text+uri|empty|misc-or-missing|missing",
+      {
+        "fn": 36
+      }
+    ],
+    [
+      "plugin_other|GET|no_query|empty|200|missing",
+      {
+        "fn": 23,
+        "fp": 33,
+        "tn": 4424
+      }
+    ],
+    [
+      "plugin_program|GET|empty+text|empty|200|other",
+      {
+        "fn": 22
+      }
+    ],
+    [
+      "plugin_program|GET|empty+text+uri|empty|misc-or-missing|missing",
+      {
+        "fn": 18
+      }
+    ],
+    [
+      "plugin_program|GET|uri|empty|misc-or-missing|missing",
+      {
+        "fn": 17
+      }
+    ],
+    [
+      "plugin_program|GET|no_query|empty|misc-or-missing|missing",
+      {
+        "fn": 16,
+        "fp": 1
+      }
+    ],
+    [
+      "wp_ajax|GET|empty+text|empty|200|missing",
+      {
+        "fn": 16,
+        "tp": 670
+      }
+    ],
+    [
+      "plugin_program|GET|text+uri|empty|200|json",
+      {
+        "fn": 13
+      }
+    ],
+    [
+      "plugin_program|GET|uri+word|empty|misc-or-missing|other",
+      {
+        "fn": 12
+      }
+    ],
+    [
+      "wp_admin|GET|int+text+word|empty|302|missing",
+      {
+        "fn": 10,
+        "tp": 20
+      }
+    ],
+    [
+      "wp_content_other|GET|no_query|empty|200|other",
+      {
+        "fn": 9,
+        "tp": 4
+      }
+    ],
+    [
+      "other_php|GET|text|empty|301|missing",
+      {
+        "fn": 6,
+        "tp": 102
+      }
+    ],
+    [
+      "plugin_program|GET|text|empty|200|data_table",
+      {
+        "fn": 6
+      }
+    ],
+    [
+      "plugin_program|GET|text|empty|misc-or-missing|missing",
+      {
+        "fn": 5,
+        "tp": 8
+      }
+    ],
+    [
+      "other_php|GET|int+text|empty|500|other",
+      {
+        "fn": 4,
+        "tp": 8226
+      }
+    ]
+  ],
+  "misses_before_by_family_and_route": {
+    "other": {
+      "normal/fp": 180,
+      "normal/tn": 103
+    },
+    "other_php": {
+      "normal/fp": 6,
+      "normal/tn": 30,
+      "rce/fn": 1,
+      "sqli/fn": 1,
+      "sqli/tp": 347,
+      "xss/fn": 10,
+      "xss/tp": 8446
+    },
+    "plugin_other": {
+      "normal/fp": 170,
+      "normal/tn": 5142,
+      "rce/fn": 19,
+      "xss/fn": 4
+    },
+    "plugin_program": {
+      "fileinclusion-ldf/fn": 366,
+      "fileinclusion-ldf/tp": 88,
+      "normal/fp": 37,
+      "normal/tn": 47,
+      "rce/fn": 292,
+      "rce/tp": 4
+    },
+    "site_root": {
+      "normal/fp": 289,
+      "normal/tn": 1464,
+      "rce/fn": 60
+    },
+    "wp_admin": {
+      "fileinclusion-ldf/fn": 10,
+      "fileinclusion-ldf/tp": 254,
+      "normal/fp": 54,
+      "normal/tn": 619,
+      "sqli/tp": 264
+    },
+    "wp_ajax": {
+      "normal/fp": 1355,
+      "normal/tn": 777,
+      "rce/fn": 115,
+      "rce/tp": 3470,
+      "sqli/tp": 2110,
+      "xss/fn": 9,
+      "xss/tp": 56
+    },
+    "wp_content_other": {
+      "normal/fp": 19,
+      "normal/tn": 112,
+      "rce/fn": 49,
+      "rce/tp": 20
+    },
+    "wp_login": {
+      "normal/fp": 10,
+      "normal/tn": 77
+    },
+    "wp_static_core": {
+      "normal/fp": 16,
+      "normal/tn": 742
+    }
+  },
+  "other_trials": {
+    "first_response_detector_transitions": {
+      "lost_existing_detections": 0,
+      "new_false_positives": 0,
+      "recovered_threats": 134,
+      "removed_false_positives": 0
+    },
+    "multipart_request_transitions": {
+      "lost_existing_detections": 0,
+      "new_false_positives": 0,
+      "recovered_threats": 0,
+      "removed_false_positives": 0
+    },
+    "research_commit": "6605a5d26ef0c6c9e7789f001eaedaffad71846c"
+  },
+  "previous_extra_commit": "2c2565b",
+  "rejected_broad_identity_candidate": {
+    "observed_identity_shapes": {
+      "joined_input_shapes": {
+        "pre/query/unalerted/observed_code": {
+          "normal": 1,
+          "threat": 1
+        },
+        "raw/no_query/unalerted/observed_code": {
+          "threat": 26
+        },
+        "raw/query/undecided/missing_code": {
+          "threat": 4
+        }
+      },
+      "prespecified_input_shapes": {
+        "missing_code": {
+          "threat": 4
+        },
+        "no_query": {
+          "threat": 26
+        },
+        "observed_code": {
+          "normal": 1,
+          "threat": 27
+        },
+        "pre": {
+          "normal": 1,
+          "threat": 1
+        },
+        "query": {
+          "normal": 1,
+          "threat": 5
+        },
+        "raw": {
+          "threat": 30
+        },
+        "unalerted": {
+          "normal": 1,
+          "threat": 27
+        },
+        "undecided": {
+          "threat": 4
+        }
+      }
+    },
+    "result_sha256": "ce73bc8353d9f9f9292b5bedb62490632234acd55b887587c4296f83e98cd649",
+    "transitions": {
+      "lost_existing_detections": 0,
+      "new_false_positives": 1,
+      "recovered_threats": 165,
+      "removed_false_positives": 0
+    }
+  },
+  "required_thresholds": {
+    "f1_min": 0.95,
+    "false_positive_rate_max": 0.05,
+    "precision_min": 0.95,
+    "recall_min": 0.95
+  },
+  "scope": "Previously examined temporal WordPress cohort, passive response-only detection evidence; no archived requests were sent or executed.",
+  "source_sha256": "f959c79e185502b03206f6fdeb29306a65571394c2f009dda503d43ba306d16d",
+  "standard_report_sha256": "4a0b38aecb250362a4ff9c35944241ed8bc43a0e0f40ca945a477e33d4a5384b",
+  "target_check": {
+    "all_targets": false,
+    "counts": {
+      "fn": 772,
+      "fp": 2136,
+      "tn": 9113,
+      "tp": 15223
+    },
+    "false_positives_to_clear_at_minimum_new_detections": 1574,
+    "minimum_false_positives_to_clear_even_if_all_threats_found": 1574,
+    "minimum_new_detections_for_recall": 0,
+    "population": 27244,
+    "targets": {
+      "f1": false,
+      "false_positive_rate": false,
+      "precision": false,
+      "recall": true
+    }
+  },
+  "transition_counts": {
+    "lost_existing_detections": 0,
+    "new_false_positives": 0,
+    "recovered_threats": 164,
+    "removed_false_positives": 0
+  },
+  "validation": {
+    "actual_local_php_configuration_observed": true,
+    "actual_local_posix_identity_and_html_control_verified": true,
+    "focused_tests_passed": 106,
+    "previous_admin_alerts_preserved": 31,
+    "provider_calls": 0,
+    "requests_replayed": 0,
+    "rows_compared": 27244,
+    "windows_and_wsl_predictions_and_scores_identical": true
+  }
+}

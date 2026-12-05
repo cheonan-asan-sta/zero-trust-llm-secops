@@ -5,6 +5,7 @@ import hmac
 import json
 import secrets
 from contextlib import contextmanager
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -14,7 +15,7 @@ from app.continuous_signal_models import (
     SessionProofObservation,
     SignedContinuousSignal,
 )
-from app.models import ResourceContext
+from app.models import ResourceContext, SecurityEvent
 from app.security import Principal
 from app.services import policy_journal
 from app.services.ocsf import get_ocsf_normalizer
@@ -24,8 +25,10 @@ from app.services.trusted_signals import SignalVerifier, VerifiedSignal, canonic
 from app.zero_trust_models import (
     MAX_EVALUATION_VERSION,
     MAX_SECURITY_VERSION,
+    CurrentPolicyGrantInventory,
     ProtectedAccessRequest,
     ProtectedAccessResult,
+    ResourcePolicy,
     SessionDecision,
     SessionEvaluationRequest,
     SessionEvaluationResult,
@@ -154,6 +157,136 @@ def _validate_security_transition(previous, current, entry):
         raise ValueError("security-only decision does not strengthen restrictions")
 
 
+@dataclass
+class PolicySignals:
+    risk: int
+    reasons: list[str]
+    evidence: list[str]
+    matched: list[str]
+    deny: bool
+    hold: bool
+    step_up: bool
+
+
+def session_policy_decision(deny: bool, hold: bool, step_up: bool):
+    if deny:
+        return "DENY"
+    if hold:
+        return "HOLD"
+    return "STEP_UP" if step_up else "ALLOW"
+
+
+def session_grant_expiry(
+    resource: ResourcePolicy, observed_at: datetime, now: datetime,
+    proof: VerifiedSignal | None,
+) -> datetime:
+    expires = min(
+        now + timedelta(seconds=resource.grant_ttl_seconds),
+        observed_at + timedelta(seconds=resource.max_signal_age_seconds),
+    )
+    return min(expires, proof.expires_at) if proof else expires
+
+
+def evaluate_policy_signals(
+    event: SecurityEvent,
+    resource: ResourcePolicy | None,
+    now: datetime,
+    *,
+    previous: SessionDecision | None = None,
+    signed: bool = False,
+) -> PolicySignals:
+    """Score policy signals without opening the journal or issuing credentials."""
+    reasons = []
+    evidence = []
+    matched = []
+    risk = 0
+    deny = False
+    hold = False
+    step_up = False
+    if previous and previous.status == "REVOKED":
+        deny = True
+        reasons.append("SESSION_ALREADY_REVOKED")
+    if resource is None:
+        deny = True
+        reasons.append("RESOURCE_NOT_REGISTERED")
+    else:
+        # Server-owned policy, never the caller's sensitivity or required_role.
+        safe_event = event.model_copy(update={"resource": ResourceContext(
+            resource_id=resource.resource_id, resource_type=resource.resource_type,
+            sensitivity=resource.sensitivity,
+        )})
+        assessment = RuleBasedAnalyzer().assess(safe_event)
+        scope_permitted = event.user.role in resource.roles and event.action in resource.actions
+        # For a verified subject the server-owned role list is stronger
+        # evidence than Sigma's comparison with the empty required_role.
+        detection = get_sigma_engine().evaluate(
+            get_ocsf_normalizer().normalize(safe_event),
+            verified_admin_scope=signed and scope_permitted and event.action == "ADMIN",
+        )
+        matched = [match.rule_id for match in detection.matches]
+        risk = max(assessment.risk_score, max(
+            ({"critical": 75, "high": 50, "medium": 25}.get(match.level.value, 0)
+             for match in detection.matches), default=0,
+        ))
+        evidence = assessment.evidence
+        if not scope_permitted:
+            deny = True
+            reasons.append("RESOURCE_SCOPE_DENIED")
+        if resource.require_managed and not event.device.managed:
+            deny = True
+            reasons.append("MANAGED_DEVICE_REQUIRED")
+        age = (now - event.timestamp).total_seconds()
+        if age >= resource.max_signal_age_seconds or age < -30:
+            hold = True
+            reasons.append("SIGNAL_EXPIRED_OR_FUTURE")
+        if resource.require_mfa and event.auth_context.mfa != "success":
+            step_up = True
+            reasons.append("FRESH_MFA_REQUIRED")
+    if not event.user.active or event.auth_context.authentication_result == "failure":
+        deny = True
+        reasons.append("IDENTITY_DENIED")
+    if event.device.security_posture == "compromised":
+        deny = True
+        reasons.append("DEVICE_COMPROMISED")
+    if event.auth_context.authentication_result == "unknown" or event.device.security_posture == "unknown":
+        hold = True
+        reasons.append("SIGNAL_INCOMPLETE")
+    if previous:
+        risk = max(risk, max(previous.risk_score - 10, 0))
+        if previous.source_ip != event.network.ip:
+            step_up = True
+            reasons.append("NETWORK_CONTEXT_CHANGED")
+    if risk >= 50:
+        deny = True
+        reasons.append("HIGH_RISK")
+    elif risk >= 25 or event.device.security_posture == "at_risk":
+        step_up = True
+        reasons.append("ELEVATED_RISK")
+    return PolicySignals(risk, reasons, evidence, matched, deny, hold, step_up)
+
+
+@contextmanager
+def _checked_policy_transaction(path: Path, limits: JournalLimits, *, write: bool):
+    try:
+        with policy_journal.transaction(path, limits, write=write) as transaction:
+            latest = {}
+            for entry in transaction[1]:
+                if entry["kind"] == "decision":
+                    current = SessionDecision.model_validate(entry["session"])
+                    key = (current.tenant_id, current.session_id)
+                    _validate_security_transition(latest.get(key), current, entry)
+                    latest[key] = current
+                elif entry["kind"] == "observation":
+                    ObservationApplication.model_validate(entry)
+                elif entry["kind"] != "access":
+                    raise JournalUnavailable("unknown journal entry")
+            yield transaction, latest
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        if isinstance(exc, SessionConflict):
+            raise
+        raise JournalUnavailable("zero trust journal is unavailable") from exc
+
+
 class ZeroTrustOperations:
     """SQLite transactions serialize decisions, revocations and single-use resource access.
 
@@ -177,25 +310,9 @@ class ZeroTrustOperations:
         policy_journal.initialize(path, self.journal_limits)
 
     @contextmanager
-    def _transaction(self):
-        try:
-            with policy_journal.transaction(self.path, self.journal_limits) as transaction:
-                latest = {}
-                for entry in transaction[1]:
-                    if entry["kind"] == "decision":
-                        current = SessionDecision.model_validate(entry["session"])
-                        key = (current.tenant_id, current.session_id)
-                        _validate_security_transition(latest.get(key), current, entry)
-                        latest[key] = current
-                    elif entry["kind"] == "observation":
-                        ObservationApplication.model_validate(entry)
-                    elif entry["kind"] != "access":
-                        raise JournalUnavailable("unknown journal entry")
-                yield transaction
-        except (OSError, ValueError, KeyError, TypeError) as exc:
-            if isinstance(exc, SessionConflict):
-                raise
-            raise JournalUnavailable("zero trust journal is unavailable") from exc
+    def _transaction(self, *, write: bool = True):
+        with _checked_policy_transaction(self.path, self.journal_limits, write=write) as (transaction, _):
+            yield transaction
 
     @staticmethod
     def _append(transaction, entry):
@@ -240,14 +357,55 @@ class ZeroTrustOperations:
 
     def sessions(self, principal: Principal, *, limit: int = 100) -> list[SessionDecision]:
         with self._transaction() as (_, entries, _):
-            latest = {}
-            for entry in entries:
-                if entry["kind"] == "decision" and entry["session"]["tenant_id"] == principal.tenant_id:
-                    latest[entry["session"]["session_id"]] = entry["session"]
+            latest = self._tenant_latest(entries, principal.tenant_id)
             return sorted(
-                (SessionDecision.model_validate(value) for value in latest.values()),
+                (SessionDecision.model_validate(entry["session"]) for entry in latest.values()),
                 key=lambda value: (value.evaluated_at, value.session_id), reverse=True,
             )[:limit]
+
+    @staticmethod
+    def _tenant_latest(entries, tenant_id):
+        latest = {}
+        for entry in entries:
+            if entry["kind"] == "decision" and entry["session"]["tenant_id"] == tenant_id:
+                latest[entry["session"]["session_id"]] = entry
+        return latest
+
+    def current_policy_grants(self, principal: Principal, *, now: datetime | None = None) -> CurrentPolicyGrantInventory:
+        """Count a tenant's unused grants from the validated, read-only journal snapshot."""
+        with _checked_policy_transaction(self.path, self.journal_limits, write=False) as ((_, entries, _), validated):
+            measured_at = now or datetime.now(UTC)
+            digest = self.policy_digest
+            consumed = {entry.get("grant_hash") for entry in entries if entry["kind"] == "access" and entry.get("allowed")}
+            latest = self._tenant_latest(entries, principal.tenant_id)
+            sources = None
+            verified, demo, earliest = 0, 0, None
+            for session_id, entry in latest.items():
+                grant_hash = entry.get("grant_hash")
+                if not grant_hash or grant_hash in consumed:
+                    continue
+                session = validated[(principal.tenant_id, session_id)]
+                expires = session.grant_expires_at
+                if (session.decision != "ALLOW" or session.status != "ACTIVE"
+                        or session.policy_digest_sha256 != digest or expires is None
+                        or not session.evaluated_at <= measured_at < expires
+                        or (session.signal_expires_at is not None and session.signal_expires_at <= measured_at)):
+                    continue
+                if session.signal_trust == "verified_source":
+                    if sources is None:
+                        sources = self.signal_verifier.current_source_digests(measured_at)
+                    key = (principal.tenant_id, session.signal_source_id, session.signal_key_id)
+                    if not session.signal_source_digest or sources.get(key) != session.signal_source_digest:
+                        continue
+                    verified += 1
+                else:
+                    demo += 1
+                if earliest is None or expires < earliest:
+                    earliest = expires
+            return CurrentPolicyGrantInventory(
+                policy_digest_sha256=digest, measured_at=measured_at, verified_grants=verified,
+                demo_grants=demo, earliest_expires_at=earliest,
+            )
 
     def history(self, session_id: str, principal: Principal) -> list[SessionDecision]:
         with self._transaction() as (_, entries, _):
@@ -686,72 +844,11 @@ class ZeroTrustOperations:
             if previous and event.timestamp <= previous.observed_at:
                 raise SessionConflict("out-of-order event requires explicit replay reconciliation")
             resource = self.resources.get(event.resource.resource_id)
-            reasons = []
-            evidence = []
-            matched = []
-            risk = 0
-            deny = False
-            hold = False
-            step_up = False
-            if previous and previous.status == "REVOKED":
-                deny = True
-                reasons.append("SESSION_ALREADY_REVOKED")
-            if resource is None:
-                deny = True
-                reasons.append("RESOURCE_NOT_REGISTERED")
-            else:
-                # Server-owned policy, never the caller's sensitivity or required_role.
-                safe_event = event.model_copy(update={"resource": ResourceContext(
-                    resource_id=resource.resource_id, resource_type=resource.resource_type,
-                    sensitivity=resource.sensitivity,
-                )})
-                assessment = RuleBasedAnalyzer().assess(safe_event)
-                scope_permitted = event.user.role in resource.roles and event.action in resource.actions
-                # For a verified subject the server-owned role list is stronger
-                # evidence than Sigma's comparison with the empty required_role.
-                detection = get_sigma_engine().evaluate(
-                    get_ocsf_normalizer().normalize(safe_event),
-                    verified_admin_scope=proof is not None and scope_permitted and event.action == "ADMIN",
-                )
-                matched = [match.rule_id for match in detection.matches]
-                risk = max(assessment.risk_score, max(
-                    ({"critical": 75, "high": 50, "medium": 25}.get(match.level.value, 0)
-                     for match in detection.matches), default=0,
-                ))
-                evidence = assessment.evidence
-                if not scope_permitted:
-                    deny = True
-                    reasons.append("RESOURCE_SCOPE_DENIED")
-                if resource.require_managed and not event.device.managed:
-                    deny = True
-                    reasons.append("MANAGED_DEVICE_REQUIRED")
-                age = (now - event.timestamp).total_seconds()
-                if age >= resource.max_signal_age_seconds or age < -30:
-                    hold = True
-                    reasons.append("SIGNAL_EXPIRED_OR_FUTURE")
-                if resource.require_mfa and event.auth_context.mfa != "success":
-                    step_up = True
-                    reasons.append("FRESH_MFA_REQUIRED")
-            if not event.user.active or event.auth_context.authentication_result == "failure":
-                deny = True
-                reasons.append("IDENTITY_DENIED")
-            if event.device.security_posture == "compromised":
-                deny = True
-                reasons.append("DEVICE_COMPROMISED")
-            if event.auth_context.authentication_result == "unknown" or event.device.security_posture == "unknown":
-                hold = True
-                reasons.append("SIGNAL_INCOMPLETE")
-            if previous:
-                risk = max(risk, max(previous.risk_score - 10, 0))
-                if previous.source_ip != event.network.ip:
-                    step_up = True
-                    reasons.append("NETWORK_CONTEXT_CHANGED")
-            if risk >= 50:
-                deny = True
-                reasons.append("HIGH_RISK")
-            elif risk >= 25 or event.device.security_posture == "at_risk":
-                step_up = True
-                reasons.append("ELEVATED_RISK")
+            evaluated = evaluate_policy_signals(
+                event, resource, now, previous=previous, signed=proof is not None
+            )
+            reasons = evaluated.reasons
+            deny, hold, step_up = evaluated.deny, evaluated.hold, evaluated.step_up
             observation_restriction = self._observation_restriction(
                 entries, principal.tenant_id, event.user.user_id, event.device.device_id, event.resource.resource_id,
             )
@@ -773,7 +870,7 @@ class ZeroTrustOperations:
                     reasons.append("SIGNED_MFA_CHALLENGE_REQUIRED")
             elif proof and proof.challenge_id is not None:
                 raise SessionConflict("no outstanding challenge for this proof")
-            decision = "DENY" if deny else "HOLD" if hold else "STEP_UP" if step_up else "ALLOW"
+            decision = session_policy_decision(deny, hold, step_up)
             status = {"DENY": "REVOKED", "HOLD": "HELD", "STEP_UP": "STEP_UP_REQUIRED", "ALLOW": "ACTIVE"}[decision]
             challenge_id = None
             challenge_expires = None
@@ -789,21 +886,16 @@ class ZeroTrustOperations:
                     challenge_id = secrets.token_urlsafe(32)
                     challenge_expires = now + timedelta(seconds=120)
             token = secrets.token_urlsafe(32) if decision == "ALLOW" else None
-            expires = min(
-                now + timedelta(seconds=resource.grant_ttl_seconds),
-                event.timestamp + timedelta(seconds=resource.max_signal_age_seconds),
-            ) if token else None
-            if expires and proof:
-                expires = min(expires, proof.expires_at)
+            expires = session_grant_expiry(resource, event.timestamp, now, proof) if token else None
             session = SessionDecision(
                 session_id=request.session_id, tenant_id=principal.tenant_id,
                 operator_id=principal.subject, user_id=event.user.user_id,
                 device_id=event.device.device_id, source_ip=event.network.ip,
                 version=expected + 1, event_id=event.event_id, observed_at=event.timestamp,
                 evaluated_at=now, resource_id=event.resource.resource_id, action=event.action,
-                decision=decision, status=status, risk_score=risk,
-                reason_codes=reasons or ["POLICY_SATISFIED"], evidence=evidence,
-                matched_rule_ids=matched, policy_version=self.policy.version,
+                decision=decision, status=status, risk_score=evaluated.risk,
+                reason_codes=reasons or ["POLICY_SATISFIED"], evidence=evaluated.evidence,
+                matched_rule_ids=evaluated.matched, policy_version=self.policy.version,
                 policy_digest_sha256=self.policy_digest, input_digest_sha256=digest,
                 grant_expires_at=expires,
                 signal_trust=trust, signal_source_id=proof.source_id if proof else None,

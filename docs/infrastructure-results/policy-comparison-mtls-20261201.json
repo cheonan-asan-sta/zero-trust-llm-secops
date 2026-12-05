@@ -1,0 +1,1 @@
+{"authenticated_signed_comparison_succeeded": true, "journal_entries_after_comparison": 0, "live_model_api_calls": 0, "missing_client_certificate_rejected": true, "recognized_certificate_requires_separate_analyst_credential": true, "scope": "direct_loopback_uvicorn_tls", "unregistered_client_certificate_rejected": true}

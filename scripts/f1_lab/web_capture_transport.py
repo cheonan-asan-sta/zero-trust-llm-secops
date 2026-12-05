@@ -12,12 +12,12 @@ from scripts.f1_lab.web_evidence_ledger import require
 
 
 @contextmanager
-def loopback_http(app):
+def loopback_http(app, *, http='auto'):
     require(get_settings().app_environment in {'local','test'},'web_capture_transport_local_only')
     listener = socket.socket(socket.AF_INET,socket.SOCK_STREAM)
     listener.bind(('127.0.0.1',0))
     port = listener.getsockname()[1]
-    server = uvicorn.Server(uvicorn.Config(app,host='127.0.0.1',port=port,access_log=False,log_level='critical',
+    server = uvicorn.Server(uvicorn.Config(app,host='127.0.0.1',port=port,http=http,access_log=False,log_level='critical',
         proxy_headers=False,lifespan='off',ws='none',timeout_keep_alive=1))
     worker = threading.Thread(target=server.run,kwargs={'sockets':[listener]},daemon=True)
     worker.start()

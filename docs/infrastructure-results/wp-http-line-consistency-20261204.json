@@ -1,0 +1,61 @@
+{
+  "fixed_rows_compared": 27244,
+  "gate_sha256": "8f8d72df4aac6539b5e06a273c8b2a1180679a65e6da0e794353f760608b7ab9",
+  "plan": {
+    "admitted_profiles": [],
+    "baseline_sha256": "c650199c46fdc1354473ab3ff415b3b661bbeda0d2c41ec2d98c7bb0eec8c712",
+    "candidate_changes": 0,
+    "early_support": {
+      "fit": {},
+      "validation_a": {},
+      "validation_b": {}
+    },
+    "field_coverage": {
+      "calibration": {
+        "bounded_request_line": 20985,
+        "parsed_request_line": 20985,
+        "response_protocol_available": 20985,
+        "response_version_only": 20985
+      },
+      "evaluation": {
+        "bounded_request_line": 27244,
+        "no_separate_status": 198,
+        "parsed_request_line": 27244,
+        "response_protocol_available": 27244,
+        "response_version_only": 27046
+      },
+      "fit": {
+        "bounded_request_line": 59608,
+        "parsed_request_line": 59608,
+        "response_protocol_available": 59608,
+        "response_version_only": 59608
+      }
+    },
+    "partition_sha256": "595a9bc03c4353c2bb3333ddc9708a4e62e44181fcf6de5b6eddf1138544c7af",
+    "provider_calls": 0,
+    "requests_replayed": 0,
+    "runner_sha256": "bcd9e5ed0ac93cecccb3f9552d998efea94653c606274ebf9481bf2c4b63057c",
+    "source_sha256": "f959c79e185502b03206f6fdeb29306a65571394c2f009dda503d43ba306d16d",
+    "target_labels_opened": false
+  },
+  "research_commit": "5447bc4",
+  "response_column_validation": {
+    "coverage": {
+      "body_digit_prefix": 11,
+      "body_empty": 103,
+      "body_other_text": 67,
+      "body_php_tag_start": 17,
+      "proto_sentinel": 198,
+      "records": 198
+    },
+    "distinct_protocol_values": 1,
+    "source_sha256": "f959c79e185502b03206f6fdeb29306a65571394c2f009dda503d43ba306d16d",
+    "target_labels_opened": false
+  },
+  "seal": {
+    "plan_sha256": "9a71c95b1425c3eade94f9b10cd6836f3230556d44a83f41a6d9eeed3efceb3e",
+    "prediction_sha256": "264ee55fc20fba3699575f1dfd0477e08d3acf84ac2d5b03efd527f1fca3327e"
+  },
+  "synthetic_checks_passed": 4,
+  "windows_wsl_match": true
+}

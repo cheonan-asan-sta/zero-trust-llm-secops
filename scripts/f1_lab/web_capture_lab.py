@@ -47,7 +47,8 @@ ALLOW_PATH, DENY_PATH = '/media/uploads/allowed.php', '/media/uploads/denied.php
 
 class LocalWebCaptureLab:
     def __init__(self, directory, baseline, *, fault_denied_execution=False, max_body_bytes=1048576,
-                 max_records=1000, tenant_id='capture-lab', subject='web-user', redirect_scope=None):
+                 max_records=1000, tenant_id='capture-lab', subject='web-user', redirect_scope=None,
+                 observe_parameter_references=False, observe_encoded_targets=False):
         require(get_settings().app_environment in {'local','test'} and type(fault_denied_execution) is bool,
                 'web_capture_lab_local_only')
         self.directory = Path(directory)
@@ -101,7 +102,8 @@ class LocalWebCaptureLab:
         self.ledger = CheckpointedWebLedger(source.database,source.control,checkpoint_path,self.checkpoint['sha256'])
         model = DurableWebRisk(VerifiedWebRisk(baseline,self.bridge),self.ledger)
         self.pipeline = WebCapturePipeline(model,self.operator,self.directory/'captures',server_id='local-http',
-            keys=keys,source_ids={kind:(kind,'key-1') for kind in keys},max_records=max_records)
+            keys=keys,source_ids={kind:(kind,'key-1') for kind in keys},max_records=max_records,
+            observe_parameter_references=observe_parameter_references, observe_encoded_targets=observe_encoded_targets)
         self.app = RequestCaptureMiddleware(self._application,self.pipeline,max_body_bytes=max_body_bytes)
 
     def revoke_session(self):

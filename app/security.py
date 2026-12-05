@@ -18,6 +18,7 @@ from app.api_key_accounts import load_accounts, load_authentication_json
 from app.config import Settings, get_settings
 from app.models import StrictModel
 from app.services.authentication_admission import authentication_slot
+from app.services.oidc_logout_store import LogoutStoreUnavailable, is_revoked
 from app.services.settled_io import settled_io
 
 
@@ -26,13 +27,15 @@ class Role(str, Enum):
     ANALYST = "analyst"
     RESPONDER = "responder"
     ADMIN = "admin"
+    METRICS = "metrics"
 
 
 _ROLE_IMPLICATIONS = {
     Role.VIEWER: {Role.VIEWER},
     Role.ANALYST: {Role.VIEWER, Role.ANALYST},
     Role.RESPONDER: {Role.VIEWER, Role.ANALYST, Role.RESPONDER},
-    Role.ADMIN: set(Role),
+    Role.ADMIN: {Role.VIEWER, Role.ANALYST, Role.RESPONDER, Role.ADMIN},
+    Role.METRICS: {Role.METRICS},
 }
 
 
@@ -86,6 +89,31 @@ def _check_oidc_revocation(settings: Settings, principal: Principal) -> None:
         for row in policy.subjects
     ):
         raise _unauthorized("Caller authority is revoked")
+
+
+def oidc_authority_scope(settings: Settings) -> tuple:
+    return (
+        settings.auth_mode, settings.oidc_issuer, settings.oidc_audience, settings.oidc_jwks_url,
+        settings.oidc_roles_claim, settings.oidc_tenant_claim, settings.oidc_revoked_subjects_path,
+        settings.oidc_logout_db_path, settings.oidc_logout_client_id, settings.oidc_logout_access_lifetime_seconds,
+    )
+
+
+def _check_oidc_session_logout(settings: Settings, principal: Principal) -> None:
+    path = settings.oidc_logout_db_path
+    if path is None:
+        return
+    if principal.oidc_session_id is None:
+        raise _unauthorized("OIDC session is required")
+    try:
+        revoked = is_revoked(
+            path, settings.oidc_issuer, settings.oidc_logout_client_id, principal.oidc_session_id,
+            now=datetime.now(UTC).timestamp(),
+        )
+    except LogoutStoreUnavailable as exc:
+        raise HTTPException(503, "OIDC session revocation state is unavailable") from exc
+    if revoked:
+        raise _unauthorized("Caller session is logged out")
 
 
 @lru_cache(maxsize=8)
@@ -220,16 +248,26 @@ async def _oidc_principal(
         or not _TENANT_PATTERN.fullmatch(tenant_id)
     ):
         raise _unauthorized("Token identity claims are invalid")
-    session_id = claims.get("sid")
+    session = claims.get("sid")
+    session_id = session if isinstance(session, str) and 0 < len(session) <= 128 else None
+    if settings.oidc_logout_db_path is not None:
+        issued_at = claims["iat"]
+        if (
+            session_id is None
+            or claims.get("azp") != settings.oidc_logout_client_id
+            or "events" in claims
+            or type(issued_at) is not int
+            or type(expiration) is not int
+            or not 0 < expiration - issued_at <= settings.oidc_logout_access_lifetime_seconds
+        ):
+            raise _unauthorized("Token is outside the registered OIDC session profile")
     return Principal(
         subject=subject,
         tenant_id=tenant_id,
         roles=roles,
         auth_method="oidc",
         authentication_expires_at=authentication_expires_at,
-        oidc_session_id=session_id
-        if isinstance(session_id, str) and 0 < len(session_id) <= 128
-        else None,
+        oidc_session_id=session_id,
     )
 
 
@@ -271,29 +309,19 @@ async def _resolve_principal(
     else:
         principal = await _oidc_principal(credentials, settings)
 
-        def oidc_scope(value):
-            return (
-                value.oidc_issuer,
-                value.oidc_audience,
-                value.oidc_jwks_url,
-                value.oidc_roles_claim,
-                value.oidc_tenant_claim,
-                value.oidc_revoked_subjects_path,
-            )
-
-        admitted_scope = oidc_scope(settings)
+        admitted_scope = oidc_authority_scope(settings)
         app_state = getattr(request.scope.get("app"), "state", None)
         authority_check = getattr(app_state, "oidc_live_authority", None)
 
         def revalidate_oidc_scope():
             current = get_settings()
             if (
-                current.auth_mode != "oidc"
-                or oidc_scope(current) != admitted_scope
+                oidc_authority_scope(current) != admitted_scope
                 or datetime.now(UTC) >= principal.authentication_expires_at
             ):
                 raise _unauthorized("Caller authentication policy changed or expired")
             _check_oidc_revocation(current, principal)
+            _check_oidc_session_logout(current, principal)
             if getattr(app_state, "oidc_live_authority", None) is not authority_check:
                 raise _unauthorized("Caller authority policy changed during request")
             if authority_check is not None:

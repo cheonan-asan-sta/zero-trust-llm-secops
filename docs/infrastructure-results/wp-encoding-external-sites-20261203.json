@@ -1,0 +1,137 @@
+{
+  "external_seal_sha256": "4149c0d1adccaa9e1efbf37d63cd57b6b4f4f9b236b65088b0809ce9648deab2",
+  "frozen_plan_sha256": "930d8fd00cc9b6e416f73317e3d1d5b93bd801dac47183b6310d3d47cd1fb195",
+  "hits": {
+    "browser_first": {
+      "screen": {
+        "original": {
+          "fp": 126
+        }
+      }
+    },
+    "browser_second": {
+      "screen": {
+        "original": {
+          "fp": 23
+        }
+      }
+    },
+    "browser_third": {
+      "verify": {
+        "original": {
+          "fp": 195
+        }
+      }
+    },
+    "fpad": {
+      "screen": {
+        "original": {
+          "tp": 132
+        },
+        "screened": {
+          "tp": 93
+        }
+      },
+      "verify": {
+        "original": {
+          "tp": 131
+        },
+        "screened": {
+          "tp": 104
+        }
+      }
+    },
+    "fpad-ood": {
+      "screen": {
+        "original": {
+          "tp": 145
+        },
+        "screened": {
+          "tp": 118
+        }
+      },
+      "verify": {
+        "original": {
+          "tp": 145
+        },
+        "screened": {
+          "tp": 122
+        }
+      }
+    },
+    "srbh": {
+      "screen": {
+        "original": {
+          "tp": 7444
+        },
+        "screened": {
+          "tp": 133
+        }
+      },
+      "verify": {
+        "original": {
+          "tp": 7455
+        },
+        "screened": {
+          "tp": 143
+        }
+      }
+    }
+  },
+  "original_profiles": 7,
+  "provider_calls": 0,
+  "scope": "single_signal_disjoint_method_target_groups",
+  "screened_profiles": [
+    "field:129c7be8d03cc970a96ec7ccfbf956a8ca8d3d5f047c9c629bfbf675ded447c3",
+    "field:2c2b74dbe4386ba598afdcccc295086c74b287e09c005ecfb9868f95c77269a6",
+    "field:3dfd521207be5725099ff9626db3189a413558e696088d4c47e38ed707493aaf",
+    "field:aad68f398ab8f82aae69cb27e8766134bbe239602f54d8588496e934415a83e0",
+    "field:d222602efb3badb9e4ed07278e952203f15509b8de427e887ebb6b997e0931cb"
+  ],
+  "screened_sha256": "138fb1c3d68067bbb57c02ca71c1a4c7d9410ae273ba4b88c46543eca6f19b5c",
+  "source_populations": {
+    "browser_first": {
+      "screen": {
+        "normal": 12801
+      }
+    },
+    "browser_second": {
+      "screen": {
+        "normal": 15106
+      }
+    },
+    "browser_third": {
+      "verify": {
+        "normal": 48754
+      }
+    },
+    "fpad": {
+      "screen": {
+        "normal": 1380,
+        "threat": 3269
+      },
+      "verify": {
+        "normal": 1395,
+        "threat": 3233
+      }
+    },
+    "fpad-ood": {
+      "screen": {
+        "threat": 6890
+      },
+      "verify": {
+        "threat": 6901
+      }
+    },
+    "srbh": {
+      "screen": {
+        "normal": 52485,
+        "threat": 91500
+      },
+      "verify": {
+        "normal": 61045,
+        "threat": 95476
+      }
+    }
+  }
+}

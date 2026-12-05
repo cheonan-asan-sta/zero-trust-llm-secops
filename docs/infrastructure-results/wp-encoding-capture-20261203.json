@@ -1,0 +1,61 @@
+{
+  "frozen_plan_sha256": "3d8b6b819ec3049c9ef218dc2c60c704d16503f5c81f4a52fa9a7a18bb09fba7",
+  "implementation_sha256": "e34641cf4a32e7e87d4af742928e4085fa2da7933d7b7760beafeee470c727ba",
+  "provider_calls": 0,
+  "results": {
+    "browser_first": {
+      "all_rows": 12887,
+      "body_present_or_unspecified": 3405,
+      "disagreements": 0,
+      "eligible_bodyless": 9482,
+      "matches": 0
+    },
+    "browser_second": {
+      "all_rows": 15250,
+      "body_present_or_unspecified": 3910,
+      "disagreements": 0,
+      "eligible_bodyless": 11340,
+      "matches": 0
+    },
+    "browser_third": {
+      "all_rows": 49399,
+      "body_present_or_unspecified": 8204,
+      "disagreements": 0,
+      "eligible_bodyless": 41195,
+      "matches": 0
+    },
+    "fpad": {
+      "all_rows": 16197,
+      "body_present_or_unspecified": 7907,
+      "disagreements": 0,
+      "eligible_bodyless": 8290,
+      "matches": 161
+    },
+    "fpad-ood": {
+      "all_rows": 21180,
+      "body_present_or_unspecified": 10151,
+      "disagreements": 0,
+      "eligible_bodyless": 11029,
+      "matches": 205
+    },
+    "srbh": {
+      "all_rows": 907815,
+      "body_present_or_unspecified": 26743,
+      "disagreements": 0,
+      "eligible_bodyless": 881072,
+      "matches": 530
+    },
+    "wordpress": {
+      "all_rows": 108883,
+      "body_present_or_unspecified": 9034,
+      "disagreements": 0,
+      "eligible_bodyless": 99849,
+      "matches": 445,
+      "new_cumulative_positive_rows": 18,
+      "new_cumulative_positive_rows_matched": 18
+    }
+  },
+  "runner_sha256": "27555042354dd02804338dd9e7f399e7e2251db5278f5cc736acb149e8f4a62c",
+  "source_sha256": "f959c79e185502b03206f6fdeb29306a65571394c2f009dda503d43ba306d16d",
+  "srbh_sha256": "9c73c90ce6564ae48b14f7179cd864d037a6a130ef69c68c1626ec5d7ce4a910"
+}

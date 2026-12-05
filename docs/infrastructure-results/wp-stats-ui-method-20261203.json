@@ -1,0 +1,28 @@
+{
+  "changed_decisions": 0,
+  "coverage": {
+    "calibration": {
+      "operation_observed_with_different_method": 32
+    },
+    "evaluation": {
+      "operation_observed_with_different_method": 3355
+    },
+    "fit": {}
+  },
+  "later_alerts_with_operation": {
+    "false_alert": {
+      "operation_observed_with_different_method": 1233
+    },
+    "true_alert": {
+      "operation_observed_with_different_method": 2110
+    }
+  },
+  "membership_sha256": "6f2fe2da1698205f3e5e0c32549a56b98edf9f948fbf3baccd98617da576de6f",
+  "official_files": {
+    "includes/wsm_init.php": "b78e51f80028c3004ad57e0a62e2bae0e70a2394c830f9d0a8d3bbc60e1fd3de",
+    "includes/wsm_statistics.php": "2af8a683a152a823d2112c3fb0494ac427fd89fe2184a031e42686adbf0a5fe2"
+  },
+  "prior_prediction_sha256": "7e5c88fe02241985c5371472e1cae891e2aa489de551fa4e3c4a11ca765cb489",
+  "provider_calls": 0,
+  "zip_sha256": "5a7c16963d608972d1f538c3b333cde7231d099f788be31a14d54723dfb5e362"
+}

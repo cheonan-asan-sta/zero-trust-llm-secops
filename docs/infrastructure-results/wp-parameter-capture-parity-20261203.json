@@ -1,0 +1,40 @@
+{
+  "implementation_sha256": "05cbe2b69a0eee6a0cf7d0c5d4f44c053429fa30ce7d9f4c9d131fe0189281ca",
+  "plan_sha256": "6bb28d48641497f9f54e6fedb4ed5d306515c2bc481e766c608ec594739c9d7a",
+  "provider_calls": 0,
+  "results": {
+    "browser_first": {
+      "differences": 0,
+      "matches": 0,
+      "rows": 12887
+    },
+    "browser_second": {
+      "differences": 0,
+      "matches": 0,
+      "rows": 15250
+    },
+    "browser_third": {
+      "differences": 0,
+      "matches": 0,
+      "rows": 49399
+    },
+    "fpad": {
+      "differences": 0,
+      "matches": 352,
+      "rows": 16197
+    },
+    "fpad-ood": {
+      "differences": 0,
+      "matches": 367,
+      "rows": 21180
+    },
+    "wordpress": {
+      "differences": 0,
+      "matches": 5336,
+      "rows": 108883
+    }
+  },
+  "runner_sha256": "b41f3bad528bc51314909398e093beeb5dfa5a88ac97dad17c40f3f8a669df40",
+  "scope": "row_for_row_shape_parity_only",
+  "workbook_sha256": "f959c79e185502b03206f6fdeb29306a65571394c2f009dda503d43ba306d16d"
+}

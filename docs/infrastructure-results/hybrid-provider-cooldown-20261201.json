@@ -1,0 +1,25 @@
+{
+  "baseline": {
+    "average_ms": 505.13,
+    "observed_reasons": {
+      "timeout": 48
+    },
+    "p95_ms": 514.93,
+    "provider_attempts_local_fake": 48,
+    "result_requires_human_review": 48
+  },
+  "cases": 48,
+  "fixture_timeout_seconds": 0.5,
+  "identical_assessments": true,
+  "live_api_calls": 0,
+  "threshold_3": {
+    "average_ms": 31.8,
+    "observed_reasons": {
+      "provider_cooldown": 45,
+      "timeout": 3
+    },
+    "p95_ms": 506.29,
+    "provider_attempts_local_fake": 3,
+    "result_requires_human_review": 48
+  }
+}

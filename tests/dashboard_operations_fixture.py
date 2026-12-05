@@ -14,6 +14,7 @@ def main():
     parser.add_argument("--directory", type=Path, required=True)
     parser.add_argument("--port", type=int, required=True)
     parser.add_argument("--sqlite-audit", action="store_true")
+    parser.add_argument("--hybrid-routing", action="store_true")
     parser.add_argument("--caller-bound-reviews", action="store_true")
     parser.add_argument("--audit-records", type=int, default=0)
     parser.add_argument("--collection-records", action="store_true")
@@ -33,6 +34,47 @@ def main():
         api.audit_store = SQLiteAuditStore(args.directory / "audit.sqlite3")
         settings.audit_backend = "sqlite"
         settings.audit_review_require_if_match = True
+    if args.hybrid_routing:
+        import asyncio
+
+        import httpx
+        from openai import APIStatusError
+
+        from app import main as api
+        from app.analyzers.hybrid import HybridAnalyzer
+        from app.analyzers.rule_based import RuleBasedAnalyzer
+        from app.analyzers.structured_response import ResponseDiagnostics, StructuredResponseFailure
+        from app.config import Settings
+        from app.services.trusted_signals import SignalVerifier
+        from scripts.local_signal_collector import initialize
+
+        class LocalModel:
+            async def analyze(self, event):
+                if event.event_id == "demo-model-http408":
+                    request = httpx.Request("POST", "http://fixture.invalid/model")
+                    raise APIStatusError(
+                        "Local provider timeout", response=httpx.Response(408, request=request), body=None,
+                    )
+                if event.event_id.startswith("demo-model-timeout"):
+                    await asyncio.Event().wait()
+                if event.event_id == "demo-model-invalid":
+                    raise StructuredResponseFailure(
+                        "schema_validation_error", ResponseDiagnostics(status="completed")
+                    )
+                return RuleBasedAnalyzer().assess(event)
+
+        analyzer = HybridAnalyzer(
+            Settings(
+                _env_file=None, hybrid_review_all=True, hybrid_llm_timeout_seconds=0.5,
+                hybrid_provider_failure_threshold=2,
+            ),
+            llm=LocalModel(),
+        )
+        api.get_analyzer = lambda: analyzer
+        signed_inputs = args.directory / "signed-inputs"
+        initialize(signed_inputs, "tenant-a")
+        api.zero_trust_operations.signal_verifier = SignalVerifier(signed_inputs / "sources.json")
+
     from tests.test_api_key_accounts import account, sha
 
     settings.auth_mode = "api_key"

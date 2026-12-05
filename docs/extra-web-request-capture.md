@@ -1,5 +1,47 @@
 # 로컬 HTTP 요청 수집과 검증·기록·복원 연결 v48
 
+## 2026-12-03 로컬 정적 파일의 서버측 응답 완료 영수증
+
+기존 요청 기록은 응답 **시작** 시점에 저장한다. 운영자가 별도 저장소를 구성하면 같은 서버 발급 `request_id`로 **응답 완료** 영수증도 조회할 수 있다. 기본값은 꺼져 있다. 이 선택은 기존 응답, 요청 기록, 인증·권한 판단 및 위협 점수를 바꾸지 않는다.
+
+로컬 Uvicorn의 h11 전송 함수에 직접 연결하고, loopback 주소를 사용한다. 등록한 원시 경로에 대한 쿼리와 본문이 없는 GET, 상태 200, 길이가 선언된 전체 파일만 대상이다. 서버의 전송 함수가 오류 없이 반환한 바이트를 세고, 마지막 전송에서 h11의 완료 상태를 확인한다. 응답 길이와 SHA-256이 운영자가 독립적으로 등록한 파일과 모두 일치하고 앱이 정상 종료해야 서명한다. 이는 **서버의 로컬 전송 계층에 넘긴 응답 본문 바이트**를 뜻한다. 원격 클라이언트가 실제 수신했는지, 사용자가 누구인지, 파일에 접근할 권한이 있는지는 알 수 없다.
+
+### 운영자가 선택하는 방법
+
+1. 비공개 로컬 디렉터리에 완료 영수증 전용 SQLite 파일 경로를 정한다. 운영자가 검증한 정적 파일의 SHA-256·바이트 수와 정확한 ASCII 경로 바이트의 SHA-256을 준비한다. 파일·경로 목록은 코드에 내장하지 않는다.
+2. 아래와 같이 전용 Ed25519 서명 키와 범위를 설정한다. 최초 1회만 `initialize()`로 새 저장소를 만든다. 재시작 때는 기존 파일을 같은 키·범위로 다시 연다. 서명 키와 공개키 핀은 별도로 관리한다.
+3. 기존 요청 수집기를 최외곽에 두고 `http="h11"`을 명시한 loopback Uvicorn에서 실행한다. 제품의 접근 판단 경로에 영수증을 입력하지 않는다. `protected_access_only=True`로 POST만 수집하는 기존 구성은 정적 GET을 수집하지 않는다.
+
+```python
+from scripts.f1_lab.web_request_capture import RequestCaptureMiddleware
+from scripts.f1_lab.web_response_completion import CompletionSpool, StaticFileScope, read_verified
+
+asset = StaticFileScope(tenant_id=tenant, server_id=server, target_sha256=path_digest,
+                        file_sha256=verified_file_digest, file_bytes=verified_file_size)
+spool = CompletionSpool(private_database_path, [asset], operator_signing_key)
+spool.initialize()  # 최초 1회
+app = RequestCaptureMiddleware(application, existing_request_sink, completion_spool=spool)
+
+# 별도 조회 프로세스에서 운영자 공개키와 기존 요청 저장소의 독립적인 행을 사용한다.
+receipt = read_verified(private_database_path, stored_capture, asset, operator_public_key)
+```
+
+조회 시 서명, 요청 ID·시각·메서드·목적 경로·빈 요청 본문·상태, 테넌트·서버·등록 파일, 발급 시각 및 만료를 함께 검증한다. 유효기간은 응답 시작 관측부터 30초다. 같은 ID를 다시 쓰거나 기한을 연장할 수 없다. 잠긴 저장소·용량 초과·트랜잭션 실패는 완료 근거를 추가하지 않는다. 재요청에는 새 ID를 발급한다.
+
+HEAD, 빈 파일, 압축·부분 응답, 전송 도중 오류·중단, 중복 종료, 다른 ASGI 전송 구현 및 감싸진 전송 함수는 완료 영수증을 만들지 않는다. 연결을 닫는 응답도 보수적으로 제외한다. 키와 저장소는 로컬 감사 운영자가 통제한다고 가정한다. 이 검사는 과거 WordPress 트래픽의 누락된 본문을 채우거나 탐지 성능을 측정하지 않는다.
+
+전용 회귀 35개는 `python -m pytest -q tests/test_f1_web_response_completion.py`로 실행한다. 실제 loopback 서버에서 파일을 두 조각으로 보낸 뒤 기존 요청 기록과 대조했다. 별도 연결에서 첫 조각만 읽고 연결을 닫았을 때는 서버가 마지막 전송 호출에서 예외를 내지 않아도 완료 행이 없었다. 기존 요청 수집·접근 근거·서명 근거·리다이렉트·장부·백업까지 포함한 223개 시험이 Windows(Uvicorn 0.52.4)와 WSL Ubuntu(Uvicorn 0.54.0)에서 각각 통과했다.
+
+## 2026-12-02 수신·응답 오류 처리
+
+로컬 수집기는 HTTP 수신 메시지에 유형이 없거나 형식이 잘못된 경우에도 오류 기록을 남기고 400을 반환한다. 모두 수신하지 못한 본문에는 해시나 완료 표시를 남기지 않는다.
+
+본문을 읽는 중 연결이 끊겨 전송 계층에서 오류가 발생해도 같은 끊김 상태로 한 번 기록한다. 이미 수신한 바이트 수를 보존하고 요청 핸들러에는 본문을 전달하지 않는다. 전송 오류의 상세 정보도 응답에 포함하지 않는다. 본문 일부를 받은 뒤 연결이 끊긴 경우를 포함해 Windows와 WSL Linux에서 관련 시험이 각각 188개 통과했다.
+
+핸들러가 상태를 보내지 않고 종료하거나 응답 본문을 먼저 보내려고 하면 오류를 한 번 기록하고 500을 반환한다. 정상 응답과 권한 처리 경로는 기존 방식으로 검증했다. Windows와 WSL Linux에서 웹 요청 수집·리다이렉트·서명 근거·보관·복원 관련 시험이 각각 180개 통과했다.
+
+## 초기 구현과 시험
+
 2026-11-13 · `extra`에서 **실제 loopback TCP HTTP 요청의 바이트 수집**을 기존 웹 근거 검증·
 영속 기록·암호화 복원 경로에 연결했다. 작성한 관측 객체를 입력하던 이전 예제에서,
 서버가 받은 본문과 인증/권한/실행 hook 결과를 입력으로 만드는 단계로 진행했다.
@@ -131,3 +173,9 @@ Linux756소스 전후 동일·exit0/OOM false·해당 소유 컨테이너 제거
 다음은 실제 운영 IdP/PDP/실행 수집기·세션 저장소 연결, durable intake와 원본 증거 보관,
 writer 절체 및 상위 사건 검토/종결 흐름의 인수다.
 `local`/`test` 외에는 활성화하지 않았고 유료 API/AWS·다운로드·GitHub push·병합은0이다.
+
+### 웹 요청에서 경로를 가리킨 매개변수 확인
+
+로컬 수집 실험에서 `LocalWebCaptureLab(..., observe_parameter_references=True)`로 시작하면, 온전하게 수집한 GET 요청 중 검증한 경로 형태에 해당하는 건에만 `parameter_reference_review: relative_parent_v1`이 남는다. 기본값은 꺼짐이다. 매개변수 이름과 경로 원문은 저장하지 않는다. 분석가는 같은 수집 기록에서 인증 상태와 별도로 이 표시를 확인할 수 있다. 일반 문서에도 상대 경로가 쓰이므로 표시 자체로 차단하거나 세션을 회수하지 않는다.
+
+Windows와 Linux에서 이 표시를 켜고 인증에 실패한 정상적인 문서 참조 요청을 보내 401과 실행 횟수 0을 확인했다. 본문이 허용량을 초과하면 413과 함께 기록되며 경로 표시는 붙지 않았다. 연구용 판정과 수집 코드가 공개 요청 223,796행에서 전부 같은 결과를 냈다. [자료별 일치 건수](infrastructure-results/wp-parameter-capture-parity-20261203.json)

@@ -245,13 +245,24 @@ def serve_demo(args, parser, directory, marker):
     print(f"Isolated records: {directory}", flush=True)
     import uvicorn
 
-    uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")
+    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=args.port, log_level="warning"))
+    if args.stop_on_stdin_eof:
+        import sys
+        from threading import Thread
+
+        def stop_at_eof():
+            sys.stdin.read()
+            server.should_exit = True
+
+        Thread(target=stop_at_eof, daemon=True).start()
+    server.run()
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--data-dir", type=Path, default=Path("runtime/dashboard-demo"))
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--stop-on-stdin-eof", action="store_true", help=argparse.SUPPRESS)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--seed", action="store_true", help="Seed synthetic records once via actual APIs")
     mode.add_argument("--verify", action="store_true", help="Verify the demo offline and exit")

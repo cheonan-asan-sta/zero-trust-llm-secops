@@ -1,0 +1,223 @@
+{
+  "combined_fixed_population": {
+    "accuracy": 0.8854059609455293,
+    "f1": 0.9057936028968014,
+    "false_positive_rate": 0.18988354520401812,
+    "fn": 986,
+    "fp": 2136,
+    "inference_errors": 190,
+    "population": 27244,
+    "precision": 0.8754155730533684,
+    "recall": 0.9383557361675524,
+    "tn": 9113,
+    "tp": 15009
+  },
+  "comparison_sha256": "08bc00e61e018b75f510b3c1d9585468a398acbbbe31c241f7edea402f88ab5e",
+  "model": {
+    "dimensions": 576,
+    "embedding_sha256": "0f65f7a25bea148f63197172b603bfa3c4a4a54017c1444dc1b27c67d2028e5b",
+    "name": "SmolLM2-135M",
+    "rows": 12064,
+    "supervision": "two separate classifier heads",
+    "weights_sha256": "80521b40281d6ce74e35c9282c22539e75aa0ac8578892b2a59955ef78d55da1",
+    "windows_linux_predictions_identical": true
+  },
+  "modes": {
+    "center-linear": {
+      "alert": {
+        "cut": 0.9,
+        "enabled": false,
+        "support": {
+          "external_cal": {
+            "right": 0,
+            "wrong": 0
+          },
+          "external_verify": {
+            "right": 1,
+            "wrong": 0
+          },
+          "wp_cal": {
+            "right": 7,
+            "wrong": 0
+          }
+        }
+      },
+      "clear": {
+        "cut": 0.971245344,
+        "enabled": false,
+        "support": {
+          "external_cal": {
+            "right": 0,
+            "wrong": 0
+          },
+          "external_verify": {
+            "right": 0,
+            "wrong": 0
+          },
+          "wp_cal": {
+            "right": 0,
+            "wrong": 0
+          }
+        }
+      },
+      "prediction_sha256": "20ea2e86ab3a22b7369a4427adb0f05e51057d3b16a1c7c606c8533cacf71ffe",
+      "report_sha256": "07297f54f8854253c81845465fddab1814bffd0c0c1ae511b96ad373f45da017"
+    },
+    "center-neighbours": {
+      "alert": {
+        "cut": 0.05353,
+        "enabled": false,
+        "support": {
+          "external_cal": {
+            "right": 15,
+            "wrong": 0
+          },
+          "external_verify": {
+            "right": 7,
+            "wrong": 0
+          },
+          "wp_cal": {
+            "right": 0,
+            "wrong": 0
+          }
+        }
+      },
+      "clear": {
+        "cut": 0.07122,
+        "enabled": false,
+        "support": {
+          "external_cal": {
+            "right": 23,
+            "wrong": 0
+          },
+          "external_verify": {
+            "right": 38,
+            "wrong": 2
+          },
+          "wp_cal": {
+            "right": 0,
+            "wrong": 0
+          }
+        }
+      },
+      "prediction_sha256": "20ea2e86ab3a22b7369a4427adb0f05e51057d3b16a1c7c606c8533cacf71ffe",
+      "report_sha256": "4b1e8765f8330bf6ec7e262113ce18f66f18d69f77dd787e54f74f932fa31480"
+    },
+    "linear": {
+      "alert": {
+        "cut": 0.9,
+        "enabled": false,
+        "support": {
+          "external_cal": {
+            "right": 0,
+            "wrong": 0
+          },
+          "external_verify": {
+            "right": 0,
+            "wrong": 0
+          },
+          "wp_cal": {
+            "right": 0,
+            "wrong": 0
+          }
+        }
+      },
+      "clear": {
+        "cut": 0.9,
+        "enabled": false,
+        "support": {
+          "external_cal": {
+            "right": 0,
+            "wrong": 0
+          },
+          "external_verify": {
+            "right": 0,
+            "wrong": 0
+          },
+          "wp_cal": {
+            "right": 0,
+            "wrong": 0
+          }
+        }
+      },
+      "prediction_sha256": "20ea2e86ab3a22b7369a4427adb0f05e51057d3b16a1c7c606c8533cacf71ffe",
+      "report_sha256": "8201926974133edc41dd9335178c9dd6b476944359229ec1827993971342c3d0"
+    },
+    "neighbours": {
+      "alert": {
+        "cut": 0.02,
+        "enabled": false,
+        "support": {
+          "external_cal": {
+            "right": 1,
+            "wrong": 0
+          },
+          "external_verify": {
+            "right": 1,
+            "wrong": 0
+          },
+          "wp_cal": {
+            "right": 0,
+            "wrong": 0
+          }
+        }
+      },
+      "clear": {
+        "cut": 0.02,
+        "enabled": false,
+        "support": {
+          "external_cal": {
+            "right": 0,
+            "wrong": 0
+          },
+          "external_verify": {
+            "right": 0,
+            "wrong": 0
+          },
+          "wp_cal": {
+            "right": 0,
+            "wrong": 0
+          }
+        }
+      },
+      "prediction_sha256": "20ea2e86ab3a22b7369a4427adb0f05e51057d3b16a1c7c606c8533cacf71ffe",
+      "report_sha256": "d437b01b791ec67ae95d043f30966864299531efe164567ecdd3b981dd313197"
+    }
+  },
+  "other_evidence": {
+    "ait_v11_linear_description": {
+      "cleared_false_alerts": 0,
+      "lost_existing_detections": 0,
+      "new_false_alerts": 0,
+      "population": 81932,
+      "source_commit": "1901583"
+    },
+    "ait_v2_cross_version_transfer": {
+      "onion_opened": false,
+      "source_commit": "c216fb6",
+      "v1_cup_cleared_false_alerts": 0,
+      "v1_insect_extra_time_threats_lost": 12,
+      "v1_insect_overlap_threats_lost": 6,
+      "v2_wheeler_lost": 15,
+      "v2_wilson_lost": 17
+    },
+    "single_hop_link": {
+      "adopted_count": 0,
+      "fixed_evaluation_rows": 27244,
+      "links_matching_false_alerts_entire_archive": 2,
+      "links_matching_false_alerts_within60s": 1,
+      "previously_correct_threat_detections": 15009,
+      "source_commit": "2b75058"
+    }
+  },
+  "provider_calls": 0,
+  "research_commit": "c48a2b4",
+  "selection_groups": {
+    "external_cal": 2048,
+    "external_fit": 3072,
+    "external_verify": 3072,
+    "wp_cal": 122,
+    "wp_fit": 1059
+  },
+  "text_generation": false
+}

@@ -1,0 +1,480 @@
+{
+  "application_source_archive_sha256": "8a579d818d1ebc58163c7b7a1134ee90a70122041bab19decf3f35f43ab8f8c4",
+  "branch": "extra",
+  "browser_audit_share": {
+    "checks_passed": 187,
+    "report_sha256": "673633cdab2e65b3a4c5fd00ed6fdffe2217a3a76f2e9f46cc1264946ecaead6",
+    "source_commit": "b3266d9"
+  },
+  "browser_grant_inventory": {
+    "checks_passed": 188,
+    "report_sha256": "c512425381f0c503c694e7c00dd8dc1ec4172b9cfdc683b2a9364fe2e2c2b7bd",
+    "source_commit": "54a3bfc"
+  },
+  "chromium_application_base": {
+    "checks_passed": 57,
+    "report_sha256": "0a4b20902a065bdf04d07bb2eae738670888190b06f7cc85af2b425a0fa3cff4",
+    "source_commit": "1d84695"
+  },
+  "chromium_application_operations": {
+    "checks_passed": 194,
+    "report_sha256": "26ea94480a09473785e722216840961806707e2e15ed4b39b6e252f1dee71250",
+    "source_commit": "1d84695"
+  },
+  "chromium_base_after_cleanup_fix": {
+    "checks_passed": 59,
+    "report_sha256": "1049049f8f172abd3ad2daa4d67c6d52acb3ebf6585a28015669c8b1eb0cbe7e",
+    "source_commit": "ec7cca1"
+  },
+  "chromium_dashboard": {
+    "checks_passed": 57,
+    "report_sha256": "0a4b20902a065bdf04d07bb2eae738670888190b06f7cc85af2b425a0fa3cff4",
+    "source_commit": "6335a4c"
+  },
+  "chromium_identity": {
+    "checks_passed": 189,
+    "report_sha256": "44471bd4c4b8821e0661549d2305f402eb2cbca2d265358db6bd02c96f12aa9d",
+    "source_commit": "6335a4c"
+  },
+  "closed_at": "2026-12-01T21:35:24.929148+00:00",
+  "cloud_deployments": 0,
+  "container_application_oidc": {
+    "checks": [
+      "dashboard_entry_served",
+      "dashboard_current_script_served",
+      "keycloak_operator_requires_otp",
+      "oidc_login_fixture-operator",
+      "oidc_login_fixture-analyst-other",
+      "oidc_login_fixture-viewer",
+      "oidc_login_fixture-metrics",
+      "different_audience_issued",
+      "verified_keycloak_operator",
+      "verified_foreign_analyst",
+      "policy_pinned",
+      "policy_etag_read",
+      "anonymous_inventory_denied",
+      "viewer_inventory_denied",
+      "metrics_inventory_denied",
+      "wrong_audience_inventory_denied",
+      "metrics_oidc_role_can_scrape",
+      "metrics_role_cannot_read_audit",
+      "stale_baseline_rejected",
+      "initial_inventory_empty",
+      "oidc_signed_policy_comparison",
+      "comparison_left_inventory_empty",
+      "signed_evidence_issued_grant",
+      "demo_session_issued_grant",
+      "signed_and_demo_counts_match",
+      "different_tenant_sees_its_own_inventory",
+      "one_grant_access",
+      "spent_grant_denied",
+      "spent_signed_grant_excluded",
+      "operator_revoked_demo_grant",
+      "revoked_grant_excluded",
+      "revoked_oidc_principal_cannot_read",
+      "revoked_oidc_dashboard_identity_cleared",
+      "unrelated_tenant_still_reads"
+    ],
+    "ended_at": "2026-12-01T18:32:12.514429+00:00",
+    "environment_cleaned": true,
+    "image_ids": {
+      "quay.io/keycloak/keycloak:26.8.0": "sha256:e2508edb35d7b3b39468c3e4e77da4e3c8dca8968b055259d60ccfbd29d65e59",
+      "zero-trust-llm-secops:mvp-700d9d7": "sha256:5b5c0140758c4c1b90222f1f4e89d27af8d4160f90aca5f947d5f1f7bd5506b9"
+    },
+    "keycloak_mfa": true,
+    "network_internal": true,
+    "passed": true,
+    "provider_api_calls": 0,
+    "published_ports": 0,
+    "real_oidc": true,
+    "report_sha256": "e34ab93b8aa0a27a1b510239a0eb23724ce9813445e797c08cdd58ebdaadce52",
+    "signed_source_issued": true,
+    "source_archive_sha256": "8a579d818d1ebc58163c7b7a1134ee90a70122041bab19decf3f35f43ab8f8c4",
+    "source_commit": "1d84695",
+    "started_at": "2026-12-01T18:30:16.007087+00:00"
+  },
+  "container_oidc": {
+    "checks": [
+      "keycloak_operator_requires_otp",
+      "oidc_login_fixture-operator",
+      "oidc_login_fixture-analyst-other",
+      "oidc_login_fixture-viewer",
+      "oidc_login_fixture-metrics",
+      "different_audience_issued",
+      "verified_keycloak_operator",
+      "verified_foreign_analyst",
+      "policy_pinned",
+      "policy_etag_read",
+      "anonymous_inventory_denied",
+      "viewer_inventory_denied",
+      "metrics_inventory_denied",
+      "wrong_audience_inventory_denied",
+      "metrics_oidc_role_can_scrape",
+      "metrics_role_cannot_read_audit",
+      "stale_baseline_rejected",
+      "initial_inventory_empty",
+      "oidc_signed_policy_comparison",
+      "comparison_left_inventory_empty",
+      "signed_evidence_issued_grant",
+      "demo_session_issued_grant",
+      "signed_and_demo_counts_match",
+      "different_tenant_sees_its_own_inventory",
+      "one_grant_access",
+      "spent_grant_denied",
+      "spent_signed_grant_excluded",
+      "operator_revoked_demo_grant",
+      "revoked_grant_excluded",
+      "revoked_oidc_principal_cannot_read",
+      "unrelated_tenant_still_reads"
+    ],
+    "ended_at": "2026-12-01T17:46:32.310889+00:00",
+    "environment_cleaned": true,
+    "image_ids": {
+      "quay.io/keycloak/keycloak:26.8.0": "sha256:e2508edb35d7b3b39468c3e4e77da4e3c8dca8968b055259d60ccfbd29d65e59",
+      "zero-trust-llm-secops:mvp-700d9d7": "sha256:5b5c0140758c4c1b90222f1f4e89d27af8d4160f90aca5f947d5f1f7bd5506b9"
+    },
+    "keycloak_mfa": true,
+    "network_internal": true,
+    "passed": true,
+    "provider_api_calls": 0,
+    "published_ports": 0,
+    "real_oidc": true,
+    "report_sha256": "8fd5f978bf971d61d18dcb23ca8e45aca7f3511fae81606291ea6a387f309898",
+    "signed_source_issued": true,
+    "source_archive_sha256": "1e18d4cbe5ceee9fc5d97cb7138696da538b747ecbf9cd2884338490bcb76eff",
+    "source_commit": "97b54e3",
+    "started_at": "2026-12-01T17:45:28.481327+00:00"
+  },
+  "edge_application_base": {
+    "checks_passed": 59,
+    "report_sha256": "d86b224df9c558387a73b8f12d39ab9c4a6b5a1e415b0dddeeaad54d6fec379b",
+    "source_commit": "ec7cca1"
+  },
+  "edge_application_base_initial": {
+    "checks_passed": 57,
+    "failure": "Windows demo data lock remained open during test directory cleanup",
+    "process_exit": 1,
+    "report_sha256": "788012a27cb4a05a5c9f5185d58bd8453f6059046fdc6c9cdffd09db9d4505fa",
+    "source_commit": "1d84695"
+  },
+  "edge_application_operations": {
+    "checks_passed": 186,
+    "report_sha256": "fbef0b874da6ddfbeb99441741b0247ae2b66581cedc07dfbcb214f4aa947663",
+    "source_commit": "1d84695"
+  },
+  "grant_capacity": {
+    "cases": [
+      {
+        "bytes_unchanged_after_inventory_reads": true,
+        "compacted_rows": 39,
+        "counts": {
+          "tenant-a-demo": 25,
+          "tenant-a-signed": 7,
+          "tenant-b-demo": 12,
+          "tenant-b-signed": 0
+        },
+        "foreground_after_archive": {
+          "max_ms": 4.836,
+          "median_ms": 4.257,
+          "observations": 8
+        },
+        "foreground_before_archive": {
+          "max_ms": 136.042,
+          "median_ms": 4.866,
+          "observations": 8
+        },
+        "four_concurrent_readers_after_archive": {
+          "max_ms": 53.195,
+          "median_ms": 44.713,
+          "observations": 24
+        },
+        "seed_seconds": 1.964,
+        "seeded_sessions": 64,
+        "verified_journal_entries": 79
+      },
+      {
+        "bytes_unchanged_after_inventory_reads": true,
+        "compacted_rows": 158,
+        "counts": {
+          "tenant-a-demo": 100,
+          "tenant-a-signed": 34,
+          "tenant-b-demo": 44,
+          "tenant-b-signed": 0
+        },
+        "foreground_after_archive": {
+          "max_ms": 33.565,
+          "median_ms": 22.817,
+          "observations": 8
+        },
+        "foreground_before_archive": {
+          "max_ms": 29.147,
+          "median_ms": 22.691,
+          "observations": 8
+        },
+        "four_concurrent_readers_after_archive": {
+          "max_ms": 313.394,
+          "median_ms": 181.482,
+          "observations": 24
+        },
+        "seed_seconds": 10.334,
+        "seeded_sessions": 256,
+        "verified_journal_entries": 316
+      },
+      {
+        "bytes_unchanged_after_inventory_reads": true,
+        "compacted_rows": 475,
+        "counts": {
+          "tenant-a-demo": 299,
+          "tenant-a-signed": 100,
+          "tenant-b-demo": 133,
+          "tenant-b-signed": 0
+        },
+        "foreground_after_archive": {
+          "max_ms": 98.739,
+          "median_ms": 41.306,
+          "observations": 8
+        },
+        "foreground_before_archive": {
+          "max_ms": 100.676,
+          "median_ms": 35.183,
+          "observations": 8
+        },
+        "four_concurrent_readers_after_archive": {
+          "max_ms": 674.047,
+          "median_ms": 482.344,
+          "observations": 24
+        },
+        "seed_seconds": 33.027,
+        "seeded_sessions": 768,
+        "verified_journal_entries": 950
+      }
+    ],
+    "provider_api_calls": 0,
+    "report_sha256": "c55de5d03109a0abffbf67048b07cf16700d99247ce5bec17c9baf4c2ab49e0e",
+    "scope": "fixture-inventory-local-sqlite",
+    "source_archive_sha256": "ab73e1d32fc4a7fa2b32f6d4ea1de87efa63e02670e3b0a0c3dc4d6934952251",
+    "source_commit": "54a3bfc"
+  },
+  "grant_inventory_restart": {
+    "checks": [
+      "initial_inventory_and_retirement_confirmed",
+      "restart_retains_unused_live_grant_and_filters_expired",
+      "restart_keeps_other_tenant_empty",
+      "restart_preserves_consumption_and_revocation",
+      "remaining_live_grant_usable_once",
+      "second_restart_keeps_inventory_empty",
+      "second_restart_preserves_new_consumption"
+    ],
+    "owned_services_stopped": true,
+    "passed": true,
+    "processes": 3,
+    "provider_api_calls": 0,
+    "report_sha256": "191ae654e20ce0711ff4df471e7825265ebbca1c38a746da4941ce433310fde7",
+    "restarts": 2,
+    "schema": "local-grant-inventory-restart-1",
+    "source_commit": "49ec897",
+    "transport": "local_https_mutual_tls"
+  },
+  "grant_inventory_sustained": {
+    "archive_compactions": 318,
+    "chain_head": "0db72bd107be9028b3a423e8e1ef75a56ace5f81f1c2ae702364c31ae4b5374c",
+    "configured_intercycle_pause_seconds": 8,
+    "cycles": 1591,
+    "duration_seconds": 14720.907,
+    "hash_chain_verified": true,
+    "journal_sha256": "89de6e873dad7d39ef8ca1845502723683404ebf1b8d576f633c634255ffcf93",
+    "latest_cycle": {
+      "compacted_entries": 0,
+      "cross_tenant_empty": true,
+      "cycle": 1591,
+      "elapsed_seconds": 0.83,
+      "grant_consumed_once": true,
+      "previous": "0043ecef6917f7d7f86a5fc729f30d38fb1580fc842c8d7e7887968dba7b2356",
+      "read_only_snapshot": true,
+      "real_expiry_checked": false,
+      "source_withdrawal_checked": false,
+      "verified_journal_entries": 7,
+      "viewer_rejected": true,
+      "wrong_policy_rejected": true
+    },
+    "longest_cycle_seconds": 5.38,
+    "other_elapsed_seconds": 26.002,
+    "owned_server_stopped": true,
+    "provider_api_calls": 0,
+    "real_expiry_checks": 159,
+    "schema": "grant-inventory-loopback-soak-1",
+    "source_archive_sha256": "ab73e1d32fc4a7fa2b32f6d4ea1de87efa63e02670e3b0a0c3dc4d6934952251",
+    "source_commit": "54a3bfc",
+    "source_withdrawal_checks": 198,
+    "started_at": "2026-12-01T17:29:41.217311+00:00",
+    "status": "completed",
+    "total_cycle_seconds": 1966.905,
+    "transport": "local_https_mutual_tls",
+    "updated_at": "2026-12-01T21:35:02.124569+00:00",
+    "verified_journal_entries": 12049
+  },
+  "linux_application_final": {
+    "errors": 0,
+    "failures": 0,
+    "passed": 9239,
+    "report_sha256": "cbc01fd9d4479501f55803189b5d2b80e30e743edfd3f567bbdcdaa330642ad0",
+    "skipped": 7,
+    "source_commit": "1d84695",
+    "tests": 9246
+  },
+  "linux_closeout": {
+    "errors": 0,
+    "failures": 0,
+    "passed": 173,
+    "report_sha256": "360b699e21d26e88f517a1d51d2d7e7d472787c98326ae59825d4be6f6fde6c8",
+    "skipped": 2,
+    "source_commit": "ec7cca1",
+    "tests": 175
+  },
+  "linux_demo_focused": {
+    "errors": 0,
+    "failures": 0,
+    "passed": 2,
+    "report_sha256": "a571a245f19c452b68f9e1ae43654357efac846a841e5d0bb45c0c88e53519ab",
+    "skipped": 0,
+    "source_commit": "ec7cca1",
+    "tests": 2
+  },
+  "linux_final": {
+    "errors": 0,
+    "failures": 0,
+    "passed": 9238,
+    "report_sha256": "da29a4585cb0e726e4829c660a26bc002a69cf8d82260d0df764958bf830da67",
+    "skipped": 7,
+    "source_commit": "1c29b01",
+    "tests": 9245
+  },
+  "linux_grant_fixture_recheck": {
+    "errors": 0,
+    "failures": 0,
+    "passed": 3,
+    "report_sha256": "3b8894975247fe62f19ddfc90eba5b4842b5e70efec757de16f39d5b7c116586",
+    "skipped": 0,
+    "source_commit": "1c29b01",
+    "tests": 3
+  },
+  "linux_inventory_first_regression": {
+    "errors": 0,
+    "failed_fixture": "the short-lived demo grant was issued at test collection time",
+    "failures": 1,
+    "passed": 9236,
+    "report_sha256": "ade7d1bdf3e0ffc6307bbe822444cfebd81ee589e3be348c40b805e14d265a28",
+    "skipped": 7,
+    "source_commit": "54a3bfc",
+    "tests": 9244
+  },
+  "linux_inventory_focus": {
+    "errors": 0,
+    "failures": 0,
+    "passed": 240,
+    "report_sha256": "8d26e94d507e2344d4375fd18c4762a386607f47070dd60ca24330ea6c9001d0",
+    "skipped": 0,
+    "source_commit": "54a3bfc",
+    "tests": 240
+  },
+  "linux_policy_at_delivery": {
+    "errors": 0,
+    "failures": 0,
+    "passed": 69,
+    "report_sha256": "001fddee7c2104e10802ce0deabd244f9e769e57dadcae9cc5b0a141ae13d1b8",
+    "skipped": 0,
+    "source_commit": "97b54e3",
+    "tests": 69
+  },
+  "linux_release_confirmation": {
+    "errors": 0,
+    "failures": 0,
+    "passed": 9239,
+    "report_sha256": "b03d60b832f520d6c28125a100a82c0b593050aa1d4301fddfdce278eb574f80",
+    "skipped": 7,
+    "source_archive_sha256": "74487d5802954608a6f853002ca74db039f29a098b5e34f10cb6dd7c90d52fe4",
+    "source_commit": "6b9a14e",
+    "tests": 9246
+  },
+  "linux_shared_admission": {
+    "errors": 0,
+    "failures": 0,
+    "passed": 22,
+    "report_sha256": "3d596b315c3bb55d86785a7b6e0581d09995d785c4649769d31cf5691a378888",
+    "skipped": 0,
+    "source_commit": "49ec897",
+    "tests": 22
+  },
+  "paid_api_calls": 0,
+  "schema": "local-policy-and-audit-extension-1",
+  "stored_model_output_replay": {
+    "baseline_commit": "be36aef",
+    "before_report_sha256": "259203ae25e9bb84499e3bdcff7f5dfc83069c82f8178e57a4f639d9f1ff907e",
+    "cases": 360,
+    "identical_assessments": 1080,
+    "independent_acceptance": false,
+    "paid_api_calls": 0,
+    "report_sha256": "259203ae25e9bb84499e3bdcff7f5dfc83069c82f8178e57a4f639d9f1ff907e",
+    "source_commit": "1d84695"
+  },
+  "windows_application_final": {
+    "errors": 0,
+    "failures": 0,
+    "passed": 8623,
+    "report_sha256": "b4de1698798a475cad2cd9e5708650ab5ab70fbb39cbb923ea2a225f25eeeca2",
+    "skipped": 623,
+    "source_commit": "1d84695",
+    "tests": 9246
+  },
+  "windows_closeout": {
+    "errors": 0,
+    "failures": 0,
+    "passed": 173,
+    "report_sha256": "406553ae4b4a4b7ef34b4cc3de2776972937886ab12419405c1e7199bc57bb53",
+    "skipped": 2,
+    "source_commit": "ec7cca1",
+    "tests": 175
+  },
+  "windows_demo_focused": {
+    "errors": 0,
+    "failures": 0,
+    "passed": 2,
+    "report_sha256": "1c15741c0eb662dcfd093a36f5ad86dcca0f2d9f5edcb97216790b947b42c0ed",
+    "skipped": 0,
+    "source_commit": "ec7cca1",
+    "tests": 2
+  },
+  "windows_edge": {
+    "checks_passed": 181,
+    "report_sha256": "a252990eb10bc84bceb7687f7489b329a9971956887108e7a1813c27526d3943",
+    "source_commit": "1c29b01"
+  },
+  "windows_final": {
+    "errors": 0,
+    "failures": 0,
+    "passed": 8622,
+    "report_sha256": "33d444481dbb59e0e0ffb5d640d1011d49f0174a4704d0f74b24b9f2e1d05a85",
+    "skipped": 623,
+    "source_commit": "1c29b01",
+    "tests": 9245
+  },
+  "windows_inventory_first_regression": {
+    "errors": 0,
+    "failed_fixture": "the short-lived demo grant was issued at test collection time",
+    "failures": 1,
+    "passed": 8621,
+    "report_sha256": "793d60c1fe6e08a295259a6f2f16f168dfcc25bc1b593919572b58ab5ca12915",
+    "skipped": 623,
+    "source_commit": "97b54e3",
+    "tests": 9245
+  },
+  "windows_shared_admission": {
+    "errors": 0,
+    "failures": 0,
+    "passed": 22,
+    "report_sha256": "4e16c82bd62b82b62d33a3e6de6c04e088392835f1b9e2f01276d135c135a418",
+    "skipped": 0,
+    "source_commit": "49ec897",
+    "tests": 22
+  }
+}

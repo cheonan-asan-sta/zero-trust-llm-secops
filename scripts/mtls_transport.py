@@ -120,6 +120,20 @@ class PinnedConnection(http.client.HTTPConnection):
             raise
 
 
+def read_bounded_response(response, limit, size_error):
+    # HTTPResponse accounts for HEAD and bodyless statuses when computing length.
+    # Its bounded read can return a short prefix without raising IncompleteRead.
+    expected = response.length
+    if expected is not None and expected > limit:
+        raise ValueError(size_error)
+    body = response.read(limit + 1)
+    if len(body) > limit:
+        raise ValueError(size_error)
+    if expected is not None and len(body) != expected:
+        raise ValueError("incomplete_http_response")
+    return body
+
+
 def request(path, target, payload, headers, method="POST", observed=None):
     connection = PinnedConnection(path)  # Fresh context/profile: no stale identity or pin cache.
     try:
@@ -129,9 +143,7 @@ def request(path, target, payload, headers, method="POST", observed=None):
         data = payload if isinstance(payload, bytes) else json.dumps(payload).encode() if payload is not None else None
         connection.request(method, target, body=data, headers={"Content-Type": "application/json", **headers})
         response = connection.getresponse()
-        body = response.read(65537)
-        if len(body) > 65536:
-            raise ValueError("tls_response_size")
+        body = read_bounded_response(response, 65536, "tls_response_size")
         return response.status, body
     finally:
         connection.close()
@@ -224,9 +236,7 @@ class GatewayHandler(Quiet):
                 self.server.count("forwarded")
                 connection.request(self.command, target, body, {"Content-Type": "application/json", "X-API-Key": keys[0]})
                 response = connection.getresponse()
-                result = response.read(65537)
-                if len(result) > 65536:
-                    raise ValueError("backend_size")
+                result = read_bounded_response(response, 65536, "backend_size")
                 return self.reply(response.status, result)
             finally:
                 connection.close()

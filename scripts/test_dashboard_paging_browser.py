@@ -357,6 +357,32 @@ def run(args, directory, report):
             )
             page.locator("#logSearch").fill("")
 
+            captured_export = False
+
+            def fetch_page_with_role_change(route):
+                nonlocal captured_export
+                response = route.fetch()
+                captured_export = True
+                route.fulfill(response=response)
+
+            def identity_during_export(route):
+                role_snapshot = {**identity, "roles": ["metrics"]} if captured_export else identity
+                route.fulfill(json=role_snapshot)
+
+            page.route(PATTERN, fetch_page_with_role_change)
+            page.route("**/auth/me", identity_during_export)
+            before = len(downloads)
+            try:
+                page.locator("#exportLogs").click()
+                settled()
+                expect(page.locator("#logSnapshot")).to_contain_text("조회 신원이 변경됐습니다")
+                expect(page.locator("#exportLogs")).to_be_disabled()
+                check("role_change_during_audit_export_discards_page", captured_export and len(downloads) == before)
+            finally:
+                page.unroute("**/auth/me", identity_during_export)
+                page.unroute(PATTERN, fetch_page_with_role_change)
+            current = reload()
+
             # Explicit page errors clear stale rows and never fall back/retry.
             def failure(status):
                 return lambda route: route.fulfill(

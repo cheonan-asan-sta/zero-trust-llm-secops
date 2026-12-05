@@ -23,7 +23,15 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from pydantic import Field, ValidationError
 
-from app.models import AnalysisResult, AuditResultPage, ReviewStatus, RiskLevel, StrictModel
+from app.models import (
+    AnalysisResult,
+    AuditResultPage,
+    HybridFallbackReason,
+    HybridRoutingFilter,
+    ReviewStatus,
+    RiskLevel,
+    StrictModel,
+)
 from app.services.audit import AuditStore, _record_hash
 from app.services.audit_backup import read_key
 from app.services.audit_transfer import AuditTransferError, canonical, decode
@@ -62,6 +70,10 @@ class _Cursor(StrictModel):
     risk_level: RiskLevel | None
     q: str | None = Field(default=None, max_length=256)
     analyzer: str | None = Field(default=None, max_length=64, pattern=r"^[A-Za-z0-9_.-]+$")
+    hybrid_route: HybridRoutingFilter | None = None
+    hybrid_fallback_reason: HybridFallbackReason | None = None
+    analyzed_from: datetime | None = None
+    analyzed_before: datetime | None = None
     head_seq: int = Field(ge=0, le=100000)
     head_digest: str = Field(pattern=r"^[a-f0-9]{64}$")
     offset: int = Field(ge=0, le=100000)
@@ -111,12 +123,48 @@ def _search_scope(q, analyzer):
     return q, analyzer
 
 
-def _matches(record, tenant, review_status, risk_level, q=None, analyzer=None):
+def _route_matches(record, hybrid_route, hybrid_fallback_reason):
+    if hybrid_route is None and hybrid_fallback_reason is None:
+        return True
+    if record.analyzer != "hybrid":
+        return False
+    routing = record.hybrid_routing
+    state = routing.state if routing else "unknown_history"
+    reason = routing.fallback_reason if routing else None
+    return (hybrid_route is None or state == hybrid_route) and (
+        hybrid_fallback_reason is None or reason == hybrid_fallback_reason
+    )
+
+
+def _utc_bound(value):
+    if value is None:
+        return None
+    if not isinstance(value, datetime) or value.utcoffset() is None:
+        raise AuditCursorInvalid("Audit time bounds require an explicit time zone")
+    try:
+        return value.astimezone(UTC)
+    except OverflowError as error:
+        raise AuditCursorInvalid("Audit time bound is outside the supported range") from error
+
+
+def _analysis_time_matches(record, analyzed_from, analyzed_before):
+    if analyzed_from is None and analyzed_before is None:
+        return True
+    analyzed_at, _ = _sort_key(record)
+    return (analyzed_from is None or analyzed_from <= analyzed_at) and (
+        analyzed_before is None or analyzed_at < analyzed_before
+    )
+
+
+def _matches(record, tenant, review_status, risk_level, q, analyzer, hybrid_route,
+             hybrid_fallback_reason, analyzed_from, analyzed_before):
     return (
         record.tenant_id == tenant
         and (review_status is None or record.review_status == review_status)
         and (risk_level is None or record.assessment.risk_level == risk_level)
         and (analyzer is None or record.analyzer == analyzer)
+        and _route_matches(record, hybrid_route, hybrid_fallback_reason)
+        and _analysis_time_matches(record, analyzed_from, analyzed_before)
         and (
             q is None
             or any(
@@ -350,15 +398,30 @@ class AuditPager:
         risk_level=None,
         q=None,
         analyzer=None,
+        hybrid_route: HybridRoutingFilter | None = None,
+        hybrid_fallback_reason: HybridFallbackReason | None = None,
+        analyzed_from: datetime | None = None,
+        analyzed_before: datetime | None = None,
     ):
         if type(limit) is not int or not 1 <= limit <= 100:
             raise AuditCursorInvalid("Page limit must be between1 and100")
         q, analyzer = _search_scope(q, analyzer)
+        if (hybrid_route or hybrid_fallback_reason) and analyzer not in (None, "hybrid"):
+            raise AuditCursorInvalid("Hybrid routing filters require the hybrid analyzer")
+        if hybrid_fallback_reason and hybrid_route not in (None, "rule_fallback"):
+            raise AuditCursorInvalid("Fallback reason requires a rule fallback")
+        analyzed_from, analyzed_before = _utc_bound(analyzed_from), _utc_bound(analyzed_before)
+        if analyzed_from is not None and analyzed_before is not None and analyzed_from >= analyzed_before:
+            raise AuditCursorInvalid("Audit time bounds require a start before the end")
         backend, source = _identity(store)
         master = self._master()
         encryption_key, identifier_key = _keys(master)
         state = self._open(cursor, encryption_key) if cursor is not None else None
-        scope = backend, source, tenant, review_status, risk_level, q, analyzer
+        filters = (
+            review_status, risk_level, q, analyzer, hybrid_route, hybrid_fallback_reason,
+            analyzed_from, analyzed_before,
+        )
+        scope = backend, source, tenant, *filters
         if (
             state
             and (
@@ -369,6 +432,10 @@ class AuditPager:
                 state.risk_level,
                 state.q,
                 state.analyzer,
+                state.hybrid_route,
+                state.hybrid_fallback_reason,
+                state.analyzed_from,
+                state.analyzed_before,
             )
             != scope
         ):
@@ -376,7 +443,7 @@ class AuditPager:
         now = int(self._clock())
         if isinstance(store, SQLiteAuditStore):
             items, total, seq, digest = self._sqlite(
-                store, state, tenant, limit, review_status, risk_level, q, analyzer
+                store, state, tenant, limit, filters,
             )
             mode = "sqlite_prefix"
         else:
@@ -397,9 +464,7 @@ class AuditPager:
             ).hexdigest()
             if state and state.head_digest != digest:
                 raise AuditSnapshotChanged("Audit view changed; restart from the first page")
-            matching = [
-                r for r in records if _matches(r, tenant, review_status, risk_level, q, analyzer)
-            ]
+            matching = [r for r in records if _matches(r, tenant, *filters)]
             total, seq = len(matching), 0
             offset = state.offset if state else 0
             items = matching[offset : offset + limit]
@@ -413,6 +478,10 @@ class AuditPager:
                 risk_level=risk_level,
                 q=q,
                 analyzer=analyzer,
+                hybrid_route=hybrid_route,
+                hybrid_fallback_reason=hybrid_fallback_reason,
+                analyzed_from=analyzed_from,
+                analyzed_before=analyzed_before,
                 head_seq=seq,
                 head_digest=digest,
                 offset=0,
@@ -424,7 +493,11 @@ class AuditPager:
         self._fresh(state)
         if not hmac.compare_digest(master, self._master()):
             raise AuditQueryUnavailable("audit cursor key changed during query")
-        identity = state.model_dump(mode="json", exclude={"offset"})
+        excluded = {"offset"}
+        for name in ("hybrid_route", "hybrid_fallback_reason", "analyzed_from", "analyzed_before"):
+            if getattr(state, name) is None:
+                excluded.add(name)
+        identity = state.model_dump(mode="json", exclude=excluded)
         snapshot_id = hmac.new(identifier_key, canonical(identity), hashlib.sha256).hexdigest()
         next_offset = state.offset + len(items)
         next_cursor = (
@@ -444,7 +517,7 @@ class AuditPager:
         )
 
     @staticmethod
-    def _sqlite(store, state, tenant, limit, review_status, risk_level, q=None, analyzer=None):
+    def _sqlite(store, state, tenant, limit, filters):
         with store._transaction() as con:
             head = con.execute("SELECT seq,digest FROM audit_head WHERE id=1").fetchone()
             if head is None or type(head[0]) is not int or not 0 <= head[0] <= store.MAX_ROWS:
@@ -455,7 +528,7 @@ class AuditPager:
             def observe(record, number):
                 if number > seq or record.tenant_id != tenant:
                     return
-                if _matches(record, tenant, review_status, risk_level, q, analyzer):
+                if _matches(record, tenant, *filters):
                     selected[record.analysis_id] = (*_sort_key(record), number)
                 else:
                     selected.pop(record.analysis_id, None)

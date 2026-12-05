@@ -1,0 +1,81 @@
+{
+  "changes_to_combined": {
+    "7e5c88fe02241985c5371472e1cae891e2aa489de551fa4e3c4a11ca765cb489": {
+      "additional_detections": 18,
+      "cleared_false_positives": 0,
+      "lost_detections": 0,
+      "new_false_positives": 0
+    },
+    "baseline": {
+      "additional_detections": 90,
+      "cleared_false_positives": 133,
+      "lost_detections": 0,
+      "new_false_positives": 0
+    },
+    "ed180b378236270f7bdf705e97161b3378ab12f6a3151456c5c5766d686066d2": {
+      "additional_detections": 72,
+      "cleared_false_positives": 133,
+      "lost_detections": 0,
+      "new_false_positives": 0
+    }
+  },
+  "metrics": {
+    "7e5c88fe02241985c5371472e1cae891e2aa489de551fa4e3c4a11ca765cb489": {
+      "accuracy": 0.8854059609455293,
+      "f1": 0.9057936028968014,
+      "false_positive_rate": 0.18988354520401812,
+      "fn": 986,
+      "fp": 2136,
+      "inference_errors": 190,
+      "population": 27244,
+      "precision": 0.8754155730533684,
+      "recall": 0.9383557361675524,
+      "tn": 9113,
+      "tp": 15009
+    },
+    "baseline": {
+      "accuracy": 0.877881368374688,
+      "f1": 0.8997921749344899,
+      "false_positive_rate": 0.20170681838385635,
+      "fn": 1058,
+      "fp": 2269,
+      "inference_errors": 198,
+      "population": 27244,
+      "precision": 0.8681273974195048,
+      "recall": 0.9338543294779619,
+      "tn": 8980,
+      "tp": 14937
+    },
+    "combined": {
+      "accuracy": 0.8860666568785788,
+      "f1": 0.9063875987695277,
+      "false_positive_rate": 0.18988354520401812,
+      "fn": 968,
+      "fp": 2136,
+      "inference_errors": 190,
+      "population": 27244,
+      "precision": 0.8755462331760182,
+      "recall": 0.93948108783995,
+      "tn": 9113,
+      "tp": 15027
+    },
+    "ed180b378236270f7bdf705e97161b3378ab12f6a3151456c5c5766d686066d2": {
+      "accuracy": 0.8785420643077375,
+      "f1": 0.900388331978687,
+      "false_positive_rate": 0.20170681838385635,
+      "fn": 1040,
+      "fp": 2269,
+      "inference_errors": 198,
+      "population": 27244,
+      "precision": 0.8682652113330237,
+      "recall": 0.9349796811503595,
+      "tn": 8980,
+      "tp": 14955
+    }
+  },
+  "provider_calls": 0,
+  "seal": {
+    "plan_sha256": "db2fadb01d9a4e9d0ddce65a4f9116cf036ab2fbf78b74ec0a126d32abb8789d",
+    "prediction_sha256": "26d7d9c6e61e87966a1120838f071186c296797c380ffe7f552f18965d26b37d"
+  }
+}

@@ -1,0 +1,215 @@
+{
+  "anchored_prediction_sha256": "c650199c46fdc1354473ab3ff415b3b661bbeda0d2c41ec2d98c7bb0eec8c712",
+  "changed_predictions": 0,
+  "php_native_comparison": {
+    "linux_fragment_report_sha256": "da126f5f338ac4b7e4fc500bc025eb8f29d20fd9b4b5bebe4fd39a9456d93f1b",
+    "native_linux_php_binary_sha256": "b64619982b3acf737cac1db606aab2ca1b6779b6f341f94eea8450597dcd1291",
+    "native_linux_tokenizer_extension_sha256": "6bd8917c99c57ba2a1a86cea2e3175a336ce4cb9aafe078b2477a6bcb1452e08",
+    "native_php_tests_passed_each_platform": 2,
+    "observations": {
+      "binary_sha256": "89f86e12a635995a524f8ea9b231442a76ec8c5f934f1f0f103074946398de2b",
+      "changed_predictions": 0,
+      "counts": {
+        "calibration/complete/status_present/all": 7,
+        "calibration/complete/status_present/threat": 7,
+        "evaluation/complete/status_present/all": 8,
+        "evaluation/lexical_only/no_status/all": 9,
+        "evaluation/lexical_only/no_status/review_remaining": 9,
+        "evaluation/weak/no_status/all": 8,
+        "evaluation/weak/no_status/review_remaining": 8
+      },
+      "distinct_saved_responses": 3,
+      "early_fragment_threat_support": [],
+      "partitions_sha256": "595a9bc03c4353c2bb3333ddc9708a4e62e44181fcf6de5b6eddf1138544c7af",
+      "prior_sha256": "c650199c46fdc1354473ab3ff415b3b661bbeda0d2c41ec2d98c7bb0eec8c712",
+      "response_bodies_executed": 0,
+      "runner_sha256": "61d1a317811f6a66beabd7bdc57227e5387d61382d60debdbcea14afd9c0fcb7",
+      "source_sha256": "f959c79e185502b03206f6fdeb29306a65571394c2f009dda503d43ba306d16d",
+      "target_labels_opened": false
+    },
+    "strict_native_plan_sha256": "e5ba0bcb98c3c905e46131db8d2be058a893ee6eaf29ff82f6ffd0478a677f05",
+    "strict_windows_and_native_wsl_candidate_sha256": "cfe3c01a820c3754b143b4cd3d99c082d5170f1fe237d804160caa234971912e",
+    "windows_fragment_report_sha256": "133ce8dfbe13a5ca964b19de0481829c22917133ee68baf83f6ed7c6c44a3e4c"
+  },
+  "provider_calls": 0,
+  "requests_replayed": 0,
+  "research_commit": "f10a1eb",
+  "rows_compared": 27244,
+  "wamm": {
+    "applied_to_operational_detector": false,
+    "plan": {
+      "accepted_thresholds": {
+        "True": 0.9
+      },
+      "archive_sha256": "2631c31b8f4bdc389365274e6f22d9753534ef1e2eab52f3d1fd20c4f6bc65c9",
+      "calibration": {
+        "False/0.9": {
+          "calibration": {
+            "correct": 0,
+            "wrong": 0
+          },
+          "fit": {
+            "correct": 0,
+            "wrong": 0
+          },
+          "wamm_screen": {
+            "correct": 113,
+            "wrong": 1
+          },
+          "wamm_verify": {
+            "correct": 116,
+            "wrong": 2
+          }
+        },
+        "False/0.95": {
+          "calibration": {
+            "correct": 0,
+            "wrong": 0
+          },
+          "fit": {
+            "correct": 0,
+            "wrong": 0
+          },
+          "wamm_screen": {
+            "correct": 51,
+            "wrong": 0
+          },
+          "wamm_verify": {
+            "correct": 50,
+            "wrong": 0
+          }
+        },
+        "False/0.98": {
+          "calibration": {
+            "correct": 0,
+            "wrong": 0
+          },
+          "fit": {
+            "correct": 0,
+            "wrong": 0
+          },
+          "wamm_screen": {
+            "correct": 11,
+            "wrong": 0
+          },
+          "wamm_verify": {
+            "correct": 14,
+            "wrong": 0
+          }
+        },
+        "False/0.99": {
+          "calibration": {
+            "correct": 0,
+            "wrong": 0
+          },
+          "fit": {
+            "correct": 0,
+            "wrong": 0
+          },
+          "wamm_screen": {
+            "correct": 4,
+            "wrong": 0
+          },
+          "wamm_verify": {
+            "correct": 3,
+            "wrong": 0
+          }
+        },
+        "False/0.995": {
+          "calibration": {
+            "correct": 0,
+            "wrong": 0
+          },
+          "fit": {
+            "correct": 0,
+            "wrong": 0
+          },
+          "wamm_screen": {
+            "correct": 0,
+            "wrong": 0
+          },
+          "wamm_verify": {
+            "correct": 0,
+            "wrong": 0
+          }
+        },
+        "False/0.999": {
+          "calibration": {
+            "correct": 0,
+            "wrong": 0
+          },
+          "fit": {
+            "correct": 0,
+            "wrong": 0
+          },
+          "wamm_screen": {
+            "correct": 0,
+            "wrong": 0
+          },
+          "wamm_verify": {
+            "correct": 0,
+            "wrong": 0
+          }
+        },
+        "True/0.9": {
+          "calibration": {
+            "correct": 762,
+            "wrong": 0
+          },
+          "fit": {
+            "correct": 414,
+            "wrong": 0
+          },
+          "wamm_screen": {
+            "correct": 227,
+            "wrong": 0
+          },
+          "wamm_verify": {
+            "correct": 204,
+            "wrong": 0
+          }
+        }
+      },
+      "fixed_cases_with_features": 18502,
+      "partition_sha256": "595a9bc03c4353c2bb3333ddc9708a4e62e44181fcf6de5b6eddf1138544c7af",
+      "prior_sha256": "c650199c46fdc1354473ab3ff415b3b661bbeda0d2c41ec2d98c7bb0eec8c712",
+      "provider_calls": 0,
+      "requests_replayed": 0,
+      "runner_sha256": "3cded589559913279c8aad7ed143826e0f7a31f1a097e2d47eafee5c12c6bd00",
+      "source_sha256": "f959c79e185502b03206f6fdeb29306a65571394c2f009dda503d43ba306d16d",
+      "target_labels_opened": false,
+      "wamm_database_sha256": "c692dcdebaf9984dff49ad01f1c21964c8a83ebe1c426bd12e26f9bff9ce335d",
+      "wamm_group_split": {
+        "wamm_fit": 1381,
+        "wamm_screen": 451,
+        "wamm_verify": 427
+      },
+      "wamm_passive_counts": {
+        "both/ambiguous_distinct_groups": 74,
+        "normal/all": 493515,
+        "normal/get": 481746,
+        "normal/get_query": 33812,
+        "normal/parsed_line": 493513,
+        "normal/wordpress_exact_model_input_skipped": 496,
+        "threat/all": 211150,
+        "threat/get": 185628,
+        "threat/get_query": 10433,
+        "threat/parsed_line": 211136,
+        "threat/wordpress_exact_model_input_skipped": 155
+      },
+      "wamm_provenance": "Mixed provenance. Exact WordPress method/target and exact model input overlap were removed."
+    },
+    "publisher_blob_git_sha1": "c139f63166eaa8337301285f9adf3cbb398660e7",
+    "publisher_commit": "2783eab560c4355f5976a57fc2e97a2e6c5c79a1",
+    "publisher_url": "https://github.com/CyShield-Security-R-D/WAMM-Dataset-Repository/tree/2783eab560c4355f5976a57fc2e97a2e6c5c79a1",
+    "seal": {
+      "plan_sha256": "019e9f0d31a0e370cc20116fa6c9b75d461273786432832d62cee9768fb38e90",
+      "prediction_sha256": "264ee55fc20fba3699575f1dfd0477e08d3acf84ac2d5b03efd527f1fca3327e"
+    },
+    "singleton_json_shape": {
+      "normal": 0,
+      "threat": 0
+    },
+    "windows_and_wsl_plan_and_predictions_match": true
+  }
+}

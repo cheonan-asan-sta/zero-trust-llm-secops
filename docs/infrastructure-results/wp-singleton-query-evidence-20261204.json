@@ -1,0 +1,31 @@
+{
+  "additional_WAF_blocks": {
+    "blocked_archive_counts": {
+      "get_observations": 134888,
+      "request_line_available": 151011,
+      "request_sections": 151011
+    },
+    "dataset": "https://zenodo.org/records/17178461",
+    "distinct_blocked_request_groups_by_profile": {},
+    "provider_calls": 0,
+    "publisher_archive_sha256": "3c4c976f58cd2da61a543a237ede770529ceee59cdb09295a5998d420a8b30b8",
+    "requests_replayed": 0,
+    "scope": "Publisher-observed WAF blocks are a veto signal. They do not establish confirmed threats or supply benign labels."
+  },
+  "additional_WAF_report_sha256": "0b20bbfa45e5be7fbf3ff0118bbe53485a11447fa36797799ae8ce35c17cb67b",
+  "candidate_plan_sha256": "d205a53f3b05f20f73088da4294ec3346d199208fed93df4795014de51b99987",
+  "candidate_prediction_sha256": "20ea2e86ab3a22b7369a4427adb0f05e51057d3b16a1c7c606c8533cacf71ffe",
+  "data_not_opened_for_late_labels": true,
+  "matched_shapes_by_partition": {
+    "evaluation": 1237
+  },
+  "proposal_changed_rows": 0,
+  "public_library_access": {
+    "item_doi": "10.12795/11441/148254",
+    "latest_content_status": 401,
+    "used_for_scoring": false
+  },
+  "verified_normal_candidate_count": 0,
+  "whole_wordpress_checked_rows": 27244,
+  "windows_linux_predictions_match": true
+}

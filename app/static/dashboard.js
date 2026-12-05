@@ -40,6 +40,18 @@
     DISMISSED: "오탐 처리",
     NOT_REQUIRED: "검토 불필요"
   };
+  const hybridRouteStates = {
+    rule_only: "규칙 단독 · 모델 검토 생략",
+    model_reviewed: "규칙 + 모델 검토 완료",
+    rule_fallback: "모델 검토 실패 · 규칙 판정",
+  };
+  const hybridFallbackReasons = {
+    timeout: "모델 응답 시간 초과",
+    provider_error: "모델 제공자 오류",
+    invalid_response: "응답 형식 또는 인용 근거 검사 실패",
+    review_error: "모델 검토 처리 오류",
+    provider_cooldown: "연속 오류 뒤 모델 호출 대기",
+  };
   const decisions = {
     ALLOW: "접근 허용",
     STEP_UP: "추가 인증",
@@ -65,7 +77,6 @@
   };
   const endpoints = {
     health: "/health",
-    identity: "/auth/me",
     metrics: "/metrics",
     logs: "/results?limit=100",
     signals: "/zero-trust/signals/status",
@@ -81,6 +92,7 @@
     errors: {},
     audit: {generation: 0, busy: false, page: null, cursors: [], index: 0,
       error: null, identity: null, scope: null, controller: null},
+    auditWindow: null,
     busy: false,
     detailSequence: 0,
     demo: {},
@@ -132,6 +144,7 @@
     validate: row => ["NEW", "TRIAGED", "INVESTIGATING", "CONTAINED", "RESOLVED", "CLOSED"].includes(row.status) && Number.isSafeInteger(row.version) && row.version > 0 && typeof row.updated_at === "string" && Number.isFinite(Date.parse(row.updated_at))});
 
   function errorLabel(error) {
+    if (error.identityChanged) return "조회 중 신원이 변경됐습니다. 다시 조회하세요.";
     if (error.invalidResponse) return "서버 응답 형식이 올바르지 않습니다.";
     if (error.status === 401) return "인증이 필요합니다. 연결 및 인증에서 키를 입력하세요.";
     if (error.status === 403) return "조회 권한이 없습니다. 역할과 전송 신원을 확인하세요.";
@@ -194,7 +207,10 @@
           detail = typeof problem === "string" ? problem : Array.isArray(problem) ? problem.map((item) =>
             (item.loc || []).join(".") + ": " + item.msg).join(" / ") : "";
         } catch { /* HTTP status still identifies an invalid error response. */ }
-        throw Object.assign(new Error("Request failed"), {status: response.status, detail: detail.slice(0, 1000)});
+        throw Object.assign(new Error("Request failed"), {
+          status: response.status, detail: detail.slice(0, 1000),
+          retryAfter: response.headers.get("Retry-After")
+        });
       }
       let data;
       try {
@@ -218,17 +234,41 @@
     }
   }
 
+  function readAudit(path, {signal, withMetadata, isCurrent = () => true}) {
+    const epoch = state.epoch;
+    return CollectionView.retryAuditRead(
+      () => request(path, {signal, withMetadata}),
+      () => state.epoch === epoch && !signal?.aborted && isCurrent()
+    );
+  }
+
   function sameReviewIdentity(left, right) {
     return Boolean(left && right) && ["subject", "tenant_id", "auth_method"].every((key) =>
       typeof left[key] === "string" && left[key].length > 0 && left[key] === right[key]);
   }
-  async function readReviewObservation(eventId) {
+  function sameDashboardAuthority(left, right) {
+    if (!sameReviewIdentity(left, right)) return false;
+    const initialRoles = new Set(left.roles);
+    const currentRoles = new Set(right.roles);
+    return initialRoles.size === currentRoles.size &&
+      [...initialRoles].every((role) => currentRoles.has(role));
+  }
+  async function readReviewObservation(eventId, isCurrent = () => true) {
     const epoch = state.epoch;
+    const assertCurrent = () => {
+      if (state.epoch !== epoch || !isCurrent()) throw new DOMException("Audit query changed", "AbortError");
+    };
+    assertCurrent();
     const before = checked("identity", await request("/auth/me"));
-    const response = await request(`/results/${encodeURIComponent(eventId)}`, {withMetadata: true});
+    assertCurrent();
+    const response = await readAudit(`/results/${encodeURIComponent(eventId)}`, {withMetadata: true, isCurrent});
+    assertCurrent();
     const record = checked("log", response.data);
     const after = checked("identity", await request("/auth/me"));
-    if (epoch !== state.epoch || !sameReviewIdentity(before, after)) throw new Error("조회 중 신원이 변경됐습니다. 다시 조회하세요.");
+    assertCurrent();
+    if (!sameDashboardAuthority(before, after)) {
+      throw Object.assign(new Error("Audit authority changed"), {identityChanged: true});
+    }
     if (record.event_id !== eventId || record.tenant_id !== before.tenant_id || typeof record.analysis_id !== "string") throw new Error("조회 결과의 대상과 신원을 확인할 수 없습니다.");
     const identity = Object.fromEntries(["subject", "tenant_id", "auth_method"].map((key) => [key, before[key]]));
     return {record, identity, epoch, etag: response.etag, reviewIdentity: response.reviewIdentity, reviewMode: response.reviewMode};
@@ -278,6 +318,16 @@
     return details;
   }
 
+  function downloadJson(value, filename) {
+    const blob = new Blob([JSON.stringify(value, null, 2)], {type:"application/json"});
+    const url = URL.createObjectURL(blob);
+    const link = node("a");
+    link.href = url;
+    link.download = filename;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   function fields(items) {
     const grid = node("div", null, "detail-grid");
     items.forEach(([key, value]) => {
@@ -294,6 +344,27 @@
     const list = node("ul", null, "evidence-list");
     (items?.length ? items : ["기록된 근거가 없습니다."]).forEach((item) => list.append(node("li", item)));
     section.append(list);
+    return section;
+  }
+
+  function analysisRouting(record) {
+    if (record?.analyzer !== "hybrid" || record.hybrid_routing == null) return null;
+    const route = record.hybrid_routing;
+    const section = node("section", null, "analysis-evidence");
+    section.append(node("h3", "분석 판정 출처"));
+    if (!route || !Object.hasOwn(hybridRouteStates, route.state) ||
+        (route.state === "rule_fallback" ? !Object.hasOwn(hybridFallbackReasons, route.fallback_reason) : route.fallback_reason != null)) {
+      section.append(node("p", "판정 출처 기록을 확인할 수 없습니다.", "evidence-warning"));
+      return section;
+    }
+    const rows = [
+      ["판정 경로", route.fallback_reason === "provider_cooldown" ?
+        "모델 호출 대기 · 규칙 판정" : hybridRouteStates[route.state]],
+      ...(route.state === "rule_fallback" ? [["규칙 전환 사유", hybridFallbackReasons[route.fallback_reason]]] : []),
+      ["검토 상태", Object.hasOwn(reviews, record.review_status) ? reviews[record.review_status] : "상태 미확인"],
+      ["분석 ID", record.analysis_id],
+    ];
+    section.append(fields(rows));
     return section;
   }
 
@@ -415,7 +486,7 @@
     host.append(section);
     const active = () => epoch === state.epoch && sequence === state.detailSequence && $("detailDialog").open;
     try {
-      const observation = await readReviewObservation(original.event_id);
+      const observation = await readReviewObservation(original.event_id, active);
       if (!active()) return;
       if (observation.record.analysis_id !== original.analysis_id) {
         status.textContent = "이 이벤트에 새 분석이 있습니다. 로그 탐색에서 최신 기록을 확인하세요.";
@@ -438,11 +509,12 @@
     }
   }
 
-  async function showRecord(record, type, {replay = false} = {}) {
+  async function showRecord(record, type, {replay = false, expectedAnalysisId = null} = {}) {
     const identity = state.data.identity;
     const epoch = state.epoch;
     const title = {log: replay ? "재전송 분석 기록" : "분석 기록", session: "세션 이력", response: "대응 요청"};
     const sequence = openDetail(title[type]);
+    const active = () => epoch === state.epoch && sequence === state.detailSequence && $("detailDialog").open;
     try {
       let item, reviewObservation;
       if (replay) {
@@ -452,14 +524,18 @@
           throw new Error("조회 결과의 대상과 신원을 확인할 수 없습니다.");
         }
       } else if (type === "log") {
-        reviewObservation = await readReviewObservation(record.event_id);
+        reviewObservation = await readReviewObservation(record.event_id, active);
         item = reviewObservation.record;
       } else {
         const path = type === "session" ? `/zero-trust/sessions/${encodeURIComponent(record.session_id)}` : `/response/requests/${encodeURIComponent(record.request_id)}`;
         item = checked(type === "session" ? "sessions" : type, await request(path));
       }
-      if (epoch !== state.epoch || sequence !== state.detailSequence) return;
+      if (!active()) return;
       const body = $("detailBody");
+      if (expectedAnalysisId !== null && item.analysis_id !== expectedAnalysisId) {
+        body.replaceChildren(empty("이벤트에 새 분석이 기록됐습니다. 같은 분석 ID의 감사 기록을 확인할 수 없습니다."));
+        return;
+      }
       body.replaceChildren();
       if (type === "log") {
         body.append(fields([
@@ -473,6 +549,8 @@
         ]));
         if (replay) void showReplayReview(body, item, epoch, sequence);
         body.append(detailsList("판단 근거", [item.assessment.rationale, ...item.assessment.evidence]), detailsList("정책과 대응 제안", [item.policy_decision.reason, `제안: ${item.policy_decision.action} / 실행 모드: ${item.policy_decision.mode}`, "이 분석 제안만으로 외부 계정이나 기기를 차단하지 않습니다."]));
+        const routing = analysisRouting(item);
+        if (routing) body.append(routing);
         const evidence = analysisEvidence(item);
         if (evidence) body.append(evidence);
       } else if (type === "session") {
@@ -502,7 +580,7 @@
       if (!replay) window.dashboardOperations?.detailActions(type, item, body, reviewObservation);
       body.append(rawPanel(item));
     } catch (error) {
-      if (epoch === state.epoch && sequence === state.detailSequence) {
+      if (active()) {
         const message = replay && error.status === 404 ? "재전송에 연결된 분석 기록을 찾을 수 없습니다." : errorLabel(error);
         $("detailBody").replaceChildren(empty(message));
       }
@@ -558,7 +636,11 @@
       action.append(node("span", actions[record.policy_decision.action] || record.policy_decision.action), node("span", reviews[record.review_status] || record.review_status, "event-id"));
       const detail = node("td");
       detail.append(rowButton(record, "log"));
-      row.append(risk, event, node("td", record.analyzer, "mono"), action, timestampCell(record.analyzed_at), detail);
+      const analyzer = node("td", record.analyzer, "mono");
+      if (record.analyzer === "hybrid" && record.hybrid_routing?.state === "rule_fallback") {
+        analyzer.append(node("span", "규칙 전환", "event-id"));
+      }
+      row.append(risk, event, analyzer, action, timestampCell(record.analyzed_at), detail);
       target.append(row);
     });
   }
@@ -570,8 +652,84 @@
       (!query || JSON.stringify(redact(record)).toLocaleLowerCase().includes(query)));
   }
 
-  const auditScope = () => JSON.stringify([$("riskFilter").value, $("reviewFilter").value, $("auditQuery").value.trim(), $("auditAnalyzer").value]);
+  function auditRoutingFilters() {
+    const value = $("auditHybridRoute").value;
+    if (!value) return {};
+    if (Object.hasOwn(hybridFallbackReasons, value)) {
+      return {hybrid_route: "rule_fallback", hybrid_fallback_reason: value};
+    }
+    return {hybrid_route: value};
+  }
+
+  function auditServerFilters() {
+    const utcValue = (id) => {
+      const value = $(id).value;
+      return value && Number.isFinite(Date.parse(value)) ? new Date(value).toISOString() : value;
+    };
+    return {
+      risk_level: $("riskFilter").value,
+      review_status: $("reviewFilter").value,
+      q: $("auditQuery").value.trim(),
+      analyzer: $("auditAnalyzer").value,
+      analyzed_from: state.auditWindow?.analyzed_from ?? utcValue("auditFrom"),
+      analyzed_before: state.auditWindow?.analyzed_before ?? utcValue("auditBefore"),
+      ...auditRoutingFilters(),
+    };
+  }
+
+  const auditLinkKeys = new Set(["analyzed_from", "analyzed_before", "analyzer", "route"]);
+
+  function parseAuditLink(query) {
+    if (!query || query.length > 256) return null;
+    const params = new URLSearchParams(query);
+    if (!params.size || [...params].some(([key, value]) =>
+      !auditLinkKeys.has(key) || !value || params.getAll(key).length !== 1)) return null;
+    const start = params.get("analyzed_from"), end = params.get("analyzed_before");
+    const canonicalTime = (value) => value === null ||
+      (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value) &&
+       Number(value.slice(0, 4)) > 0 && Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value);
+    if (!canonicalTime(start) || !canonicalTime(end) || (start && end && start >= end)) return null;
+    const analyzer = params.get("analyzer") || "", route = params.get("route") || "";
+    const knownOption = (id, value) => [...$(id).options].some((item) => item.value === value);
+    if (!knownOption("auditAnalyzer", analyzer) || !knownOption("auditHybridRoute", route) ||
+        (route && analyzer !== "hybrid")) return null;
+    return {analyzer, route, analyzed_from: start, analyzed_before: end};
+  }
+
+  function auditShareQuery() {
+    const filters = auditServerFilters();
+    const query = new URLSearchParams();
+    for (const name of ["analyzed_from", "analyzed_before"]) {
+      const value = filters[name];
+      if (value) {
+        if (!Number.isFinite(Date.parse(value))) return null;
+        query.set(name, new Date(value).toISOString());
+      }
+    }
+    if (filters.analyzer) query.set("analyzer", filters.analyzer);
+    if ($("auditHybridRoute").value) query.set("route", $("auditHybridRoute").value);
+    const encoded = query.toString();
+    return parseAuditLink(encoded) ? encoded : null;
+  }
+
+  function matchesAuditRouting(record, {hybrid_route, hybrid_fallback_reason}) {
+    return !hybrid_route || (record.analyzer === "hybrid" &&
+      (record.hybrid_routing?.state ?? "unknown_history") === hybrid_route &&
+      (!hybrid_fallback_reason || record.hybrid_routing?.fallback_reason === hybrid_fallback_reason));
+  }
+
+  function matchesAuditTime(record, {analyzed_from, analyzed_before}) {
+    if (!analyzed_from && !analyzed_before) return true;
+    if (typeof record.analyzed_at !== "string" || !/(?:Z|[+-]\d{2}:\d{2})$/i.test(record.analyzed_at)) return false;
+    const recorded = Date.parse(record.analyzed_at);
+    return Number.isFinite(recorded) &&
+      (!analyzed_from || recorded >= Date.parse(analyzed_from)) &&
+      (!analyzed_before || recorded < Date.parse(analyzed_before));
+  }
+
+  const auditScope = () => JSON.stringify(auditServerFilters());
   function auditError(error) {
+    if (error.invalidTimeRange) return "분석 시간을 확인하세요. 시작 시각은 종료 시각보다 빨라야 합니다.";
     if (error.status === 410) return "조회가 만료됐습니다. 최신 목록 조회를 눌러 다시 시작하세요.";
     if ([400, 409].includes(error.status)) return "이전 조회를 이어갈 수 없습니다. 최신 목록 조회를 눌러 다시 시작하세요.";
     if (error.status === 501) return "현재 서버는 감사 페이지 조회를 지원하지 않습니다. 관리자에게 문의하세요.";
@@ -586,14 +744,32 @@
     audit.busy = false; audit.page = null; audit.error = null;
     audit.cursors = []; audit.index = 0; audit.identity = null; audit.scope = null; audit.controller = null;
   }
+  function clearAuditTextFilters() {
+    $("auditQuery").value = "";
+    $("logSearch").value = "";
+  }
   function auditIdentityChanged() {
+    clearAuditTextFilters();
     resetAudit();
+    state.detailSequence++;
+    $("detailDialog").close();
+    $("detailBody").replaceChildren();
     state.audit.error = {identityChanged: true};
     renderLogs();
   }
   async function loadAuditPage(index = 0, cursor = null, exporting = false) {
     const audit = state.audit, epoch = state.epoch;
-    const old = audit.page, scope = auditScope();
+    const filters = auditServerFilters();
+    if (["auditFrom", "auditBefore"].some((id) => $(id).validity.badInput) ||
+        [filters.analyzed_from, filters.analyzed_before].some((value) => value && !Number.isFinite(Date.parse(value))) ||
+        (filters.analyzed_from && filters.analyzed_before &&
+         Date.parse(filters.analyzed_from) >= Date.parse(filters.analyzed_before))) {
+      resetAudit();
+      audit.error = {invalidTimeRange: true};
+      renderLogs();
+      return false;
+    }
+    const old = audit.page, scope = JSON.stringify(filters);
     const identity = audit.identity;
     const history = cursor ? [...audit.cursors] : [];
     const localFilter = JSON.stringify([$("logSearch").value, $("analyzerFilter").value]);
@@ -609,18 +785,15 @@
       const signal = controller.signal;
       const before = checked("identity", await request("/auth/me", {signal}));
       if (!active()) return false;
-      if (!sameReviewIdentity(before, state.data.identity) || (cursor && !sameReviewIdentity(before, identity))) throw changed();
+      if (!sameDashboardAuthority(before, state.data.identity) || (cursor && !sameDashboardAuthority(before, identity))) throw changed();
       const params = new URLSearchParams({limit: "12"});
-      if ($("riskFilter").value) params.set("risk_level", $("riskFilter").value);
-      if ($("reviewFilter").value) params.set("review_status", $("reviewFilter").value);
-      if ($("auditQuery").value.trim()) params.set("q", $("auditQuery").value.trim());
-      if ($("auditAnalyzer").value) params.set("analyzer", $("auditAnalyzer").value);
+      Object.entries(filters).forEach(([key, value]) => { if (value) params.set(key, value); });
       if (cursor) params.set("cursor", cursor);
-      const page = checked("audit", await request("/audit/results?" + params, {signal}));
+      const page = checked("audit", await readAudit("/audit/results?" + params, {signal}));
       if (!active()) return false;
       const after = checked("identity", await request("/auth/me", {signal}));
       if (!active()) return false;
-      if (!sameReviewIdentity(before, after) || !sameReviewIdentity(before, state.data.identity)) throw changed();
+      if (!sameDashboardAuthority(before, after) || !sameDashboardAuthority(before, state.data.identity)) throw changed();
       if (cursor && (!old || audit.scope !== scope || old.snapshot_id !== page.snapshot_id ||
           old.total_matches !== page.total_matches || old.snapshot_expires_at !== page.snapshot_expires_at ||
           old.snapshot_created_at !== page.snapshot_created_at || old.snapshot_mode !== page.snapshot_mode)) throw invalid();
@@ -630,9 +803,10 @@
           (index > 0 && index * 12 >= page.total_matches) ||
           new Set(page.items.map((record) => record.analysis_id)).size !== page.items.length ||
           !page.items.every((record) => record.tenant_id === before.tenant_id && typeof record.analysis_id === "string" && record.analysis_id.length > 0 &&
-            (!$("riskFilter").value || record.assessment.risk_level === $("riskFilter").value) &&
-            (!$("reviewFilter").value || record.review_status === $("reviewFilter").value) &&
-            (!$("auditAnalyzer").value || record.analyzer === $("auditAnalyzer").value))) throw invalid();
+            (!filters.risk_level || record.assessment.risk_level === filters.risk_level) &&
+            (!filters.review_status || record.review_status === filters.review_status) &&
+            (!filters.analyzer || record.analyzer === filters.analyzer) &&
+            matchesAuditRouting(record, filters) && matchesAuditTime(record, filters))) throw invalid();
       history[index] = page.page_cursor;
       if (page.next_cursor) history[index + 1] = page.next_cursor;
       audit.cursors = history.slice(0, index + (page.next_cursor ? 2 : 1));
@@ -644,9 +818,13 @@
       return true;
     } catch (error) {
       if (active()) {
+        if (error.identityChanged) {
+          auditIdentityChanged();
+          return false;
+        }
         audit.page = null; audit.cursors = []; audit.identity = null; audit.scope = null;
         audit.error = error;
-        if (error.identityChanged || [401, 403].includes(error.status)) {
+        if ([401, 403].includes(error.status)) {
           state.detailSequence++; $("detailDialog").close(); $("detailBody").replaceChildren();
         }
       }
@@ -666,6 +844,7 @@
     $("prevPage").disabled = audit.busy || !page || audit.index <= 0;
     $("nextPage").disabled = audit.busy || !page || !page.next_cursor;
     $("exportLogs").disabled = audit.busy || !page || rows.length === 0;
+    $("openAuditShare").disabled = audit.busy || !page || !auditShareQuery();
     $("reloadAudit").disabled = audit.busy;
     renderLogRows("logRows", rows);
     renderLogRows("recentLogs", (state.data.logs || []).slice(0, 5));
@@ -813,6 +992,97 @@
     container.append(chart);
   }
 
+  function setAuditWindow(bounds) {
+    state.auditWindow = bounds;
+    const localInput = (value) => {
+      if (!value) return "";
+      const parsed = new Date(value);
+      return new Date(parsed.getTime() - parsed.getTimezoneOffset() * 60000).toISOString().slice(0, 19);
+    };
+    $("auditFrom").value = localInput(bounds?.analyzed_from);
+    $("auditBefore").value = localInput(bounds?.analyzed_before);
+  }
+
+  function clearAuditSearchFilters() {
+    clearAuditTextFilters();
+    for (const id of ["riskFilter", "reviewFilter", "analyzerFilter"]) {
+      $(id).value = "";
+    }
+  }
+
+  function openHybridAudit(route, bounds) {
+    clearAuditSearchFilters();
+    setAuditWindow(bounds);
+    $("auditAnalyzer").value = "hybrid";
+    $("auditHybridRoute").value = route;
+    location.hash = "logs";
+  }
+
+  function hybridAuditLink(route, label, count, bounds) {
+    const link = node("button", count + "건", "row-button");
+    link.type = "button";
+    link.setAttribute("aria-label", label + " " + count + "건 로그 보기");
+    link.addEventListener("click", () => openHybridAudit(route, bounds));
+    return link;
+  }
+
+  function hybridLatencyText(latency) {
+    if (![latency?.average_ms, latency?.p95_ms].every((value) => Number.isFinite(value) && value >= 0)) return "";
+    return `평균 ${latency.average_ms.toFixed(2)} ms · P95 ${latency.p95_ms.toFixed(2)} ms`;
+  }
+
+  function renderHybridRouting(metrics) {
+    const routes = [
+      ["rule_only", "규칙 단독"],
+      ["model_reviewed", "모델 검토 완료"],
+      ["rule_fallback", "실패 후 규칙 전환"],
+      ["unknown_history", "경로 미기록"],
+    ];
+    const recent = $("hybridRoutingWindow").value === "recent";
+    const recentWindow = metrics?.hybrid_recent_hour;
+    const start = Date.parse(recentWindow?.analyzed_from), end = Date.parse(recentWindow?.analyzed_before);
+    const bounds = recent && end - start === 3600000 ? {
+      analyzed_from: recentWindow.analyzed_from, analyzed_before: recentWindow.analyzed_before,
+    } : null;
+    const summary = recent ? bounds && recentWindow.summary : metrics?.hybrid_routing;
+    const reasons = summary?.fallback_reason_counts;
+    const validCount = (value) => Number.isSafeInteger(value) && value >= 0;
+    const routeTotal = summary && routes.reduce((total, [key]) => total + summary[key], 0);
+    const expected = metrics?.analyzer_counts?.hybrid ?? 0;
+    const valid = summary && routes.every(([key]) => validCount(summary[key])) &&
+      (recent ? routeTotal <= expected : routeTotal === expected) &&
+      reasons && typeof reasons === "object" && !Array.isArray(reasons) &&
+      Object.entries(reasons).every(([key, count]) => Object.hasOwn(hybridFallbackReasons, key) && validCount(count)) &&
+      Object.values(reasons).reduce((total, count) => total + count, 0) === summary.rule_fallback;
+    text("hybridRoutingScope", valid ? (bounds ? `${date(bounds.analyzed_from, true)} ~ ${date(bounds.analyzed_before, true)}` :
+      "현재 테넌트의 누적 감사 기록") : "분석 경로 집계를 조회할 수 없습니다.");
+    $("hybridRoutingCounts").replaceChildren(...routes.map(([key, label]) => {
+      const row = node("div");
+      const value = node("dd");
+      if (valid && summary[key] > 0) value.append(hybridAuditLink(key, label, num(summary[key]), bounds));
+      else value.textContent = valid ? "0건" : "—";
+      row.append(node("dt", label), value);
+      return row;
+    }));
+    const latencyRows = valid ? routes.flatMap(([key, label]) => {
+      const timing = hybridLatencyText(summary.latency_by_route?.[key]);
+      return summary[key] && timing ? [node("li", `${label} ${num(summary[key])}건 · ${timing}`)] : [];
+    }) : [];
+    $("hybridLatencyDetails").hidden = latencyRows.length === 0;
+    $("hybridLatencyByRoute").replaceChildren(...latencyRows);
+    const details = $("hybridRoutingDetails");
+    details.hidden = !valid || summary.rule_fallback === 0;
+    $("hybridRoutingReasons").replaceChildren(...(details.hidden ? [] :
+      Object.entries(hybridFallbackReasons).filter(([key]) => reasons[key] > 0)
+        .map(([key, label]) => {
+          const item = node("li", label + " ");
+          item.append(hybridAuditLink(key, label, num(reasons[key]), bounds));
+          const timing = hybridLatencyText(summary.latency_by_fallback_reason?.[key]);
+          if (timing) item.append(document.createTextNode(` · ${timing}`));
+          return item;
+        })));
+  }
+
   function renderMetrics() {
     const metrics = state.data.metrics;
     text("metricTotal", num(metrics?.total_analyses));
@@ -821,6 +1091,7 @@
     text("metricReview", num(metrics?.pending_review_count));
     text("latencyMetric", metrics ? `누적 평균 응답 ${metrics.average_latency_ms.toFixed(2)} ms` : "평균 응답 —");
     text("riskTotal", num(metrics?.total_analyses));
+    renderHybridRouting(metrics);
     $("riskLegend").replaceChildren();
     let current = 0;
     const segments = [];
@@ -915,43 +1186,51 @@
   }
   async function refresh(options = {}) {
     if (state.busy) return;
-    const epoch = state.epoch;
+    let epoch = state.epoch;
     const previousIdentity = state.data.identity;
-    let identityChanged = false;
     const reload = options.resetAudit !== false && state.page === "logs";
     if (reload) { resetAudit(); renderLogs(); }
     state.busy = true;
     $("refresh").disabled = true;
-    const urls = {
-      ...endpoints,
-      ...(state.page === "evidence" ? {
-        context: "/detections/context/history",
-        responses: "/response/requests?limit=50"
-      } : {})
+    const read = async (key, url) => {
+      try { return {key, value: checked(key, await request(url))}; }
+      catch (error) { return {key, error}; }
     };
     try {
-      await Promise.all(Object.entries(urls).map(async ([key, url]) => {
-        try {
-          const result = checked(key, await request(url));
-          if (epoch === state.epoch) {
-            state.data[key] = result;
-            delete state.errors[key];
-            if (key === "identity" && previousIdentity && !sameReviewIdentity(previousIdentity, result)) {
-              identityChanged = true;
-              auditIdentityChanged();
-              sessionView.reset();
-              caseView.reset();
-            }
-          }
-        } catch (error) {
-          if (epoch === state.epoch) {
-            delete state.data[key];
-            state.errors[key] = error;
-            if (key === "identity") { resetAudit(); sessionView.reset(); caseView.reset(); state.audit.error = error; renderLogs(); }
-          }
-        }
-      }));
+      const initial = await read("identity", "/auth/me");
       if (epoch !== state.epoch) return;
+      if (previousIdentity && !sameDashboardAuthority(previousIdentity, initial.value)) {
+        clearIdentityBoundViews();
+        epoch = state.epoch;
+        render();
+      }
+      const urls = initial.value ? {
+        ...endpoints,
+        ...(state.page === "evidence" ? {
+          context: "/detections/context/history",
+          responses: "/response/requests?limit=50"
+        } : {}),
+      } : {health: endpoints.health};
+      const results = await Promise.all(Object.entries(urls).map(([key, url]) => read(key, url)));
+      if (epoch !== state.epoch) return;
+      const current = initial.value ? await read("identity", "/auth/me") : initial;
+      if (epoch !== state.epoch) return;
+      if (initial.value && !sameDashboardAuthority(initial.value, current.value)) {
+        clearIdentityBoundViews();
+        epoch = state.epoch;
+        state.errors.identity = current.error || {identityChanged: true};
+        render();
+        return;
+      }
+      for (const {key, value, error} of [current, ...results]) {
+        if (error) {
+          delete state.data[key];
+          state.errors[key] = error;
+        } else {
+          state.data[key] = value;
+          delete state.errors[key];
+        }
+      }
       if (Object.values(state.errors).some((error) => [401, 403].includes(error.status))) {
         state.detailSequence++;
         $("detailDialog").close();
@@ -959,11 +1238,11 @@
       }
       text("lastUpdated", `마지막 조회 ${date(Date.now())}`);
       render();
-      if (!identityChanged && state.page === "logs" && state.data.identity && !state.audit.busy &&
+      if (state.page === "logs" && state.data.identity && !state.audit.busy &&
           (reload || (!state.audit.page && !state.audit.error))) await loadAuditPage();
-      if (!identityChanged && state.data.identity && !sessionView.busy &&
+      if (state.data.identity && !sessionView.busy &&
           ((!sessionView.page && !sessionView.error) || (state.page === "sessions" && options.resetAudit !== false))) await sessionView.load();
-      if (!identityChanged && state.page === "cases" && state.data.identity && !caseView.busy &&
+      if (state.page === "cases" && state.data.identity && !caseView.busy &&
           ((!caseView.page && !caseView.error) || options.resetAudit !== false)) await caseView.load();
     } finally {
       if (epoch === state.epoch) {
@@ -978,7 +1257,19 @@
   }
 
   function navigate() {
-    const key = location.hash.slice(1);
+    const fragment = location.hash.slice(1);
+    let key = fragment;
+    if (fragment.startsWith("logs?")) {
+      const share = parseAuditLink(fragment.slice(5));
+      resetAudit();
+      key = share ? "logs" : "overview";
+      if (share) {
+        clearAuditSearchFilters();
+        setAuditWindow({analyzed_from: share.analyzed_from, analyzed_before: share.analyzed_before});
+        $("auditAnalyzer").value = share.analyzer;
+        $("auditHybridRoute").value = share.route;
+      } else notify("감사 조회 링크의 형식을 확인해 주세요.");
+    }
     state.page = Object.hasOwn(pages, key) ? key : "overview";
     if (Object.hasOwn(pages, key)) window.scrollTo({ top: 0, behavior: "instant" });
     const [name, title, description] = pages[state.page];
@@ -1004,27 +1295,33 @@
     }
   }
 
-  function resetConnection(type, credential) {
+  function clearIdentityBoundViews() {
     state.epoch++;
     state.controllers.forEach((controller) => controller.abort());
-    state.credentialType = type;
-    state.credential = credential;
     state.data = {};
     sessionView.reset();
     caseView.reset();
     state.errors = {};
-    state.busy = false;
-    state.refreshRequested = false;
+    clearAuditTextFilters();
     resetAudit();
     state.demo = {};
     window.dashboardOperations?.reset();
     window.dashboardLoginQueue?.reset();
     state.detailSequence++;
     $("detailDialog").close();
+    $("auditShareDialog").close();
     $("detailBody").replaceChildren();
     $("demoHistory").replaceChildren(node("li", "실행 기록이 없습니다.", "empty"));
     text("demoStatus", "대기");
     text("lastUpdated", "마지막 갱신 —");
+  }
+
+  function resetConnection(type, credential) {
+    clearIdentityBoundViews();
+    state.credentialType = type;
+    state.credential = credential;
+    state.busy = false;
+    state.refreshRequested = false;
     $("credential").value = "";
     $("connectionDialog").close();
     render();
@@ -1127,7 +1424,30 @@
   window.addEventListener("hashchange", navigate);
   ["logSearch", "analyzerFilter"].forEach((id) => $(id).addEventListener(id === "logSearch" ? "input" : "change", renderLogs));
   $("auditSearchForm").addEventListener("submit", (event) => { event.preventDefault(); loadAuditPage(); });
-  ["auditQuery", "auditAnalyzer"].forEach((id) => $(id).addEventListener(id === "auditQuery" ? "input" : "change", () => { resetAudit(); renderLogs(); }));
+  $("auditQuery").addEventListener("input", () => { resetAudit(); renderLogs(); });
+  for (const [id, bound] of [["auditFrom", "analyzed_from"], ["auditBefore", "analyzed_before"]]) {
+    $(id).addEventListener("input", () => {
+      if (state.auditWindow) delete state.auditWindow[bound];
+      resetAudit(); renderLogs();
+    });
+  }
+  $("auditLastHour").addEventListener("click", () => {
+    const end = Math.ceil(Date.now() / 1000) * 1000;
+    setAuditWindow({
+      analyzed_from: new Date(end - 3600000).toISOString(),
+      analyzed_before: new Date(end).toISOString(),
+    });
+    loadAuditPage();
+  });
+  $("hybridRoutingWindow").addEventListener("change", () => renderHybridRouting(state.data.metrics));
+  $("auditAnalyzer").addEventListener("change", () => {
+    if ($("auditAnalyzer").value !== "hybrid") $("auditHybridRoute").value = "";
+    resetAudit(); renderLogs();
+  });
+  $("auditHybridRoute").addEventListener("change", () => {
+    if ($("auditHybridRoute").value) $("auditAnalyzer").value = "hybrid";
+    loadAuditPage();
+  });
   ["riskFilter", "reviewFilter"].forEach((id) => $(id).addEventListener("change", () => loadAuditPage()));
   $("sessionFilter").addEventListener("change", () => sessionView.load());
   $("prevPage").addEventListener("click", () => {
@@ -1139,6 +1459,28 @@
     if (!audit.busy && audit.page?.next_cursor) loadAuditPage(audit.index + 1, audit.page.next_cursor);
   });
   $("reloadAudit").addEventListener("click", () => loadAuditPage());
+  $("openAuditShare").addEventListener("click", () => {
+    const query = auditShareQuery();
+    if (!query || !state.audit.page) return;
+    $("auditShareLink").value = `${location.origin}${location.pathname}#logs?${query}`;
+    $("auditShareDialog").showModal();
+    $("auditShareLink").select();
+  });
+  $("copyAuditShare").addEventListener("click", async () => {
+    const input = $("auditShareLink");
+    try {
+      await navigator.clipboard.writeText(input.value);
+      $("auditShareDialog").close();
+      notify("감사 조회 링크를 복사했습니다.");
+    } catch {
+      input.select();
+      text("auditShareStatus", "선택한 주소를 복사해 주세요.");
+    }
+  });
+  $("auditShareDialog").addEventListener("close", () => {
+    $("auditShareLink").value = "";
+    text("auditShareStatus", "");
+  });
   $("exportLogs").addEventListener("click", () => {
     const audit = state.audit;
     if (!audit.busy && audit.page && filteredLogs().length) loadAuditPage(audit.index, audit.page.page_cursor, true);
@@ -1146,7 +1488,7 @@
   function exportAuditPage() {
     const audit = state.audit;
     if (!audit.page || !filteredLogs().length) return;
-    const blob = new Blob([JSON.stringify({
+    downloadJson({
       scope: "current_tenant_audit_snapshot_page_filtered",
       historical_audit_snapshot: true,
       snapshot_id: audit.page.snapshot_id,
@@ -1155,20 +1497,11 @@
       snapshot_mode: audit.page.snapshot_mode,
       page_number: audit.index + 1,
       total_matches: audit.page.total_matches,
-      filters: {risk_level: $("riskFilter").value, review_status: $("reviewFilter").value,
-        q: $("auditQuery").value.trim(), analyzer: $("auditAnalyzer").value,
+      filters: {...auditServerFilters(),
         page_search: $("logSearch").value, page_analyzer: $("analyzerFilter").value},
       exported_at: new Date().toISOString(),
       records: redact(filteredLogs())
-    }, null, 2)], {
-      type: "application/json"
-    });
-    const url = URL.createObjectURL(blob);
-    const link = node("a");
-    link.href = url;
-    link.download = `security-logs-${new Date().toISOString().slice(0, 10)}.json`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }, `security-logs-${new Date().toISOString().slice(0, 10)}.json`);
     notify(`현재 페이지의 검색 결과 ${filteredLogs().length}건을 저장했습니다.`);
   }
   $("connectionButton").addEventListener("click", () => $("connectionDialog").showModal());
@@ -1192,8 +1525,10 @@
   $("demoAccess").addEventListener("click", () => runDemo("access"));
   $("demoCompromise").addEventListener("click", () => runDemo("compromise"));
   const tick = () => text("clock", `${new Date().toLocaleDateString("ko-KR")} ${date(Date.now())}`);
-  window.dashboardContext = {request, node, redact, rawPanel, analysisEvidence, refresh, notify, errorLabel,
-    readReviewObservation, sameReviewIdentity, openReplayAnalysis: (record) => showRecord(record, "log", {replay: true}),
+  window.dashboardContext = {request, node, redact, rawPanel, downloadJson, analysisEvidence, analysisRouting, refresh, notify, errorLabel,
+    readReviewObservation, sameReviewIdentity,
+    openRecordedAnalysis: (record) => showRecord(record, "log", {expectedAnalysisId: record.analysis_id}),
+    openReplayAnalysis: (record) => showRecord(record, "log", {replay: true}),
     get state() { return {epoch: state.epoch, page: state.page, data: state.data}; }};
   tick();
   setInterval(tick, 1000);

@@ -1,0 +1,327 @@
+{
+  "error_classes_by_route": {
+    "other": {
+      "normal": 180
+    },
+    "other_php": {
+      "normal": 6,
+      "rce": 1,
+      "sqli": 1,
+      "xss": 16
+    },
+    "plugin_other": {
+      "normal": 170,
+      "rce": 19,
+      "xss": 4
+    },
+    "plugin_program": {
+      "fileinclusion-ldf": 366,
+      "normal": 37,
+      "rce": 296
+    },
+    "site_root": {
+      "normal": 289,
+      "rce": 60
+    },
+    "wp_admin": {
+      "fileinclusion-ldf": 10,
+      "normal": 54
+    },
+    "wp_ajax": {
+      "normal": 1355,
+      "rce": 115,
+      "xss": 27
+    },
+    "wp_content_other": {
+      "normal": 19,
+      "rce": 53
+    },
+    "wp_login": {
+      "normal": 10
+    },
+    "wp_static_core": {
+      "normal": 16
+    }
+  },
+  "largest_views": {
+    "fn": [
+      {
+        "counts": {
+          "fn": 123
+        },
+        "surface": "plugin_program|GET|no_query|no_body|2xx|data_table"
+      },
+      {
+        "counts": {
+          "fn": 118,
+          "tn": 1
+        },
+        "surface": "plugin_program|GET|no_query|no_body|2xx|other"
+      },
+      {
+        "counts": {
+          "fn": 86,
+          "fp": 80,
+          "tn": 347,
+          "tp": 474
+        },
+        "surface": "wp_ajax|POST|no_query|body|2xx|missing"
+      },
+      {
+        "counts": {
+          "fn": 82
+        },
+        "surface": "plugin_program|GET|text+uri|no_body|unknown|other"
+      },
+      {
+        "counts": {
+          "fn": 69,
+          "fp": 35,
+          "tn": 16,
+          "tp": 54
+        },
+        "surface": "plugin_program|GET|text|no_body|2xx|other"
+      },
+      {
+        "counts": {
+          "fn": 60,
+          "tn": 51
+        },
+        "surface": "site_root|POST|word|body|2xx|other"
+      },
+      {
+        "counts": {
+          "fn": 41,
+          "tp": 18
+        },
+        "surface": "plugin_program|GET|text|no_body|2xx|json"
+      },
+      {
+        "counts": {
+          "fn": 40
+        },
+        "surface": "plugin_program|GET|text+uri|no_body|2xx|other"
+      },
+      {
+        "counts": {
+          "fn": 40,
+          "tn": 1,
+          "tp": 2315
+        },
+        "surface": "wp_ajax|GET|text|no_body|2xx|missing"
+      },
+      {
+        "counts": {
+          "fn": 38,
+          "tn": 23
+        },
+        "surface": "plugin_program|GET|no_query|no_body|2xx|missing"
+      },
+      {
+        "counts": {
+          "fn": 38,
+          "tp": 8
+        },
+        "surface": "wp_content_other|GET|text|no_body|2xx|other"
+      },
+      {
+        "counts": {
+          "fn": 36
+        },
+        "surface": "plugin_program|GET|text+uri|no_body|unknown|missing"
+      },
+      {
+        "counts": {
+          "fn": 23,
+          "fp": 33,
+          "tn": 4424
+        },
+        "surface": "plugin_other|GET|no_query|no_body|2xx|missing"
+      },
+      {
+        "counts": {
+          "fn": 22
+        },
+        "surface": "plugin_program|GET|empty+text|no_body|2xx|other"
+      },
+      {
+        "counts": {
+          "fn": 18
+        },
+        "surface": "plugin_program|GET|empty+text+uri|no_body|unknown|missing"
+      }
+    ],
+    "fp": [
+      {
+        "counts": {
+          "fp": 1233,
+          "tn": 12,
+          "tp": 1700
+        },
+        "surface": "wp_ajax|GET|structured+word|no_body|2xx|empty_table"
+      },
+      {
+        "counts": {
+          "fp": 176,
+          "tn": 23
+        },
+        "surface": "other|GET|no_query|no_body|3xx|missing"
+      },
+      {
+        "counts": {
+          "fp": 151,
+          "tn": 23
+        },
+        "surface": "site_root|GET|text|no_body|2xx|wp_document"
+      },
+      {
+        "counts": {
+          "fp": 99,
+          "tn": 699
+        },
+        "surface": "plugin_other|GET|text|no_body|2xx|missing"
+      },
+      {
+        "counts": {
+          "fn": 86,
+          "fp": 80,
+          "tn": 347,
+          "tp": 474
+        },
+        "surface": "wp_ajax|POST|no_query|body|2xx|missing"
+      },
+      {
+        "counts": {
+          "fp": 61,
+          "tn": 8
+        },
+        "surface": "site_root|GET|empty+text|no_body|2xx|wp_document"
+      },
+      {
+        "counts": {
+          "fp": 53,
+          "tn": 126
+        },
+        "surface": "site_root|GET|no_query|no_body|2xx|wp_document"
+      },
+      {
+        "counts": {
+          "fp": 47,
+          "tn": 133
+        },
+        "surface": "wp_admin|GET|no_query|no_body|2xx|wp_document"
+      },
+      {
+        "counts": {
+          "fp": 39,
+          "tn": 39,
+          "tp": 1
+        },
+        "surface": "wp_ajax|POST|no_query|body|2xx|other"
+      },
+      {
+        "counts": {
+          "fn": 69,
+          "fp": 35,
+          "tn": 16,
+          "tp": 54
+        },
+        "surface": "plugin_program|GET|text|no_body|2xx|other"
+      },
+      {
+        "counts": {
+          "fn": 23,
+          "fp": 33,
+          "tn": 4424
+        },
+        "surface": "plugin_other|GET|no_query|no_body|2xx|missing"
+      },
+      {
+        "counts": {
+          "fp": 24,
+          "tn": 15
+        },
+        "surface": "site_root|GET|word|no_body|2xx|wp_document"
+      },
+      {
+        "counts": {
+          "fp": 17,
+          "tn": 2
+        },
+        "surface": "plugin_other|GET|no_query|no_body|4xx|missing"
+      },
+      {
+        "counts": {
+          "fp": 15,
+          "tn": 6
+        },
+        "surface": "plugin_other|GET|no_query|no_body|3xx|missing"
+      },
+      {
+        "counts": {
+          "fp": 15,
+          "tn": 73
+        },
+        "surface": "wp_content_other|GET|text|no_body|2xx|missing"
+      }
+    ]
+  },
+  "prediction_sha256": "26d7d9c6e61e87966a1120838f071186c296797c380ffe7f552f18965d26b37d",
+  "provider_calls": 0,
+  "remaining_by_route": {
+    "other": {
+      "fp": 180,
+      "tn": 103
+    },
+    "other_php": {
+      "fn": 18,
+      "fp": 6,
+      "tn": 30,
+      "tp": 8787
+    },
+    "plugin_other": {
+      "fn": 23,
+      "fp": 170,
+      "tn": 5142
+    },
+    "plugin_program": {
+      "fn": 662,
+      "fp": 37,
+      "tn": 47,
+      "tp": 88
+    },
+    "site_root": {
+      "fn": 60,
+      "fp": 289,
+      "tn": 1464
+    },
+    "wp_admin": {
+      "fn": 10,
+      "fp": 54,
+      "tn": 619,
+      "tp": 518
+    },
+    "wp_ajax": {
+      "fn": 142,
+      "fp": 1355,
+      "tn": 777,
+      "tp": 5618
+    },
+    "wp_content_other": {
+      "fn": 53,
+      "fp": 19,
+      "tn": 112,
+      "tp": 16
+    },
+    "wp_login": {
+      "fp": 10,
+      "tn": 77
+    },
+    "wp_static_core": {
+      "fp": 16,
+      "tn": 742
+    }
+  },
+  "scope": "retrospective descriptive counts only",
+  "source_sha256": "f959c79e185502b03206f6fdeb29306a65571394c2f009dda503d43ba306d16d"
+}

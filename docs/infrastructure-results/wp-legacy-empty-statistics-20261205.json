@@ -1,0 +1,91 @@
+{
+  "artifact_sha256": {
+    "plan.json": "0ba5a1231663284daf29ffa0d8fa70455617ca7999e477d1f3df3f28c4117c38",
+    "predictions.json": "464364fbf242b2239dffef64b119bed29d8312dcc3cb4723fbb60dc9cc9bffe4",
+    "report.json": "5fd9cd276a27f40898280bb84c430513e9c0d8ac6b3c01b43eada64a79d3345e",
+    "seal.json": "4138a323e92a2d2464a40c6933789bbe66e26445b9d8fa14302cedf5df4de1a7"
+  },
+  "baseline_sha256": "7fdc91787043c7e141bfeb7ac910c8533d75beba2d49a699d8a45ca786ec9574",
+  "captured_evidence": {
+    "baseline_sha256": "7fdc91787043c7e141bfeb7ac910c8533d75beba2d49a699d8a45ca786ec9574",
+    "canonical_response_matches": 1197,
+    "literal_response_matches": 0,
+    "official_legacy_receipts_sha256": [
+      "fd0e1cf494751e7ff12802169f80abcd827e0001a1af4e668b29c9491a5da444",
+      "8365c3126124bf1f67f31ec5cac7a87ba50ba54a612bc8d1056c465fd743f7f9"
+    ],
+    "partition_sha256": "595a9bc03c4353c2bb3333ddc9708a4e62e44181fcf6de5b6eddf1138544c7af",
+    "protected_input_sha256": "cf3db9391ca42d3460a37b5ae393e0ec91c8961b4d0083f4442e384cf2776806",
+    "provider_calls": 0,
+    "requests_replayed": 0,
+    "runner_sha256": "dad34a850e6d95338d3b62c933be8914a3a9ad847093c95995c4dd946c6dd217",
+    "source_sha256": "f959c79e185502b03206f6fdeb29306a65571394c2f009dda503d43ba306d16d",
+    "strict_request_observations": 1197,
+    "target_labels_opened": false
+  },
+  "gate_report_sha256": "cbdf33a91b0fcded20166e86f7864dad592b99169d9c21f8431a5f39d2ade00a",
+  "partition_sha256": "595a9bc03c4353c2bb3333ddc9708a4e62e44181fcf6de5b6eddf1138544c7af",
+  "protected_alerts_preserved": 31,
+  "provider_calls": 0,
+  "requests_replayed": 0,
+  "rows_compared": 27244,
+  "scope": "fixed retrospective benchmark only",
+  "scores": {
+    "goal": {
+      "all_targets": false,
+      "counts": {
+        "fn": 772,
+        "fp": 939,
+        "tn": 10310,
+        "tp": 15223
+      },
+      "false_positives_to_clear_at_minimum_new_detections": 377,
+      "minimum_false_positives_to_clear_even_if_all_threats_found": 377,
+      "minimum_new_detections_for_recall": 0,
+      "population": 27244,
+      "targets": {
+        "f1": false,
+        "false_positive_rate": false,
+        "precision": false,
+        "recall": true
+      }
+    },
+    "rows": {
+      "baseline": {
+        "accuracy": 0.8932609014828953,
+        "f1": 0.9128140552857229,
+        "false_positive_rate": 0.18988354520401812,
+        "fn": 772,
+        "fp": 2136,
+        "inference_errors": 171,
+        "population": 27244,
+        "precision": 0.8769514372947751,
+        "recall": 0.951734917161613,
+        "tn": 9113,
+        "tp": 15223
+      },
+      "candidate": {
+        "accuracy": 0.9371971810306856,
+        "f1": 0.9467923002767671,
+        "false_positive_rate": 0.08347408658547427,
+        "fn": 772,
+        "fp": 939,
+        "inference_errors": 171,
+        "population": 27244,
+        "precision": 0.9419007548570721,
+        "recall": 0.951734917161613,
+        "tn": 10310,
+        "tp": 15223
+      }
+    },
+    "transitions": {
+      "lost_existing_detections": 0,
+      "new_false_positives": 0,
+      "recovered_threats": 0,
+      "removed_false_positives": 1197
+    }
+  },
+  "source_sha256": "f959c79e185502b03206f6fdeb29306a65571394c2f009dda503d43ba306d16d",
+  "verified_local_regressions": 22,
+  "windows_wsl_exact_match": true
+}

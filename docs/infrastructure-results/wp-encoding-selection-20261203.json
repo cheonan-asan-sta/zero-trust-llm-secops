@@ -1,0 +1,28 @@
+{
+  "accepted_profiles": [
+    "field:129c7be8d03cc970a96ec7ccfbf956a8ca8d3d5f047c9c629bfbf675ded447c3",
+    "field:2c2b74dbe4386ba598afdcccc295086c74b287e09c005ecfb9868f95c77269a6",
+    "field:3dfd521207be5725099ff9626db3189a413558e696088d4c47e38ed707493aaf",
+    "field:aad68f398ab8f82aae69cb27e8766134bbe239602f54d8588496e934415a83e0",
+    "field:d222602efb3badb9e4ed07278e952203f15509b8de427e887ebb6b997e0931cb"
+  ],
+  "external_report_sha256": "9ad13483bbf1387bd598c73eae937ba1c80b72f86a11accd493aa8d2c42a18dc",
+  "external_verification": {
+    "browser_third": {},
+    "fpad": {
+      "tp": 104
+    },
+    "fpad-ood": {
+      "tp": 122
+    },
+    "srbh": {
+      "tp": 143
+    }
+  },
+  "frozen_candidate_sha256": "930d8fd00cc9b6e416f73317e3d1d5b93bd801dac47183b6310d3d47cd1fb195",
+  "observation_sha256": "b9a45ccf88283b8b2d694f16afeba800f005123919080e1f9861861baf5f9744",
+  "partition_sha256": "595a9bc03c4353c2bb3333ddc9708a4e62e44181fcf6de5b6eddf1138544c7af",
+  "prior_sha256": "bf59a1bae51dbf2995a85b2d71bba965a936723cfd8c6e36d3734ca73c6dc0aa",
+  "runner_sha256": "7d34c5a89fd032c1b0751c53faa0f9636658cd89c9f24b3da78f78f746a755d8",
+  "source_sha256": "f959c79e185502b03206f6fdeb29306a65571394c2f009dda503d43ba306d16d"
+}

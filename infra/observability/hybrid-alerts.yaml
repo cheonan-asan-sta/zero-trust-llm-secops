@@ -1,0 +1,27 @@
+groups:
+  - name: c01-hybrid-availability
+    interval: 15s
+    rules:
+      - alert: C01HybridModelReviewFailures
+        expr: |
+          sum by (job, instance) (increase(secops_hybrid_analysis_routes_total{job="zt-hybrid",state="rule_fallback",fallback_reason!="provider_cooldown"}[5m])) >= 3
+          and on (job, instance)
+          sum by (job, instance) (increase(secops_hybrid_analysis_routes_total{job="zt-hybrid",state="rule_fallback",fallback_reason!="provider_cooldown"}[5m]))
+          >= on (job, instance)
+          sum by (job, instance) (increase(secops_hybrid_analysis_routes_total{job="zt-hybrid",state="model_reviewed"}[5m]))
+          and on (job, instance) up{job="zt-hybrid"} == 1
+        for: 1m
+        labels:
+          severity: warning
+      - alert: C01HybridModelCallsDeferred
+        expr: |
+          sum by (job, instance) (increase(secops_hybrid_analysis_routes_total{job="zt-hybrid",state="rule_fallback",fallback_reason="provider_cooldown"}[5m])) >= 3
+          and on (job, instance) up{job="zt-hybrid"} == 1
+        for: 1m
+        labels:
+          severity: warning
+      - alert: C01HybridMetricsUnavailable
+        expr: up{job="zt-hybrid"} == 0
+        for: 1m
+        labels:
+          severity: warning

@@ -104,6 +104,24 @@ def send(gateway, **changes):
         "headers": [["X-API-Key", "valid"]], "payload": {"grant_token": "unit-value"}, **changes})
 
 
+def test_interrupted_upstream_response_is_not_forwarded_as_complete(boundary):
+    class Interrupted(pep.QuietHandler):
+        def do_POST(self):
+            self.rfile.read(int(self.headers["Content-Length"]))
+            self.send_response(200)
+            self.send_header("Content-Length", "12")
+            self.end_headers()
+            self.wfile.write(b"partial")
+
+    gateway, _, _ = boundary
+    with serving(ThreadingHTTPServer(("127.0.0.1", 0), Interrupted)) as backend:
+        gateway.backend_port = backend.server_port
+        assert send(gateway)["status"] == 503
+        assert gateway.counts["request_failed"] == 1
+        with pytest.raises(ValueError, match="incomplete_http_response"):
+            pep.upstream(f"http://127.0.0.1:{backend.server_port}/", {}, {})
+
+
 @pytest.mark.parametrize("target", ["/", "/health/live", "/zero-trust/sessions/evaluate",
     "/zero-trust/protected-access?admin=1", "/zero-trust/%70rotected-access",
     "//zero-trust/protected-access", "/zero-trust/sessions/abc/revoke"])

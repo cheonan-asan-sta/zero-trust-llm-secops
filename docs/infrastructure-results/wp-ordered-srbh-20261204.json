@@ -1,0 +1,152 @@
+{
+  "aggregate_gate_sha256": "8f8d72df4aac6539b5e06a273c8b2a1180679a65e6da0e794353f760608b7ab9",
+  "applied_changes": 0,
+  "external_controls": {
+    "request_group": {
+      "changed_rows_against_current": 0,
+      "plan": {
+        "baseline_sha256": "c650199c46fdc1354473ab3ff415b3b661bbeda0d2c41ec2d98c7bb0eec8c712",
+        "candidate_changes": 0,
+        "external_profile_match_rows": {
+          "external_first": 13924,
+          "external_second": 1421
+        },
+        "external_rows": {
+          "archive_rows": 907815,
+          "unobserved_peer": 3834,
+          "unsupported_request": 4720
+        },
+        "external_scoped_population": {
+          "external_first": {
+            "normal": 426900,
+            "threat": 189428
+          },
+          "external_second": {
+            "normal": 94581,
+            "threat": 188352
+          }
+        },
+        "external_sha256": "9c73c90ce6564ae48b14f7179cd864d037a6a130ef69c68c1626ec5d7ce4a910",
+        "external_split": "request-group",
+        "external_utc_time_boundary": null,
+        "history_sha256": "42c24657d02b82c18f87662837fb7f6b779199fec9aaa926b3ffa44e03271f3d",
+        "provider_calls": 0,
+        "qualified_profiles": 0,
+        "requests_replayed": 0,
+        "runner_sha256": "bab3cd10625c1391ee7c0ba14f09d8c35e4a91595ad0c3d1b818467cc7cfbb61",
+        "support_by_role": {
+          "calibration": {
+            "normal_3_profiles": 4,
+            "normal_3_without_veto_profiles": 4,
+            "observed_profiles": 46,
+            "protected_profiles": 7
+          },
+          "external_first": {
+            "normal_3_profiles": 17,
+            "normal_3_without_veto_profiles": 3,
+            "observed_profiles": 41,
+            "protected_profiles": 20
+          },
+          "external_second": {
+            "normal_3_profiles": 14,
+            "normal_3_without_veto_profiles": 3,
+            "observed_profiles": 34,
+            "protected_profiles": 23
+          },
+          "fit": {
+            "normal_3_profiles": 5,
+            "normal_3_without_veto_profiles": 5,
+            "observed_profiles": 38,
+            "protected_profiles": 16
+          }
+        },
+        "target_labels_opened": false,
+        "target_profiles": 3460,
+        "wp_sha256": "f959c79e185502b03206f6fdeb29306a65571394c2f009dda503d43ba306d16d"
+      },
+      "research_commit": "6f8882c",
+      "seal": {
+        "plan_sha256": "7a3684e32d63e89d9206bc6218f8b2284214bd5d1ba11c050d1535762067cec7",
+        "prediction_sha256": "264ee55fc20fba3699575f1dfd0477e08d3acf84ac2d5b03efd527f1fca3327e"
+      },
+      "windows_and_wsl_files_match": true
+    },
+    "time": {
+      "changed_rows_against_current": 0,
+      "plan": {
+        "baseline_sha256": "c650199c46fdc1354473ab3ff415b3b661bbeda0d2c41ec2d98c7bb0eec8c712",
+        "candidate_changes": 0,
+        "external_profile_match_rows": {
+          "external_first": 2904,
+          "external_second": 12441
+        },
+        "external_rows": {
+          "archive_rows": 907815,
+          "unobserved_peer": 3834,
+          "unsupported_request": 4720
+        },
+        "external_scoped_population": {
+          "external_first": {
+            "normal": 188452,
+            "threat": 377779
+          },
+          "external_second": {
+            "normal": 333029,
+            "threat": 1
+          }
+        },
+        "external_sha256": "9c73c90ce6564ae48b14f7179cd864d037a6a130ef69c68c1626ec5d7ce4a910",
+        "external_utc_time_boundary": "2020-07-23T00:00:00+00:00",
+        "history_sha256": "42c24657d02b82c18f87662837fb7f6b779199fec9aaa926b3ffa44e03271f3d",
+        "provider_calls": 0,
+        "qualified_profiles": 0,
+        "requests_replayed": 0,
+        "runner_sha256": "4cb5e184cda116c1cf51e90ffa34cde77cae019cd4cd8ea62333ff157a0fe05b",
+        "support_by_role": {
+          "calibration": {
+            "normal_3_profiles": 4,
+            "normal_3_without_veto_profiles": 4,
+            "observed_profiles": 46,
+            "protected_profiles": 7
+          },
+          "external_first": {
+            "normal_3_profiles": 21,
+            "normal_3_without_veto_profiles": 5,
+            "observed_profiles": 47,
+            "protected_profiles": 25
+          },
+          "external_second": {
+            "normal_3_profiles": 0,
+            "normal_3_without_veto_profiles": 0,
+            "observed_profiles": 0,
+            "protected_profiles": 0
+          },
+          "fit": {
+            "normal_3_profiles": 5,
+            "normal_3_without_veto_profiles": 5,
+            "observed_profiles": 38,
+            "protected_profiles": 16
+          }
+        },
+        "target_labels_opened": false,
+        "target_profiles": 3460,
+        "wp_sha256": "f959c79e185502b03206f6fdeb29306a65571394c2f009dda503d43ba306d16d"
+      },
+      "research_commit": "91794b1",
+      "seal": {
+        "plan_sha256": "b436331cc57da80b74f43755f65152740897ea2de4949b2f93e60819974df328",
+        "prediction_sha256": "264ee55fc20fba3699575f1dfd0477e08d3acf84ac2d5b03efd527f1fca3327e"
+      },
+      "windows_and_wsl_files_match": true
+    }
+  },
+  "provider_calls": 0,
+  "source": "https://doi.org/10.7910/DVN/OGOIXX",
+  "wordpress_fixed_counts": {
+    "fn": 936,
+    "fp": 2136,
+    "tn": 9113,
+    "tp": 15059
+  },
+  "wordpress_fixed_population": 27244
+}

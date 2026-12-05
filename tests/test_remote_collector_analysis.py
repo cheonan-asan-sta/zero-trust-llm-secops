@@ -9,7 +9,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app import main, security
-from app.analyzers import RuleBasedAnalyzer
+from app.analyzers import HybridAnalyzer, RuleBasedAnalyzer
 from app.config import Settings
 from app.services.audit import AuditStore
 from app.services.sigma import SigmaEngine, get_sigma_engine
@@ -224,3 +224,38 @@ def test_revocation_between_evaluation_and_analysis_uses_the_new_restriction(rem
     assert result.assessment.violation_type == "ACCESS_POLICY_VIOLATION"
     assert paths == ["/zero-trust/signals/evaluate", "/analysis/verified-session"]
     assert audit.get(event.event_id, lab.principal.tenant_id).verification_context == snapshot
+
+
+def test_verified_remote_keeps_session_evidence_and_records_hybrid_timeout(
+    remote_gateway, monkeypatch
+):
+    lab, collector, gateway, audit = remote_gateway
+    reviewed_events = []
+
+    class TimedOutModel:
+        async def analyze_with_evidence(self, event, context):
+            reviewed_events.append(context.for_event(event))
+            raise TimeoutError()
+
+    settings = main.get_settings().model_copy(update={"openai_prompt_mode": "grounded"})
+    monkeypatch.setattr(main, "get_settings", lambda: settings)
+    hybrid = HybridAnalyzer(settings, llm=TimedOutModel())
+    monkeypatch.setattr(main, "get_analyzer", lambda: hybrid)
+    event = collector.attempts.open("verified-hybrid-timeout", action="REMOTE_ACCESS")
+    event.auth_context = event.auth_context.model_copy(
+        update={"authentication_result": "success", "mfa": "success"}
+    )
+    signal = lab.sign(event, event.event_id)
+    evaluation, result = collector.analyze_remote_sign_in(
+        ObservedSignIn(httpx.Response(200), event, signal), gateway, headers={}
+    )
+
+    assert evaluation.session.decision == "DENY"
+    assert result.assessment.violation_type == "ACCESS_POLICY_VIOLATION"
+    assert result.assessment.requires_human_review and result.review_status == "PENDING"
+    assert result.hybrid_routing.state == "rule_fallback"
+    assert result.hybrid_routing.fallback_reason == "timeout"
+    assert reviewed_events == [result.verification_context]
+    persisted = audit.get(event.event_id, lab.principal.tenant_id)
+    assert persisted.hybrid_routing == result.hybrid_routing
+    assert persisted.verification_context == result.verification_context

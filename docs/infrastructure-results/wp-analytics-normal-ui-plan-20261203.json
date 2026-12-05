@@ -1,0 +1,7 @@
+{
+  "scope": "Ordinary operator-owned WordPress admin UI on loopback. Test only actual links, forms and clicks from the official interface. Do not construct or replay any alternate request, use historical payloads, test unknown permissions, or identify hidden server input routes.",
+  "versions": "Recheck the previously pinned frontend files for 4.9, 5.9, 6.9.6, 7.9, 8.9.1. Runtime only from the verified official 8.9.1 ZIP; 5.9 may also be examined with its independently verified complete local ZIP.",
+  "fixture": "Fresh WordPress 6.6.1 and MariaDB, genuine local administrator login, plugin activated normally. Guest Chromium follows ordinary link(s) from a second owned loopback origin to a seeded public page. No database insertion of traffic aggregates, no simulated permission grants. WordPress HTTP disabled, PHP outbound URL mechanisms disabled, browser network restricted to designated localhost origins.",
+  "outcomes": "Record actual read-only statistics screen reachability, count of available related rows, and if present the result of one normal UI expansion. Store only aggregate metadata, response status and rendered row shape. No cookies, credentials, raw traffic, or private content.",
+  "cohort_comparison": "Use official frontend contract only and compare with immutable earlier research aggregates; never infer original authentication, handler acceptance or benign intent. If local records or an expansion are unavailable, report exactly that and make no performance claim."
+}
