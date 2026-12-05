@@ -1,0 +1,223 @@
+{
+  "artifacts_sha256": {
+    "plan.json": "c4acbf1d5f4738b8ac55f1bf2ed78adbe10c238144d5bb48e202285cd1b4f588",
+    "report.json": "816695255a62471847eec0fac7b85391e05d04b5b4f23d57d810d35b7c87d26a",
+    "seal.json": "8bbf05e0d83628001896e46f34f5ab694aed15def5050203f399684008e4949d"
+  },
+  "candidate_commit": "a6e17608d3d3aeffe1a8f0420b8c465c43cb7171",
+  "external_scope": "Unused virtual hosts and nonduplicate access logs from a previously known OpenLiteSpeed archive. Frozen HTTP detector, without transaction-body based corrections.",
+  "external_scores": {
+    "archive_sha256": "4e0aa82b126ef687a967b1086f449dd4b0aaf78774197bbc4b2082a944878dcf",
+    "by_site": {
+      "28627c0d8336faee": {
+        "accuracy": 0.5208968609865471,
+        "f1": 0.0007875721120715115,
+        "false_positive_rate": 0.4786028264876873,
+        "fn": 120,
+        "fp": 50629,
+        "inference_errors": 0,
+        "population": 105925,
+        "precision": 0.00039487452861853146,
+        "recall": 0.14285714285714285,
+        "tn": 55156,
+        "tp": 20
+      },
+      "2a3a35ea5bfedc73": {
+        "accuracy": 0.4927574316952945,
+        "f1": 3.139717425431711e-05,
+        "false_positive_rate": 0.506405449817329,
+        "fn": 214,
+        "fp": 63484,
+        "inference_errors": 1,
+        "population": 125577,
+        "precision": 1.575175238245255e-05,
+        "recall": 0.004651162790697674,
+        "tn": 61878,
+        "tp": 1
+      },
+      "45967fa789d46ea4": {
+        "accuracy": 0.97287746534175,
+        "f1": 0.0,
+        "false_positive_rate": 0.027122534658250024,
+        "fn": 0,
+        "fp": 1796,
+        "inference_errors": 0,
+        "population": 66218,
+        "precision": 0.0,
+        "recall": null,
+        "tn": 64422,
+        "tp": 0
+      },
+      "53a7e7cbadfb4ecd": {
+        "accuracy": 0.4827457227346335,
+        "f1": 5.1041675528068665e-05,
+        "false_positive_rate": 0.5170294449140603,
+        "fn": 109,
+        "fp": 117436,
+        "inference_errors": 0,
+        "population": 227248,
+        "precision": 2.5545176644896498e-05,
+        "recall": 0.026785714285714284,
+        "tn": 109700,
+        "tp": 3
+      },
+      "6b67533dc12fa14b": {
+        "accuracy": 0.9736976506639428,
+        "f1": 0.0,
+        "false_positive_rate": 0.026271267596641876,
+        "fn": 2,
+        "fp": 1646,
+        "inference_errors": 0,
+        "population": 62656,
+        "precision": 0.0,
+        "recall": 0.0,
+        "tn": 61008,
+        "tp": 0
+      },
+      "81d3b6096b7124b1": {
+        "accuracy": 0.4768472906403941,
+        "f1": 0.003380566135068983,
+        "false_positive_rate": 0.5236063134706211,
+        "fn": 4,
+        "fp": 90797,
+        "inference_errors": 0,
+        "population": 173565,
+        "precision": 0.0016932194258446856,
+        "recall": 0.9746835443037974,
+        "tn": 82610,
+        "tp": 154
+      },
+      "99f1e8300a7c673d": {
+        "accuracy": 0.7317698480005219,
+        "f1": 0.008057706689826543,
+        "false_positive_rate": 0.2683793511133755,
+        "fn": 30,
+        "fp": 41087,
+        "inference_errors": 0,
+        "population": 153290,
+        "precision": 0.0040480923062006105,
+        "recall": 0.8477157360406091,
+        "tn": 112006,
+        "tp": 167
+      },
+      "ef10f5d3c7e90f73": {
+        "accuracy": 0.6834746660332908,
+        "f1": 0.010555042741903118,
+        "false_positive_rate": 0.3170254906499987,
+        "fn": 8,
+        "fp": 49300,
+        "inference_errors": 0,
+        "population": 155779,
+        "precision": 0.005306377741460364,
+        "recall": 0.9704797047970479,
+        "tn": 106208,
+        "tp": 263
+      }
+    },
+    "label_coverage": {
+      "publisher_positive": 1095,
+      "strict_positive": 0
+    },
+    "label_rules_sha256": "65432c37b8a31727e5b6c5bc01c90c7e01d9e61ef75c94f752b2d102f4caf6f6",
+    "metrics": {
+      "publisher": {
+        "accuracy": 0.6106901326596017,
+        "f1": 0.0029099402217872203,
+        "false_positive_rate": 0.3892530886310132,
+        "fn": 487,
+        "fp": 416175,
+        "inference_errors": 1,
+        "population": 1070258,
+        "precision": 0.0014587927050767426,
+        "recall": 0.5552511415525114,
+        "tn": 652988,
+        "tp": 608
+      },
+      "strict_only": {
+        "accuracy": 0.6105770758078893,
+        "f1": 0.0,
+        "false_positive_rate": 0.38942292419211066,
+        "fn": 0,
+        "fp": 416783,
+        "inference_errors": 1,
+        "population": 1070258,
+        "precision": 0.0,
+        "recall": null,
+        "tn": 653475,
+        "tp": 0
+      }
+    },
+    "prior_exact_rows_excluded": 5066,
+    "provider_calls": 0,
+    "requests_replayed": 0,
+    "seal_sha256": "8bbf05e0d83628001896e46f34f5ab694aed15def5050203f399684008e4949d",
+    "source": "https://zenodo.org/records/20001206",
+    "targets": {
+      "publisher": {
+        "f1": false,
+        "false_positive_rate": false,
+        "precision": false,
+        "recall": false
+      },
+      "strict_only": {
+        "f1": null,
+        "false_positive_rate": false,
+        "precision": null,
+        "recall": null
+      }
+    }
+  },
+  "focused_regressions_passed": 16,
+  "model_pins": {
+    "heads": {
+      "path": "infra\\f1-lab\\frozen-vpn-control-v114\\heads.json",
+      "sha256": "4ebbcb6bb5fce286e80beeedbc18139d566d00998575487a867f129330344075"
+    },
+    "policy": {
+      "path": "infra\\f1-lab\\frozen-vpn-control-v114\\policy.json",
+      "sha256": "c39db63f29cf2524963378b05a9b419ab0a8858066fb8c02a703eb317fb7c0c0"
+    },
+    "vpn": {
+      "path": "infra\\f1-lab\\frozen-vpn-control-v114\\vpn.json",
+      "sha256": "c1ff27423e63ba607a80fc7dd891ff473baccd7f11853fb3eaba10e9e37b48b6"
+    },
+    "web": {
+      "path": "infra\\f1-lab\\frozen-vpn-control-v114\\web.json",
+      "sha256": "21318fa61f830ae1d03d47de1a01acf2c40ae19ebaf769923e3d575613f74f38"
+    }
+  },
+  "model_threshold": 0.95,
+  "original_fixed_scope": "ModSec-WP 27244 request/response rows, reused during development",
+  "original_fixed_scores": {
+    "accuracy": 0.9519527235354573,
+    "f1": 0.9587781451739883,
+    "false_positive_rate": 0.047737576673482086,
+    "fn": 772,
+    "fp": 537,
+    "inference_errors": 171,
+    "population": 27244,
+    "precision": 0.9659263959390862,
+    "recall": 0.951734917161613,
+    "tn": 10712,
+    "tp": 15223
+  },
+  "original_fixed_sha256": "067d17e215792e7d50110725cd6d1d96bb7da80233a699834cfe5b2da42bcf95",
+  "percentage_point_difference_external_minus_fixed": {
+    "f1": -95.58682049522011,
+    "false_positive_rate": 34.15155119575311,
+    "precision": -96.44676032340095,
+    "recall": -39.648377560910156
+  },
+  "selection": {
+    "access_members": 24,
+    "eligible_hosts": 8,
+    "identical_rows_excluded": 5066,
+    "labels_read_after_prediction_seal": true,
+    "physical_rows_before_excluding_overlap": 1075324,
+    "prior_files_excluded": 32,
+    "prior_hosts_included": 0,
+    "prior_rows_compared": 1486913
+  },
+  "source": "https://zenodo.org/records/20001206",
+  "windows_and_wsl_scoring_match": true
+}
