@@ -1,13 +1,12 @@
 """Exercise a local gateway with real WordPress sessions and a fixed read-only resource."""
 
 import argparse
+import importlib.util
+import os
 from collections import Counter
 from dataclasses import dataclass, replace
 from hashlib import sha256
 from http.server import BaseHTTPRequestHandler, HTTPServer
-import importlib.util
-import json
-import os
 from pathlib import Path
 from secrets import token_hex
 from threading import Thread

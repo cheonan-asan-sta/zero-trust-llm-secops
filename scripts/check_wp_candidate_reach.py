@@ -4,7 +4,13 @@ import argparse
 from collections import Counter
 from pathlib import Path
 
-from scripts.compare_wp_temporal_corrections import PARTITION_SHA, PRIOR_SHA, SOURCE_SHA, overlay, sealed
+from scripts.compare_wp_temporal_corrections import (
+    PARTITION_SHA,
+    PRIOR_SHA,
+    SOURCE_SHA,
+    overlay,
+    sealed,
+)
 from scripts.evaluate_local_remote_holdout import fingerprint, read, write
 
 
