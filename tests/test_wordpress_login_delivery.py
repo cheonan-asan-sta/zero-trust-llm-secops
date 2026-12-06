@@ -252,3 +252,27 @@ def test_seen_capture_skips_signing_but_rejects_changed_access(local_api, tmp_pa
     with pytest.raises(SpoolConflict, match="capture changed"):
         service.collect(*paths)
     assert service.spool.peek(now=now).wordpress_evidence.http_status == 503
+
+
+def test_conflicting_wordpress_batch_rolls_back_queue_and_capture_markers(local_api, tmp_path):
+    from app.services.collector_spool import SpoolConflict
+    from app.zero_trust_models import LoginDeliveryRequest
+    from scripts.wordpress_login_collector import create_event
+
+    api, signing, _, _ = local_api
+    now = time()
+    access, _, _ = log_row("9" * 32, now)
+    submission = LoginDeliveryRequest(
+        tenant_id="local",
+        collector_subject="wp-collector",
+        event=create_event(access),
+    )
+    spool = collector(api, tmp_path, signing, clock=lambda: now).spool
+    same = (submission, "a" * 64)
+    conflict = (submission, "b" * 64)
+    with pytest.raises(SpoolConflict, match="capture changed"):
+        spool.enqueue_wordpress_batch([same, conflict], now=now)
+    assert spool.peek(now=now) is None
+    assert spool.wordpress_capture_digests([submission.event.event_id]) == {}
+    assert spool.enqueue_wordpress_batch([same, same], now=now) == 1
+    assert spool.peek(now=now) == submission

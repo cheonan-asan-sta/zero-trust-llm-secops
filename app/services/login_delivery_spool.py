@@ -22,6 +22,7 @@ from app.services.login_delivery import LoginDeliveryIdentity
 from app.zero_trust_models import LoginDeliveryRequest
 
 MAX_LOGIN_QUEUE_RECORDS = 10_000
+WORDPRESS_CAPTURE_BATCH = 100
 
 
 class LoginRetryReviewConflict(ValueError):
@@ -157,49 +158,70 @@ class LoginDeliverySpool:
                 ))
         return result
 
-    def enqueue(self, body, *, now=None, capture_sha256=None):
-        self._check_owner(body)
-        identity = LoginDeliveryIdentity.from_request(body)
-        raw = body.model_dump_json()
-        if len(raw.encode()) > 1_048_576:
-            raise SpoolFull("login queue record too large")
+    def enqueue(self, body, *, now=None):
+        row = self._validated_queue_row(body)
         with self._transaction() as con:
-            event_id = body.event.event_id
-            if capture_sha256 is not None:
-                if not body.wordpress or len(capture_sha256) != 64 or any(
-                    char not in "0123456789abcdef" for char in capture_sha256
-                ):
-                    raise SpoolConflict("invalid WordPress login capture binding")
-                con.execute(
-                    "CREATE TABLE IF NOT EXISTS wordpress_login_captures "
-                    "(event_id TEXT PRIMARY KEY, capture_sha256 TEXT NOT NULL)"
-                )
+            self._insert_delivery(con, row, time() if now is None else now)
+
+    def enqueue_wordpress_batch(self, captures, *, now):
+        """Commit each new queue item and its immutable access marker together."""
+        if not captures:
+            return 0
+        if len(captures) > WORDPRESS_CAPTURE_BATCH:
+            raise SpoolFull("WordPress capture batch is too large")
+        rows = []
+        for body, capture_digest in captures:
+            if not body.wordpress or len(capture_digest) != 64 or any(
+                char not in "0123456789abcdef" for char in capture_digest
+            ):
+                raise SpoolConflict("invalid WordPress login capture binding")
+            rows.append((self._validated_queue_row(body), capture_digest))
+        queued = 0
+        with self._transaction() as con:
+            con.execute(
+                "CREATE TABLE IF NOT EXISTS wordpress_login_captures "
+                "(event_id TEXT PRIMARY KEY, capture_sha256 TEXT NOT NULL)"
+            )
+            for row, capture_digest in rows:
+                event_id = row[0]
                 prior = con.execute(
                     "SELECT capture_sha256 FROM wordpress_login_captures WHERE event_id=?", (event_id,),
                 ).fetchone()
                 if prior is not None:
-                    if prior[0] != capture_sha256:
+                    if prior[0] != capture_digest:
                         raise SpoolConflict("WordPress access capture changed after delivery")
-                    return False
-            stored = con.execute(
-                "SELECT payload_sha256 FROM login_queue WHERE event_id=?", (event_id,),
-            ).fetchone()
-            if stored is not None:
-                if capture_sha256 is not None or stored[0] != identity.payload_sha256:
-                    raise SpoolConflict("login event already queued with another payload")
-                return
-            if con.execute("SELECT count(*) FROM login_queue").fetchone()[0] >= MAX_LOGIN_QUEUE_RECORDS:
-                raise SpoolFull("login queue capacity reached")
-            con.execute(
-                "INSERT INTO login_queue(event_id,payload,payload_sha256,enqueued_at) VALUES (?,?,?,?)",
-                (event_id, raw, identity.payload_sha256, time() if now is None else now),
-            )
-            if capture_sha256 is not None:
+                    continue
+                self._insert_delivery(con, row, now, require_new=True)
                 con.execute(
                     "INSERT INTO wordpress_login_captures(event_id,capture_sha256) VALUES (?,?)",
-                    (event_id, capture_sha256),
+                    (event_id, capture_digest),
                 )
-                return True
+                queued += 1
+        return queued
+
+    def _validated_queue_row(self, body):
+        self._check_owner(body)
+        raw = body.model_dump_json()
+        if len(raw.encode()) > 1_048_576:
+            raise SpoolFull("login queue record too large")
+        return body.event.event_id, raw, LoginDeliveryIdentity.from_request(body).payload_sha256
+
+    @staticmethod
+    def _insert_delivery(con, row, now, *, require_new=False):
+        event_id, _, payload_digest = row
+        stored = con.execute(
+            "SELECT payload_sha256 FROM login_queue WHERE event_id=?", (event_id,),
+        ).fetchone()
+        if stored is not None:
+            if require_new or stored[0] != payload_digest:
+                raise SpoolConflict("login event already queued with another payload")
+            return
+        if con.execute("SELECT count(*) FROM login_queue").fetchone()[0] >= MAX_LOGIN_QUEUE_RECORDS:
+            raise SpoolFull("login queue capacity reached")
+        con.execute(
+            "INSERT INTO login_queue(event_id,payload,payload_sha256,enqueued_at) VALUES (?,?,?,?)",
+            (*row, now),
+        )
 
     def _check_owner(self, body):
         if body.tenant_id != self.tenant_id or body.collector_subject != self.collector_subject:

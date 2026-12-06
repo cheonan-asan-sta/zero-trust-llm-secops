@@ -19,6 +19,7 @@ from cryptography.hazmat.primitives.serialization import load_pem_private_key
 
 from app.models import SecurityEvent
 from app.services.collector_spool import SpoolConflict
+from app.services.login_delivery_spool import WORDPRESS_CAPTURE_BATCH
 from app.services.session_analysis_evidence import event_digest
 from app.services.wordpress_login_evidence import canonical_evidence
 from app.wordpress_login_models import (
@@ -194,6 +195,7 @@ class WordPressLoginCollector(LoginQueueDelivery):
             [f"wp-login-{request_id}" for request_id in access_rows]
         )
         queued = 0
+        batch = []
         for request_id, matches in access_rows.items():
             access = matches[0]
             start, end, status = (access.get(k) for k in ("start_ms", "end_ms", "status"))
@@ -234,10 +236,11 @@ class WordPressLoginCollector(LoginQueueDelivery):
                 event=event,
                 wordpress_evidence=proof,
             )
-            queued += bool(
-                self.spool.enqueue(submission, now=self.clock(), capture_sha256=capture_digest)
-            )
-        return queued
+            batch.append((submission, capture_digest))
+            if len(batch) == WORDPRESS_CAPTURE_BATCH:
+                queued += self.spool.enqueue_wordpress_batch(batch, now=self.clock())
+                batch.clear()
+        return queued + self.spool.enqueue_wordpress_batch(batch, now=self.clock())
 
 
 def main():
