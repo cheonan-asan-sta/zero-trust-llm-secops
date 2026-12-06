@@ -138,6 +138,25 @@ class LoginDeliverySpool:
         con.execute("CREATE INDEX IF NOT EXISTS login_queue_delivered_analysis "
                     "ON login_queue_review_history(analysis_id,seq) WHERE outcome='delivered'")
 
+    def wordpress_capture_digests(self, event_ids):
+        """Read the persisted capture markers once for a local WordPress poll."""
+        if not event_ids:
+            return {}
+        result = {}
+        with self._transaction(read_only=True) as con:
+            if not con.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='wordpress_login_captures'"
+            ).fetchone():
+                return result
+            for offset in range(0, len(event_ids), 500):
+                batch = event_ids[offset:offset + 500]
+                placeholders = ",".join("?" for _ in batch)
+                result.update(con.execute(
+                    "SELECT event_id,capture_sha256 FROM wordpress_login_captures "
+                    f"WHERE event_id IN ({placeholders})", batch,
+                ))
+        return result
+
     def enqueue(self, body, *, now=None, capture_sha256=None):
         self._check_owner(body)
         identity = LoginDeliveryIdentity.from_request(body)

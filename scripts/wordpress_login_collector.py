@@ -18,6 +18,7 @@ from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import load_pem_private_key
 
 from app.models import SecurityEvent
+from app.services.collector_spool import SpoolConflict
 from app.services.session_analysis_evidence import event_digest
 from app.services.wordpress_login_evidence import canonical_evidence
 from app.wordpress_login_models import (
@@ -189,6 +190,9 @@ class WordPressLoginCollector(LoginQueueDelivery):
             records(auth_path),
             records(errors_path, php=True),
         )
+        captured = self.spool.wordpress_capture_digests(
+            [f"wp-login-{request_id}" for request_id in access_rows]
+        )
         queued = 0
         for request_id, matches in access_rows.items():
             access = matches[0]
@@ -204,6 +208,12 @@ class WordPressLoginCollector(LoginQueueDelivery):
             ):
                 raise ValueError("ambiguous or invalid WordPress access capture")
             if access.get("method") != "POST" or access.get("route") != TARGET:
+                continue
+            capture_digest = digest(access)
+            earlier = captured.get(f"wp-login-{request_id}")
+            if earlier is not None:
+                if earlier != capture_digest:
+                    raise SpoolConflict("WordPress access capture changed after delivery")
                 continue
             age_ms = int(self.clock() * 1000) - end
             if age_ms < 0:
@@ -225,7 +235,7 @@ class WordPressLoginCollector(LoginQueueDelivery):
                 wordpress_evidence=proof,
             )
             queued += bool(
-                self.spool.enqueue(submission, now=self.clock(), capture_sha256=digest(access))
+                self.spool.enqueue(submission, now=self.clock(), capture_sha256=capture_digest)
             )
         return queued
 
@@ -259,7 +269,9 @@ def main():
                 if not args.follow:
                     raise
                 if not input_failed:
-                    LOGGER.warning("WordPress capture input rejected; queued delivery remains active")
+                    LOGGER.warning(
+                        "WordPress capture input rejected; queued delivery remains active"
+                    )
                 input_failed = True
             else:
                 input_failed = False

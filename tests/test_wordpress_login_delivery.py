@@ -230,3 +230,25 @@ def test_lost_response_after_commit_retries_without_duplicate_audit(local_api, t
     assert retry.flush_pending() == 1
     assert retry.spool.next_attempt() is None
     assert store.integrity()["verified_lines"] == 1
+
+
+def test_seen_capture_skips_signing_but_rejects_changed_access(local_api, tmp_path, monkeypatch):
+    from app.services.collector_spool import SpoolConflict
+    from scripts import wordpress_login_collector
+
+    api, signing, _, _ = local_api
+    now = time()
+    access, auth, fault = log_row("8" * 32, now)
+    paths = write_logs(tmp_path, [access], [auth], [fault])
+    service = collector(api, tmp_path, signing, clock=lambda: now)
+    assert service.collect(*paths) == 1
+
+    def unexpected_sign(*_args):
+        pytest.fail("already queued request should not be signed again")
+
+    monkeypatch.setattr(wordpress_login_collector, "sign_evidence", unexpected_sign)
+    assert service.collect(*paths) == 0
+    paths = write_logs(tmp_path, [{**access, "status": 200}], [auth], [fault])
+    with pytest.raises(SpoolConflict, match="capture changed"):
+        service.collect(*paths)
+    assert service.spool.peek(now=now).wordpress_evidence.http_status == 503

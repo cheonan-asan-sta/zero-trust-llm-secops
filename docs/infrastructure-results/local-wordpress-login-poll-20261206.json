@@ -1,0 +1,79 @@
+{
+  "after": {
+    "api_calls": 0,
+    "initial_seconds": 8.34565880000082,
+    "new": 500,
+    "repeat_seconds": [
+      0.020221599999786122,
+      0.021576099999947473,
+      0.024767399998381734
+    ],
+    "scope": "synthetic sanitized log re-scan on local SQLite"
+  },
+  "before": {
+    "api_calls": 0,
+    "initial_seconds": 9.555489300000772,
+    "new": 500,
+    "repeat_seconds": [
+      0.7228123999993841,
+      0.7328379999999015,
+      0.8492894999981218
+    ],
+    "scope": "synthetic sanitized log re-scan on local SQLite"
+  },
+  "live_wordpress": {
+    "api_offline_before_delivery": true,
+    "audit_entries": 6,
+    "cases": {
+      "normal_login": {
+        "classification": "accepted",
+        "evidence_state": "verified",
+        "human_review": false
+      },
+      "normal_login_post_auth_fault": {
+        "classification": "service_fault_after_authentication",
+        "evidence_state": "verified",
+        "human_review": false
+      },
+      "normal_typo": {
+        "classification": "invalid",
+        "evidence_state": "verified",
+        "human_review": false
+      },
+      "restricted_login": {
+        "classification": "policy_denied",
+        "evidence_state": "verified",
+        "human_review": true
+      },
+      "restricted_login_post_auth_fault": {
+        "classification": "policy_denied",
+        "evidence_state": "verified",
+        "human_review": true
+      },
+      "service_fault_before_auth": {
+        "classification": "review",
+        "evidence_state": "missing",
+        "human_review": true
+      }
+    },
+    "duplicate_acknowledged": true,
+    "historical_requests_replayed": 0,
+    "provider_calls": 0,
+    "sender_reopened_existing_queue": true
+  },
+  "median_repeat_seconds": {
+    "after": 0.021576099999947473,
+    "before": 0.7328379999999015
+  },
+  "median_speedup": 33.965267124349886,
+  "scoped_regressions": {
+    "windows": {
+      "passed": 48,
+      "skipped": 8
+    },
+    "wsl": {
+      "passed": 56,
+      "skipped": 0
+    }
+  }
+}
