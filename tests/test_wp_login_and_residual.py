@@ -2,6 +2,7 @@ from collections import Counter
 
 from scripts.audit_wp_public_evidence_capacity import max_detected, replay
 from scripts.evaluate_wp_login_and_residual import DENIED_ROUTES, FORM_VISIT, LOGIN, capture_site
+from scripts.evaluate_wp_public_review import preserve_alert
 from tests.test_wp_public_read_history import SITE, line
 
 
@@ -57,3 +58,14 @@ def test_capacity_counts_whole_groups_once_under_false_positive_budget():
     _, cleared, _, clearance = replay(buckets, {selectable}, {pure})
     assert (cleared["tp"], cleared["fn"]) == (5, 12)
     assert clearance == {"removed_unmatched_alerts": 0, "lost_detections": 4}
+
+
+def test_alert_refinement_preserves_unknown_and_unrepresented_reads():
+    assert preserve_alert(None, 0, False, 99, "GET") is None
+    assert preserve_alert(False, .99, True, 0, "GET") is False
+    assert preserve_alert(True, .1, False, 0, "GET") is True
+    assert preserve_alert(True, .1, False, 0, "HEAD") is True
+    assert preserve_alert(True, .1, False, 1, "GET") is False
+    assert preserve_alert(True, .1, False, 0, "POST") is False
+    assert preserve_alert(True, .1, True, 1, "POST") is True
+    assert preserve_alert(True, .5, False, 1, "POST") is True
