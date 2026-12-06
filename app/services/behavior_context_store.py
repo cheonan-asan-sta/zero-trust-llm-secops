@@ -25,7 +25,7 @@ MAX_RECORDS = 100_000
 MAX_TOTAL_BYTES = 128 * 1024 * 1024
 KINDS = frozenset({"capture", "baseline", "approval", "revocation", "evaluation", "execution",
                    "response_request", "response_approval", "response_cancel", "response_result",
-                   "fanout_drill_approval"})
+                   "fanout_drill_approval", "remote_session_review"})
 LEGACY_TABLES = {"behavior_context_entries", "behavior_context_head"}
 TABLES = LEGACY_TABLES | {archive.TABLE}
 FIELDS = {"kind", "tenant_id", "record_id", "created_at", "actor", "payload"}
@@ -74,7 +74,7 @@ def _validate_entry(entry):
         raise ValueError("context timestamp requires timezone")
     if entry["kind"] == "revocation":
         payload = entry["payload"]
-        if (payload.get("target_kind") not in {"baseline", "approval", "fanout_drill_approval"}
+        if (payload.get("target_kind") not in {"baseline", "approval", "fanout_drill_approval", "remote_session_review"}
                 or not isinstance(payload.get("target_id"), str)
                 or not IDENTIFIER.fullmatch(payload["target_id"])
                 or not isinstance(payload.get("reason"), str)

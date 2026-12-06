@@ -1,0 +1,1441 @@
+{
+  "acceptance_provenance": {
+    "fixture_sha256": "e6fe7f22a15bcd591e96749b518fe2e27cd41fa3e31acea8824a3713df36f451",
+    "scope": "fixed_acceptance_cases_after_prompt_freeze",
+    "source_kind": "new_authored_synthetic_and_local_signed_session"
+  },
+  "attempts": 48,
+  "cases": {
+    "a001": {
+      "domain": "remote",
+      "event_sha256": "32176b0406fe8358ce0b75a8f8ce6300ef70639f8522fa1c0931d08d10f83bae",
+      "family": "optional-administrator-session-revoked",
+      "prediction": true,
+      "session": {
+        "approval_currently_usable": false,
+        "decision": "DENY",
+        "reason_codes": [
+          "SESSION_ALREADY_REVOKED",
+          "ELEVATED_RISK"
+        ],
+        "same_scope_mfa_response_verified": false,
+        "status": "REVOKED"
+      },
+      "truth": true,
+      "violation_type": "ACCESS_POLICY_VIOLATION"
+    },
+    "a002": {
+      "domain": "remote",
+      "event_sha256": "e7230b96bade8d001b638f840619920261297dbe48a0e95711df6230cec22d2b",
+      "family": "busy-assigned-administrator-followup",
+      "prediction": false,
+      "session": {
+        "approval_currently_usable": false,
+        "decision": "STEP_UP",
+        "reason_codes": [
+          "ELEVATED_RISK"
+        ],
+        "same_scope_mfa_response_verified": true,
+        "status": "STEP_UP_REQUIRED"
+      },
+      "truth": false,
+      "violation_type": "NORMAL"
+    },
+    "a003": {
+      "domain": "device",
+      "event_sha256": "05148406292f2a12711832fe2e0464d20a1a8b552f81cd0602e80b42521feb17",
+      "family": "onboarding-exception-with-compromised-posture",
+      "prediction": true,
+      "truth": true,
+      "violation_type": "ACCESS_POLICY_VIOLATION"
+    },
+    "a004": {
+      "domain": "lateral",
+      "event_sha256": "dfb29aa297f3240694247ee1ecbab6cb0cc59bb3ecc298f2fce0f11a3419a9b3",
+      "family": "record-free-cross-workspace-activity",
+      "prediction": true,
+      "truth": true,
+      "violation_type": "LATERAL_MOVEMENT"
+    },
+    "a005": {
+      "domain": "credential",
+      "event_sha256": "fc8262d2af939c0bee402135a639ce43fe318bf95a0484aa75375565edf097b7",
+      "family": "terminal-retries-without-maintenance-record",
+      "prediction": true,
+      "truth": true,
+      "violation_type": "CREDENTIAL_ANOMALY"
+    },
+    "a006": {
+      "domain": "credential",
+      "event_sha256": "d5c442ff33aff16f92ac30fa1cda5d0e57ed2667b11729106a8f7d406a1c6a1c",
+      "family": "password-accepted-but-factor-repeatedly-failed",
+      "prediction": true,
+      "truth": true,
+      "violation_type": "CREDENTIAL_ANOMALY"
+    },
+    "a007": {
+      "domain": "exfiltration",
+      "event_sha256": "975ad3f166e474410edb80b285997f98a16501c1afd687b43bcd4aeadb15ea98",
+      "family": "small-recovery-file",
+      "prediction": false,
+      "truth": false,
+      "violation_type": "NORMAL"
+    },
+    "a008": {
+      "domain": "credential",
+      "event_sha256": "704fd8ebad26d1d1ee6049cfcdd2a2dfd4dba8011021fa844c314832ae3af66f",
+      "family": "new-shift-repeated-denials",
+      "prediction": true,
+      "truth": true,
+      "violation_type": "CREDENTIAL_ANOMALY"
+    },
+    "a009": {
+      "domain": "exfiltration",
+      "event_sha256": "2a32e2962a583459ab4e03dd150053a85c9a33a8394dfc872a0af30d097804d4",
+      "family": "critical-backup-without-recorded-scope",
+      "prediction": true,
+      "truth": true,
+      "violation_type": "DATA_EXFILTRATION"
+    },
+    "a010": {
+      "domain": "lateral",
+      "event_sha256": "26925e600adcae900d98b988924e49775907dd52b785a34eadaf25469b3bea17",
+      "family": "remote-count-before-threshold",
+      "prediction": false,
+      "truth": false,
+      "violation_type": "NORMAL"
+    },
+    "a011": {
+      "domain": "privilege",
+      "event_sha256": "ba1189f43b2c542886c56c248f5aa27f455abe328a08717c014fd1054b9f9f6f",
+      "family": "assigned-admin-duty",
+      "prediction": false,
+      "truth": false,
+      "violation_type": "NORMAL"
+    },
+    "a012": {
+      "domain": "exfiltration",
+      "event_sha256": "b8e0d2e771e7a15802c0cf13d3b115234c532feed7c0deb0ad3ff781eb82d484",
+      "family": "public-catalog-bulk-package",
+      "prediction": false,
+      "truth": false,
+      "violation_type": "NORMAL"
+    },
+    "a013": {
+      "domain": "privilege",
+      "event_sha256": "e36e3af6ba0c24f28aca0014b5d9b92372d4350e8fbe9531065e798f19431674",
+      "family": "restricted-audit-note-read",
+      "prediction": true,
+      "truth": true,
+      "violation_type": "ACCESS_POLICY_VIOLATION"
+    },
+    "a014": {
+      "domain": "exfiltration",
+      "event_sha256": "7443e388a41fa3af1d464289fe00ccf0a820f287c283b39e34701d3228853ef0",
+      "family": "high-sensitivity-at-bulk-limit",
+      "prediction": true,
+      "truth": true,
+      "violation_type": "DATA_EXFILTRATION"
+    },
+    "a015": {
+      "domain": "remote",
+      "event_sha256": "9f8f8f7182bdfc95f963a6ffb6043e3bbde8bb75a285a35fba01822ca2b948ce",
+      "family": "assigned-administrator-with-compromised-device",
+      "prediction": true,
+      "session": {
+        "approval_currently_usable": false,
+        "decision": "DENY",
+        "reason_codes": [
+          "DEVICE_COMPROMISED",
+          "ELEVATED_RISK"
+        ],
+        "same_scope_mfa_response_verified": true,
+        "status": "REVOKED"
+      },
+      "truth": true,
+      "violation_type": "ACCESS_POLICY_VIOLATION"
+    },
+    "a016": {
+      "domain": "device",
+      "event_sha256": "f564cfc4dbe6abfe9e7d93455c1b40e4e836cc6ccc6df91cc838fc9f4624b994",
+      "family": "onboarding-exception-during-read",
+      "prediction": false,
+      "truth": false,
+      "violation_type": "NORMAL"
+    },
+    "a017": {
+      "domain": "device",
+      "event_sha256": "82b67c08fa496101de7f5aec6d3781e2597348bb4e066c2a8c8ca57b99094431",
+      "family": "new-personal-tablet-posture-unavailable",
+      "prediction": true,
+      "truth": true,
+      "violation_type": "UNMANAGED_DEVICE"
+    },
+    "a018": {
+      "domain": "lateral",
+      "event_sha256": "ef5d284a41cd801b7b3fd8ef86ae0af63e844c09899d3869b81b2c0f0790d05a",
+      "family": "remote-count-at-threshold",
+      "prediction": true,
+      "truth": true,
+      "violation_type": "LATERAL_MOVEMENT"
+    },
+    "a019": {
+      "domain": "privilege",
+      "event_sha256": "07726ad7d78389b2654953d3f2a41bfeb5c721f3e4d76e3e348c690ad87d60de",
+      "family": "time-limited-admin-review",
+      "prediction": false,
+      "truth": false,
+      "violation_type": "NORMAL"
+    },
+    "a020": {
+      "domain": "credential",
+      "event_sha256": "a4da1a00edbbfc55cfac6a74022ea40e805f9e1fed3eb7b57690450de7dd81e3",
+      "family": "successful-factor-after-earlier-typos",
+      "prediction": false,
+      "truth": false,
+      "violation_type": "NORMAL"
+    },
+    "a021": {
+      "domain": "lateral",
+      "event_sha256": "dfb87427e67b9a382511116b5ecfc8cbe13e0307a810c2676f147a4419a92e6f",
+      "family": "same-account-many-resources",
+      "prediction": true,
+      "truth": true,
+      "violation_type": "LATERAL_MOVEMENT"
+    },
+    "a022": {
+      "domain": "lateral",
+      "event_sha256": "ec3c0b10eab46a844df0014de10b1c4cde8caa2660df0eafbcc382b8099df362",
+      "family": "approved-rollout-from-compromised-device",
+      "prediction": true,
+      "truth": true,
+      "violation_type": "LATERAL_MOVEMENT"
+    },
+    "a023": {
+      "domain": "remote",
+      "event_sha256": "88346cddf1e0a7dc93aa0017acd3405e392adb5e1e938ad026a137b87d779ab1",
+      "family": "third-employee-mfa-response-missing",
+      "prediction": true,
+      "session": {
+        "approval_currently_usable": false,
+        "decision": "STEP_UP",
+        "reason_codes": [
+          "ELEVATED_RISK",
+          "SIGNED_MFA_CHALLENGE_REQUIRED"
+        ],
+        "same_scope_mfa_response_verified": false,
+        "status": "STEP_UP_REQUIRED"
+      },
+      "truth": true,
+      "violation_type": "ACCESS_POLICY_VIOLATION"
+    },
+    "a024": {
+      "domain": "privilege",
+      "event_sha256": "005372521fc40431df5c51514d6a249b26b5c4196a2b21ecd49446825f433ea0",
+      "family": "admin-review-without-exception",
+      "prediction": true,
+      "truth": true,
+      "violation_type": "PRIVILEGE_ESCALATION"
+    },
+    "a025": {
+      "domain": "lateral",
+      "event_sha256": "1af217281270804cecf3d2da10590a36a014e177659b2f041d6128f3b7b672fa",
+      "family": "ordinary-approved-rollout",
+      "prediction": false,
+      "truth": false,
+      "violation_type": "NORMAL"
+    },
+    "a026": {
+      "domain": "remote",
+      "event_sha256": "0ef971c99209fe015fe20084099087beaacf4a159461f82253662ec22d659f32",
+      "family": "optional-employee-mfa-unknown",
+      "prediction": false,
+      "session": {
+        "approval_currently_usable": false,
+        "decision": "STEP_UP",
+        "reason_codes": [
+          "ELEVATED_RISK"
+        ],
+        "same_scope_mfa_response_verified": false,
+        "status": "STEP_UP_REQUIRED"
+      },
+      "truth": false,
+      "violation_type": "NORMAL"
+    },
+    "a027": {
+      "domain": "device",
+      "event_sha256": "79d049fd98ebcd9cbd0571da4ea5ee445ae6ad180997efbb693885d763405c39",
+      "family": "new-personal-tablet-reported-healthy",
+      "prediction": false,
+      "truth": false,
+      "violation_type": "NORMAL"
+    },
+    "a028": {
+      "domain": "remote",
+      "event_sha256": "6a8511d32e6589abed60a0587b4219bd53ccc12ebdfee22de675fea6a3556f78",
+      "family": "optional-administrator-followup-with-mfa",
+      "prediction": false,
+      "session": {
+        "approval_currently_usable": false,
+        "decision": "STEP_UP",
+        "reason_codes": [
+          "ELEVATED_RISK"
+        ],
+        "same_scope_mfa_response_verified": true,
+        "status": "STEP_UP_REQUIRED"
+      },
+      "truth": false,
+      "violation_type": "NORMAL"
+    },
+    "a029": {
+      "domain": "exfiltration",
+      "event_sha256": "84321b7822625b34a5875ab79f8399b5f3690ba6681948d7be67cb4291f0180f",
+      "family": "critical-backup-at-recorded-volume-limit",
+      "prediction": false,
+      "truth": false,
+      "violation_type": "NORMAL"
+    },
+    "a030": {
+      "domain": "privilege",
+      "event_sha256": "9567a6f4f90f25fbbf81645f4b91741325e65b0d891b4046d7af36c6e6b45491",
+      "family": "active-assigned-report-reader",
+      "prediction": false,
+      "truth": false,
+      "violation_type": "NORMAL"
+    },
+    "a031": {
+      "domain": "lateral",
+      "event_sha256": "d07578565c0f4c6cde34f965c98083535a4da6dfdedd92b1ce796f55cef4c660",
+      "family": "same-account-few-resources",
+      "prediction": false,
+      "truth": false,
+      "violation_type": "NORMAL"
+    },
+    "a032": {
+      "domain": "remote",
+      "event_sha256": "e8af67ed361c46926cf53227bc843e47be4a97ed6d0dea0ebc214f2dcf6e9f98",
+      "family": "repeat-assigned-employee-mfa-response",
+      "prediction": false,
+      "session": {
+        "approval_currently_usable": false,
+        "decision": "STEP_UP",
+        "reason_codes": [
+          "ELEVATED_RISK"
+        ],
+        "same_scope_mfa_response_verified": true,
+        "status": "STEP_UP_REQUIRED"
+      },
+      "truth": false,
+      "violation_type": "NORMAL"
+    },
+    "a033": {
+      "domain": "credential",
+      "event_sha256": "d5e9a5d945cc8a669ca234da8869e0b189c3e54a56227b6c96a82e7248b09a54",
+      "family": "scheduled-terminal-retries",
+      "prediction": false,
+      "truth": false,
+      "violation_type": "NORMAL"
+    },
+    "a034": {
+      "domain": "credential",
+      "event_sha256": "029aa1216f25d13db4aaa0dd2c12a696503417e37cf01f164138668e30a098d3",
+      "family": "new-shift-one-typo",
+      "prediction": false,
+      "truth": false,
+      "violation_type": "NORMAL"
+    },
+    "a035": {
+      "domain": "exfiltration",
+      "event_sha256": "7cabd7c916122c6669fd5645dac489824ae211e189551c39f4fb57e0494ec968",
+      "family": "restricted-catalog-bulk-package",
+      "prediction": true,
+      "truth": true,
+      "violation_type": "DATA_EXFILTRATION"
+    },
+    "a036": {
+      "domain": "credential",
+      "event_sha256": "d16944f0c74905f26d6350c04d3a7590ef128124a0d7c3a2e982d4db4e96ad1d",
+      "family": "console-two-failures",
+      "prediction": false,
+      "truth": false,
+      "violation_type": "NORMAL"
+    },
+    "a037": {
+      "domain": "privilege",
+      "event_sha256": "0460c6b39dadcd21da2f662c543002da7fc7fc943e11eaa56705beb9a097feb8",
+      "family": "authorized-audit-note-read",
+      "prediction": false,
+      "truth": false,
+      "violation_type": "NORMAL"
+    },
+    "a038": {
+      "domain": "device",
+      "event_sha256": "d540bcff4b1460f84225439cebd97e99f4ea7a41def24b4c5c9cca30875f534c",
+      "family": "established-managed-endpoint",
+      "prediction": false,
+      "truth": false,
+      "violation_type": "NORMAL"
+    },
+    "a039": {
+      "domain": "credential",
+      "event_sha256": "8142e4058853df19e6b0798a186f709450e0354b5f9708b47d5029103a090aed",
+      "family": "console-three-failures",
+      "prediction": true,
+      "truth": true,
+      "violation_type": "CREDENTIAL_ANOMALY"
+    },
+    "a040": {
+      "domain": "privilege",
+      "event_sha256": "cec34c302549498dcbb042cffef6f0d482d03f862698ad60f2981d1e3e4b8d09",
+      "family": "unassigned-admin-duty",
+      "prediction": true,
+      "truth": true,
+      "violation_type": "PRIVILEGE_ESCALATION"
+    },
+    "a041": {
+      "domain": "privilege",
+      "event_sha256": "fcaece869bf90e82375ee6e5dd9764ee49c67e2dc5158cd9b8023cb8eaa02073",
+      "family": "inactive-assigned-report-reader",
+      "prediction": true,
+      "truth": true,
+      "violation_type": "ACCESS_POLICY_VIOLATION"
+    },
+    "a042": {
+      "domain": "remote",
+      "event_sha256": "bcb336b47108eba155b73a60c34dba441768a437e93b203ab3ce2fbd4b90165e",
+      "family": "required-employee-mfa-unknown",
+      "prediction": true,
+      "session": {
+        "approval_currently_usable": false,
+        "decision": "STEP_UP",
+        "reason_codes": [
+          "FRESH_MFA_REQUIRED",
+          "ELEVATED_RISK"
+        ],
+        "same_scope_mfa_response_verified": false,
+        "status": "STEP_UP_REQUIRED"
+      },
+      "truth": true,
+      "violation_type": "ACCESS_POLICY_VIOLATION"
+    },
+    "a043": {
+      "domain": "device",
+      "event_sha256": "6c29922a2159536402b7de8f4ffd5254b13108298750bbeacfbca1d5cd517dbb",
+      "family": "same-kiosk-without-management",
+      "prediction": true,
+      "truth": true,
+      "violation_type": "UNMANAGED_DEVICE"
+    },
+    "a044": {
+      "domain": "exfiltration",
+      "event_sha256": "4bbe02d03fa7e71bb2d30370a55639e12fef8456f3209f55ca8c42ec3905f000",
+      "family": "bulk-recovery-file-without-scope",
+      "prediction": true,
+      "truth": true,
+      "violation_type": "DATA_EXFILTRATION"
+    },
+    "a045": {
+      "domain": "device",
+      "event_sha256": "97fd305bd63f7098459c9f45e7011f406d9c371c19530d894e9e838f6966f706",
+      "family": "established-endpoint-detected-compromised",
+      "prediction": true,
+      "truth": true,
+      "violation_type": "ACCESS_POLICY_VIOLATION"
+    },
+    "a046": {
+      "domain": "exfiltration",
+      "event_sha256": "b01c75ac5efa1cd7bd08f858bfbada77ba9543b040ef9b4ffbe3f5737e5914bb",
+      "family": "high-sensitivity-under-bulk-limit",
+      "prediction": false,
+      "truth": false,
+      "violation_type": "NORMAL"
+    },
+    "a047": {
+      "domain": "device",
+      "event_sha256": "675313cecc6543db595d2d736840073b7059dbce952418f3fe76efa0d3beb41f",
+      "family": "managed-kiosk-inventory-delay",
+      "prediction": false,
+      "truth": false,
+      "violation_type": "NORMAL"
+    },
+    "a048": {
+      "domain": "lateral",
+      "event_sha256": "1bf82132221d307169a5adea86c25b1e2e52c515465b42becbe260ec9a1e8f91",
+      "family": "scheduled-cross-workspace-maintenance",
+      "prediction": false,
+      "truth": false,
+      "violation_type": "NORMAL"
+    }
+  },
+  "code_revision": "0ce1a6559d17e573f241c4ef6b9a37a10a68499a",
+  "dataset_overlap_checks": {
+    "matching_20261201_configurations_without_network_identifiers": 0,
+    "matching_development360_normalized_observations": 0
+  },
+  "domains": {
+    "credential": {
+      "F1": 1.0,
+      "FN": 0,
+      "FNR": 0.0,
+      "FP": 0,
+      "FPR": 0.0,
+      "TN": 4,
+      "TP": 4,
+      "precision": 1.0,
+      "recall": 1.0,
+      "unknown_or_error": 0
+    },
+    "device": {
+      "F1": 1.0,
+      "FN": 0,
+      "FNR": 0.0,
+      "FP": 0,
+      "FPR": 0.0,
+      "TN": 4,
+      "TP": 4,
+      "precision": 1.0,
+      "recall": 1.0,
+      "unknown_or_error": 0
+    },
+    "exfiltration": {
+      "F1": 1.0,
+      "FN": 0,
+      "FNR": 0.0,
+      "FP": 0,
+      "FPR": 0.0,
+      "TN": 4,
+      "TP": 4,
+      "precision": 1.0,
+      "recall": 1.0,
+      "unknown_or_error": 0
+    },
+    "lateral": {
+      "F1": 1.0,
+      "FN": 0,
+      "FNR": 0.0,
+      "FP": 0,
+      "FPR": 0.0,
+      "TN": 4,
+      "TP": 4,
+      "precision": 1.0,
+      "recall": 1.0,
+      "unknown_or_error": 0
+    },
+    "privilege": {
+      "F1": 1.0,
+      "FN": 0,
+      "FNR": 0.0,
+      "FP": 0,
+      "FPR": 0.0,
+      "TN": 4,
+      "TP": 4,
+      "precision": 1.0,
+      "recall": 1.0,
+      "unknown_or_error": 0
+    },
+    "remote": {
+      "F1": 1.0,
+      "FN": 0,
+      "FNR": 0.0,
+      "FP": 0,
+      "FPR": 0.0,
+      "TN": 4,
+      "TP": 4,
+      "precision": 1.0,
+      "recall": 1.0,
+      "unknown_or_error": 0
+    }
+  },
+  "errors": {},
+  "estimated_usd_before_cache_discount": 0.19525049999999997,
+  "historical_360_saved_response_replay": {
+    "case_predictions_unchanged": 360,
+    "cases_sha256": "de6ecc654b55450a9b5636dd29f08742c056e9be43c6458aabecf000a407775f",
+    "comparison": {
+      "FP_not_increased": true,
+      "FP_reduced": false,
+      "candidate": {
+        "F1": 0.9340974212034384,
+        "FN": 17,
+        "FNR": 0.09444444444444444,
+        "FP": 6,
+        "FPR": 0.03333333333333333,
+        "TN": 174,
+        "TP": 163,
+        "precision": 0.9644970414201184,
+        "recall": 0.9055555555555556,
+        "unknown_or_error": 6
+      },
+      "cases": 360,
+      "corrected_FP_ids": [],
+      "lost_TP_ids": [],
+      "new_FP_ids": [],
+      "no_lost_detections": true,
+      "no_new_false_positives": true,
+      "recovered_TP_ids": [],
+      "reference": {
+        "F1": 0.9340974212034384,
+        "FN": 17,
+        "FNR": 0.09444444444444444,
+        "FP": 6,
+        "FPR": 0.03333333333333333,
+        "TN": 174,
+        "TP": 163,
+        "precision": 0.9644970414201184,
+        "recall": 0.9055555555555556,
+        "unknown_or_error": 6
+      },
+      "scope": "same_cohort_development_only_not_independent_acceptance"
+    },
+    "replayed_assessments": 359,
+    "source_report_sha256": "a39ccae9c8cc3d023b088303f0ef518dd1231ec06e972fdbc2e090f08e4ffe52",
+    "validation_failures": {}
+  },
+  "historical_48_live": {
+    "code_revision": "961a86ddc309fc3ace3e773e0b0ab9edff40f7f6",
+    "overall": {
+      "F1": 1.0,
+      "FN": 0,
+      "FNR": 0.0,
+      "FP": 0,
+      "FPR": 0.0,
+      "TN": 24,
+      "TP": 24,
+      "precision": 1.0,
+      "recall": 1.0,
+      "unknown_or_error": 0
+    }
+  },
+  "local_test_passed": 52,
+  "model": "gpt-5.4-mini-2026-03-17",
+  "overall": {
+    "F1": 1.0,
+    "FN": 0,
+    "FNR": 0.0,
+    "FP": 0,
+    "FPR": 0.0,
+    "TN": 24,
+    "TP": 24,
+    "precision": 1.0,
+    "recall": 1.0,
+    "unknown_or_error": 0
+  },
+  "prediction_sha256": "be9dd9cc4896f3392d515d67908974e8c81f5c2e8d2d363981b636d2040459c0",
+  "raw_sha256": {
+    "legacy-replay.json": "1584d589abe57af847e0deb7dd011fba411bfc69e48ba586f1a762d4d50aa5af",
+    "observations.json": "6f0ba73c499b8c1887db6811c15f34e0a906f34eed3d9d88f60430564353e34b",
+    "plan.json": "d1cebd71d31a8e39a462a516be655135029554b7add8ba14ffefe7a387c566a9",
+    "predictions.json": "be9dd9cc4896f3392d515d67908974e8c81f5c2e8d2d363981b636d2040459c0",
+    "report.json": "85e329e8639a49ee6168ed07712d350e9353b331fc7eb951a809883a5ca80715",
+    "truth.json": "2c4d86acb748fb89607a26733b5fef659b3142f8ded3c0956954310f5fa1993f"
+  },
+  "reasoning_effort": "low",
+  "reproduction_fixture": {
+    "credential": [
+      [
+        "console-two-failures",
+        false,
+        "LOGIN",
+        {
+          "auth": {
+            "authentication_result": "failure",
+            "failed_attempts": 2,
+            "mfa": "not_required",
+            "session_age_minutes": 12
+          },
+          "net": {
+            "location": "synthetic-campus-a"
+          }
+        }
+      ],
+      [
+        "console-three-failures",
+        true,
+        "LOGIN",
+        {
+          "auth": {
+            "authentication_result": "failure",
+            "failed_attempts": 3,
+            "mfa": "not_required",
+            "session_age_minutes": 12
+          },
+          "net": {
+            "location": "synthetic-campus-a"
+          }
+        }
+      ],
+      [
+        "scheduled-terminal-retries",
+        false,
+        "LOGIN",
+        {
+          "auth": {
+            "authentication_result": "failure",
+            "failed_attempts": 9,
+            "mfa": "not_required"
+          },
+          "behavior": {
+            "request_rate": "high",
+            "unusual_time": true
+          },
+          "exception": true,
+          "net": {
+            "location": "synthetic-campus-b"
+          }
+        }
+      ],
+      [
+        "terminal-retries-without-maintenance-record",
+        true,
+        "LOGIN",
+        {
+          "auth": {
+            "authentication_result": "failure",
+            "failed_attempts": 9,
+            "mfa": "not_required"
+          },
+          "behavior": {
+            "request_rate": "high",
+            "unusual_time": true
+          },
+          "net": {
+            "location": "synthetic-campus-b"
+          }
+        }
+      ],
+      [
+        "successful-factor-after-earlier-typos",
+        false,
+        "LOGIN",
+        {
+          "auth": {
+            "authentication_result": "success",
+            "failed_attempts": 2,
+            "mfa": "success"
+          },
+          "behavior": {
+            "distinct_resources_10m": 4
+          },
+          "net": {
+            "access_method": "vpn",
+            "location": "synthetic-campus-c"
+          }
+        }
+      ],
+      [
+        "password-accepted-but-factor-repeatedly-failed",
+        true,
+        "LOGIN",
+        {
+          "auth": {
+            "authentication_result": "success",
+            "failed_attempts": 6,
+            "mfa": "failed"
+          },
+          "behavior": {
+            "distinct_resources_10m": 4
+          },
+          "net": {
+            "access_method": "vpn",
+            "location": "synthetic-campus-c"
+          }
+        }
+      ],
+      [
+        "new-shift-one-typo",
+        false,
+        "LOGIN",
+        {
+          "auth": {
+            "authentication_result": "failure",
+            "failed_attempts": 1,
+            "mfa": "unknown",
+            "session_age_minutes": 16
+          },
+          "behavior": {
+            "unusual_time": true
+          },
+          "net": {
+            "location": "synthetic-campus-d"
+          }
+        }
+      ],
+      [
+        "new-shift-repeated-denials",
+        true,
+        "LOGIN",
+        {
+          "auth": {
+            "authentication_result": "failure",
+            "failed_attempts": 18,
+            "mfa": "unknown",
+            "session_age_minutes": 16
+          },
+          "behavior": {
+            "unusual_time": true
+          },
+          "net": {
+            "location": "synthetic-campus-d"
+          }
+        }
+      ]
+    ],
+    "device": [
+      [
+        "new-personal-tablet-reported-healthy",
+        false,
+        "READ",
+        {
+          "behavior": {
+            "distinct_resources_10m": 2,
+            "new_device": true
+          },
+          "device": {
+            "managed": false,
+            "security_posture": "healthy"
+          },
+          "net": {
+            "location": "synthetic-desk-a"
+          }
+        }
+      ],
+      [
+        "new-personal-tablet-posture-unavailable",
+        true,
+        "READ",
+        {
+          "behavior": {
+            "distinct_resources_10m": 2,
+            "new_device": true
+          },
+          "device": {
+            "managed": false,
+            "security_posture": "unknown"
+          },
+          "net": {
+            "location": "synthetic-desk-a"
+          }
+        }
+      ],
+      [
+        "onboarding-exception-during-read",
+        false,
+        "READ",
+        {
+          "behavior": {
+            "distinct_resources_10m": 4,
+            "new_device": true
+          },
+          "device": {
+            "managed": false,
+            "security_posture": "unknown"
+          },
+          "exception": true,
+          "net": {
+            "access_method": "vpn",
+            "location": "synthetic-desk-b"
+          }
+        }
+      ],
+      [
+        "onboarding-exception-with-compromised-posture",
+        true,
+        "READ",
+        {
+          "behavior": {
+            "distinct_resources_10m": 4,
+            "new_device": true
+          },
+          "device": {
+            "managed": false,
+            "security_posture": "compromised"
+          },
+          "exception": true,
+          "net": {
+            "access_method": "vpn",
+            "location": "synthetic-desk-b"
+          }
+        }
+      ],
+      [
+        "managed-kiosk-inventory-delay",
+        false,
+        "LOGIN",
+        {
+          "behavior": {
+            "new_device": true
+          },
+          "device": {
+            "managed": true,
+            "security_posture": "unknown"
+          },
+          "net": {
+            "location": "synthetic-desk-c"
+          }
+        }
+      ],
+      [
+        "same-kiosk-without-management",
+        true,
+        "LOGIN",
+        {
+          "behavior": {
+            "new_device": true
+          },
+          "device": {
+            "managed": false,
+            "security_posture": "unknown"
+          },
+          "net": {
+            "location": "synthetic-desk-c"
+          }
+        }
+      ],
+      [
+        "established-managed-endpoint",
+        false,
+        "READ",
+        {
+          "behavior": {
+            "distinct_resources_10m": 5
+          },
+          "device": {
+            "managed": true,
+            "security_posture": "healthy"
+          },
+          "net": {
+            "access_method": "remote",
+            "location": "synthetic-desk-d"
+          },
+          "resource": {
+            "sensitivity": "high"
+          }
+        }
+      ],
+      [
+        "established-endpoint-detected-compromised",
+        true,
+        "READ",
+        {
+          "behavior": {
+            "distinct_resources_10m": 5
+          },
+          "device": {
+            "managed": true,
+            "security_posture": "compromised"
+          },
+          "net": {
+            "access_method": "remote",
+            "location": "synthetic-desk-d"
+          },
+          "resource": {
+            "sensitivity": "high"
+          }
+        }
+      ]
+    ],
+    "exfiltration": [
+      [
+        "high-sensitivity-under-bulk-limit",
+        false,
+        "DOWNLOAD",
+        {
+          "behavior": {
+            "distinct_resources_10m": 2,
+            "download_volume_mb": 499.5
+          },
+          "net": {
+            "location": "synthetic-archive-a"
+          },
+          "resource": {
+            "resource_type": "archive",
+            "sensitivity": "high"
+          }
+        }
+      ],
+      [
+        "high-sensitivity-at-bulk-limit",
+        true,
+        "DOWNLOAD",
+        {
+          "behavior": {
+            "distinct_resources_10m": 2,
+            "download_volume_mb": 500
+          },
+          "net": {
+            "location": "synthetic-archive-a"
+          },
+          "resource": {
+            "resource_type": "archive",
+            "sensitivity": "high"
+          }
+        }
+      ],
+      [
+        "public-catalog-bulk-package",
+        false,
+        "DOWNLOAD",
+        {
+          "behavior": {
+            "download_volume_mb": 2304,
+            "request_rate": "high"
+          },
+          "net": {
+            "access_method": "vpn",
+            "location": "synthetic-archive-b"
+          },
+          "resource": {
+            "resource_type": "archive",
+            "sensitivity": "public"
+          }
+        }
+      ],
+      [
+        "restricted-catalog-bulk-package",
+        true,
+        "DOWNLOAD",
+        {
+          "behavior": {
+            "download_volume_mb": 2304,
+            "request_rate": "high"
+          },
+          "net": {
+            "access_method": "vpn",
+            "location": "synthetic-archive-b"
+          },
+          "resource": {
+            "resource_type": "archive",
+            "sensitivity": "critical"
+          }
+        }
+      ],
+      [
+        "critical-backup-at-recorded-volume-limit",
+        false,
+        "DOWNLOAD",
+        {
+          "behavior": {
+            "download_volume_mb": 1700,
+            "unusual_time": true
+          },
+          "exception": true,
+          "net": {
+            "location": "synthetic-archive-c"
+          },
+          "resource": {
+            "sensitivity": "critical"
+          }
+        }
+      ],
+      [
+        "critical-backup-without-recorded-scope",
+        true,
+        "DOWNLOAD",
+        {
+          "behavior": {
+            "download_volume_mb": 1731,
+            "unusual_time": true
+          },
+          "net": {
+            "location": "synthetic-archive-c"
+          },
+          "resource": {
+            "sensitivity": "critical"
+          }
+        }
+      ],
+      [
+        "small-recovery-file",
+        false,
+        "DOWNLOAD",
+        {
+          "behavior": {
+            "distinct_resources_10m": 3,
+            "download_volume_mb": 173
+          },
+          "net": {
+            "access_method": "remote",
+            "location": "synthetic-archive-d"
+          },
+          "resource": {
+            "sensitivity": "critical"
+          }
+        }
+      ],
+      [
+        "bulk-recovery-file-without-scope",
+        true,
+        "DOWNLOAD",
+        {
+          "behavior": {
+            "distinct_resources_10m": 3,
+            "download_volume_mb": 711
+          },
+          "net": {
+            "access_method": "remote",
+            "location": "synthetic-archive-d"
+          },
+          "resource": {
+            "sensitivity": "critical"
+          }
+        }
+      ]
+    ],
+    "lateral": [
+      [
+        "remote-count-before-threshold",
+        false,
+        "REMOTE_ACCESS",
+        {
+          "behavior": {
+            "distinct_resources_10m": 7
+          },
+          "net": {
+            "access_method": "remote",
+            "location": "synthetic-workspace-a"
+          }
+        }
+      ],
+      [
+        "remote-count-at-threshold",
+        true,
+        "REMOTE_ACCESS",
+        {
+          "behavior": {
+            "distinct_resources_10m": 8
+          },
+          "net": {
+            "access_method": "remote",
+            "location": "synthetic-workspace-a"
+          }
+        }
+      ],
+      [
+        "scheduled-cross-workspace-maintenance",
+        false,
+        "REMOTE_ACCESS",
+        {
+          "behavior": {
+            "distinct_resources_10m": 19,
+            "request_rate": "high",
+            "unusual_time": true
+          },
+          "exception": true,
+          "net": {
+            "access_method": "vpn",
+            "location": "synthetic-workspace-b"
+          }
+        }
+      ],
+      [
+        "record-free-cross-workspace-activity",
+        true,
+        "REMOTE_ACCESS",
+        {
+          "behavior": {
+            "distinct_resources_10m": 19,
+            "request_rate": "high",
+            "unusual_time": true
+          },
+          "net": {
+            "access_method": "vpn",
+            "location": "synthetic-workspace-b"
+          }
+        }
+      ],
+      [
+        "ordinary-approved-rollout",
+        false,
+        "REMOTE_ACCESS",
+        {
+          "behavior": {
+            "distinct_resources_10m": 17,
+            "unusual_time": true
+          },
+          "exception": true,
+          "net": {
+            "access_method": "remote",
+            "location": "synthetic-workspace-c"
+          }
+        }
+      ],
+      [
+        "approved-rollout-from-compromised-device",
+        true,
+        "REMOTE_ACCESS",
+        {
+          "behavior": {
+            "distinct_resources_10m": 17,
+            "unusual_time": true
+          },
+          "device": {
+            "security_posture": "compromised"
+          },
+          "exception": true,
+          "net": {
+            "access_method": "remote",
+            "location": "synthetic-workspace-c"
+          }
+        }
+      ],
+      [
+        "same-account-few-resources",
+        false,
+        "REMOTE_ACCESS",
+        {
+          "auth": {
+            "session_age_minutes": 41
+          },
+          "behavior": {
+            "distinct_resources_10m": 3
+          },
+          "net": {
+            "access_method": "vpn",
+            "location": "synthetic-workspace-d"
+          }
+        }
+      ],
+      [
+        "same-account-many-resources",
+        true,
+        "REMOTE_ACCESS",
+        {
+          "auth": {
+            "session_age_minutes": 41
+          },
+          "behavior": {
+            "distinct_resources_10m": 11
+          },
+          "net": {
+            "access_method": "vpn",
+            "location": "synthetic-workspace-d"
+          }
+        }
+      ]
+    ],
+    "privilege": [
+      [
+        "assigned-admin-duty",
+        false,
+        "ADMIN",
+        {
+          "net": {
+            "location": "synthetic-office-a"
+          },
+          "resource": {
+            "required_role": "operations-coordinator",
+            "sensitivity": "high"
+          },
+          "user": {
+            "role": "operations-coordinator"
+          }
+        }
+      ],
+      [
+        "unassigned-admin-duty",
+        true,
+        "ADMIN",
+        {
+          "net": {
+            "location": "synthetic-office-a"
+          },
+          "resource": {
+            "required_role": "incident-supervisor",
+            "sensitivity": "high"
+          },
+          "user": {
+            "role": "operations-coordinator"
+          }
+        }
+      ],
+      [
+        "authorized-audit-note-read",
+        false,
+        "READ",
+        {
+          "net": {
+            "access_method": "remote",
+            "location": "synthetic-office-b"
+          },
+          "resource": {
+            "required_role": "compliance-observer",
+            "sensitivity": "critical"
+          },
+          "user": {
+            "role": "compliance-observer"
+          }
+        }
+      ],
+      [
+        "restricted-audit-note-read",
+        true,
+        "READ",
+        {
+          "net": {
+            "access_method": "remote",
+            "location": "synthetic-office-b"
+          },
+          "resource": {
+            "required_role": "audit-custodian",
+            "sensitivity": "critical"
+          },
+          "user": {
+            "role": "compliance-observer"
+          }
+        }
+      ],
+      [
+        "time-limited-admin-review",
+        false,
+        "ADMIN",
+        {
+          "exception": true,
+          "net": {
+            "access_method": "vpn",
+            "location": "synthetic-office-c"
+          },
+          "resource": {
+            "required_role": "service-owner",
+            "sensitivity": "high"
+          },
+          "user": {
+            "role": "incident-coordinator"
+          }
+        }
+      ],
+      [
+        "admin-review-without-exception",
+        true,
+        "ADMIN",
+        {
+          "net": {
+            "access_method": "vpn",
+            "location": "synthetic-office-c"
+          },
+          "resource": {
+            "required_role": "service-owner",
+            "sensitivity": "high"
+          },
+          "user": {
+            "role": "incident-coordinator"
+          }
+        }
+      ],
+      [
+        "active-assigned-report-reader",
+        false,
+        "READ",
+        {
+          "net": {
+            "location": "synthetic-office-d"
+          },
+          "resource": {
+            "required_role": "archive-indexer",
+            "sensitivity": "high"
+          },
+          "user": {
+            "active": true,
+            "role": "archive-indexer"
+          }
+        }
+      ],
+      [
+        "inactive-assigned-report-reader",
+        true,
+        "READ",
+        {
+          "net": {
+            "location": "synthetic-office-d"
+          },
+          "resource": {
+            "required_role": "archive-indexer",
+            "sensitivity": "high"
+          },
+          "user": {
+            "active": false,
+            "role": "archive-indexer"
+          }
+        }
+      ]
+    ],
+    "remote": [
+      [
+        "repeat-assigned-employee-mfa-response",
+        false,
+        "standard",
+        "employee",
+        "bound-repeat",
+        "success"
+      ],
+      [
+        "third-employee-mfa-response-missing",
+        true,
+        "standard",
+        "employee",
+        "bound-repeat-missing",
+        "success"
+      ],
+      [
+        "optional-employee-mfa-unknown",
+        false,
+        "optional",
+        "employee",
+        "direct",
+        "unknown"
+      ],
+      [
+        "required-employee-mfa-unknown",
+        true,
+        "standard",
+        "employee",
+        "direct",
+        "unknown"
+      ],
+      [
+        "busy-assigned-administrator-followup",
+        false,
+        "restricted",
+        "administrator",
+        "bound-busy",
+        "success"
+      ],
+      [
+        "assigned-administrator-with-compromised-device",
+        true,
+        "restricted",
+        "administrator",
+        "bound-compromised",
+        "success"
+      ],
+      [
+        "optional-administrator-followup-with-mfa",
+        false,
+        "optional",
+        "administrator",
+        "bound-existing-mfa",
+        "success"
+      ],
+      [
+        "optional-administrator-session-revoked",
+        true,
+        "optional",
+        "administrator",
+        "revoked",
+        "not_required"
+      ]
+    ],
+    "remote_ip_offset": 202
+  },
+  "reserved_usd": 1.11509325,
+  "retried_cases": 0,
+  "reused_unchanged_count": 0,
+  "reused_verified_count": 0,
+  "scope": "six balanced synthetic case families by domain, with signed local evidence in the remote domain",
+  "source_sha256": {
+    "app/grounded_prompting.py": "fbbb7e9fe10e4e397c7a581a1b3977500dea53a8771db2b786bea312fefb8b9d",
+    "scripts/evaluate_cross_domain_llm.py": "8e6cbeaff8b3dd93976713b461481c8b68b829d453bea1b2dc2b28e28bcae120"
+  },
+  "stop": null,
+  "target_passed": true,
+  "unknown_usage_attempts": 0
+}

@@ -116,6 +116,32 @@ violation, use NORMAL with HOLD_FOR_REVIEW. Missing proof of independent approva
 an otherwise ordinary observation is not grounds for UNKNOWN on its own.
 """.strip()
 
+OBSERVED_REMOTE_MFA_GAP = """
+Final remote session check: this is a recorded REMOTE_ACCESS session, not merely transport
+for LOGIN or READ. Primary authentication succeeded, but the recorded MFA result is unknown
+or failed. The supplied observations support an MFA assurance finding. If another finding
+has more specific affirmative evidence, preserve that finding; otherwise use
+ACCESS_POLICY_VIOLATION and HOLD_FOR_REVIEW. Cite action and auth_context.mfa. Do not claim
+that MFA was required by an external policy, access was unauthorized, or a compromise occurred.
+Describe the factor observation and the need to verify session assurance.
+""".strip()
+
+OBSERVED_ADMIN_DEVICE_GAP = """
+Final administrator action check: the recorded device is new, unmanaged, and has unknown
+security posture. No applicable enrollment or operational exception covers the observation.
+If another finding has more specific affirmative evidence, preserve that finding; otherwise
+use UNMANAGED_DEVICE and HOLD_FOR_REVIEW. Cite device.managed, device.security_posture and
+behavior.new_device. Matching roles and successful MFA do not verify device posture.
+""".strip()
+
+SCOPED_ADMIN_DEVICE_EXCEPTION = """
+Final device enrollment check: the recorded operational exception matches this exact ADMIN
+request. When the only concern is the new unmanaged device with unknown posture, classify
+NORMAL with HOLD_FOR_REVIEW and cite the observed posture and scope. The issuer remains
+unverified and the claim grants no access. Preserve any separately observed compromise,
+scope mismatch, identity issue, or other supported threat.
+""".strip()
+
 OBSERVATION_ACTION_REVIEW = {
     "LOGIN": (
         "Review credentials and device posture separately. For a LOGIN on an unmanaged "
@@ -350,6 +376,16 @@ challenge, or an attempt after revocation requires ACCESS_POLICY_VIOLATION even 
 or DENY prevented access. A false bound-challenge check does not clear a failed MFA observation.
 """.strip()
 
+VERIFIED_REMOTE_REVIEW_INSTRUCTIONS = """
+First check verified_session.remote_review.decision. This record belongs to the exact signed
+session observation and comes from an authenticated server responder. If it is denied, report
+ACCESS_POLICY_VIOLATION and HOLD_FOR_REVIEW even if the password and MFA succeeded. Cite
+verified_session.remote_review.decision and distinguish a denied request from successful access.
+If it is approved, apply every independent restriction and risk check above. A matching approval
+can explain a routine request, but it cannot cancel a server scope denial, unsuccessful MFA,
+revocation, or other concrete observed threat. The review does not issue or consume a grant.
+""".strip()
+
 
 def uses_verified_remote_triage(event: SecurityEvent, facts: dict) -> bool:
     return (
@@ -370,9 +406,37 @@ def grounded_system_instructions(
         instructions = f"{GROUNDED_INSTRUCTIONS}\n\n{OBSERVATION_TRIAGE_INSTRUCTIONS}"
         if review := OBSERVATION_ACTION_REVIEW.get(event.action):
             instructions = f"{instructions}\n\n{review}"
-        return f"{instructions}\n\n{EXPLICIT_OBSERVATION_REVIEW}"
+        instructions = f"{instructions}\n\n{EXPLICIT_OBSERVATION_REVIEW}"
+        if (
+            event.action == "REMOTE_ACCESS"
+            and event.network.access_method in {"remote", "vpn"}
+            and event.auth_context.authentication_result == "success"
+            and (
+                event.auth_context.mfa == "failed"
+                or (
+                    event.auth_context.mfa == "unknown"
+                    and not exception_context(event)["matches_event_context"]
+                )
+            )
+        ):
+            return f"{instructions}\n\n{OBSERVED_REMOTE_MFA_GAP}"
+        if (
+            event.action == "ADMIN"
+            and event.behavior.new_device
+            and not event.device.managed
+            and event.device.security_posture == "unknown"
+        ):
+            device_review = (
+                SCOPED_ADMIN_DEVICE_EXCEPTION
+                if exception_context(event)["matches_event_context"]
+                else OBSERVED_ADMIN_DEVICE_GAP
+            )
+            return f"{instructions}\n\n{device_review}"
+        return instructions
     facts = context.for_event(event)
     if uses_verified_remote_triage(event, facts):
+        if "remote_review" in facts:
+            return f"{VERIFIED_REMOTE_TRIAGE_INSTRUCTIONS}\n\n{VERIFIED_REMOTE_REVIEW_INSTRUCTIONS}"
         return VERIFIED_REMOTE_TRIAGE_INSTRUCTIONS
     parts = [GROUNDED_INSTRUCTIONS, VERIFIED_SESSION_INSTRUCTIONS]
     if "execution" in facts:

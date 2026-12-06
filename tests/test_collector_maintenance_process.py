@@ -143,7 +143,8 @@ def test_pending_commit_with_lost_ack_survives_compaction_rotation_and_http_rest
     append_source(lab, "maintenance-unknown-delivery")
     lab.proxy.mode = "drop_ack"
     assert once(lab).returncode == 1
-    assert lab.proxy.committed.is_set()
+    # Under load the sender can time out before the proxy observes the commit.
+    wait_until(lab.proxy.committed.is_set)
     assert receipt_if_present(lab, "maintenance-unknown-delivery") is not None
     before = status(lab)
     assert before["captured"] == before["pending"] == 1 and before["acknowledged"] == 0

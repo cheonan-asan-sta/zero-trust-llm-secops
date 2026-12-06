@@ -1,0 +1,362 @@
+{
+  "date_kst": "2026-12-07",
+  "branch": "extra",
+  "base_commit": "0ce1a6559d17e573f241c4ef6b9a37a10a68499a",
+  "tested_tree": "db2ddb5f1f918bd2722aa040b6de897d4558770e",
+  "test_scope": "Full pytest suite on a shared staged snapshot before adding this report",
+  "source_archive": {
+    "path": "runtime/extra-full-regression-20261207/retry/source.tar",
+    "sha256": "8840189e72480c1fb4eac5270ec25956082aca4034f6f39ec2f21e26b846e284"
+  },
+  "pytest_version": "8.4.2",
+  "pytest_xdist_version": "3.8.0",
+  "ruff": {
+    "version": "0.17.3",
+    "check": "ruff check .",
+    "passed": true
+  },
+  "javascript_syntax": {
+    "check": "node --check app/static/dashboard-operations.js",
+    "passed": true
+  },
+  "dependencies": {
+    "locked": [
+      "infra/runtime/requirements/build.lock",
+      "infra/runtime/requirements/test.lock"
+    ],
+    "windows_adaptations": [
+      "Excluded uvloop because there is no Windows wheel",
+      "Installed colorama 0.4.6 for the native pytest runner"
+    ]
+  },
+  "paid_api_calls": 0,
+  "aws_runtime_used": false,
+  "merged": false,
+  "runs": {
+    "linux": {
+      "platform": "Ubuntu 24.04 in WSL2",
+      "python": "3.12.3",
+      "pytest_command": "python -m pytest -q -n 5 --dist loadfile --basetemp <temp> --junitxml <file>",
+      "duration_seconds": 795.037,
+      "tests": 9515,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 7,
+      "passed": 9508,
+      "failed_cases": [],
+      "skip_reasons": {
+        "patched Linux image only; host runtime unchanged": 2,
+        "SQLite prefix stability has a separate test": 2,
+        "local S3 simulator is opt-in": 1,
+        "Actual non-POSIX durability rejection": 1,
+        "could not import 'numpy': No module named 'numpy'": 1
+      },
+      "junit": {
+        "path": "runtime/extra-full-regression-20261207/retry/linux.xml",
+        "sha256": "c08fbaebfe13798b0094b38bbd46f6346b0c8e9bbc8a6b9788454ae74c46b4b6"
+      },
+      "log": {
+        "path": "runtime/extra-full-regression-20261207/retry/linux.log",
+        "sha256": "dfb7b226264ee5eabaa77ba6fe7d27f805f3a8c02590e59b337cfcb99e850cdc"
+      }
+    },
+    "windows": {
+      "platform": "Windows (native)",
+      "python": "3.12.9",
+      "pytest_command": "python -m pytest -q -n 2 --dist loadfile --basetemp <temp> --junitxml <file>",
+      "duration_seconds": 1829.623,
+      "tests": 9515,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 623,
+      "passed": 8892,
+      "failed_cases": [],
+      "skip_reasons": {
+        "private Linux observation ledger": 77,
+        "private POSIX outbox contracts": 54,
+        "private POSIX backup/review contracts": 40,
+        "Native POSIX sealed-outbox storage": 39,
+        "private POSIX archive and file locks": 38,
+        "private POSIX recovery bundle": 35,
+        "Linux cooperative directory locks and no-follow cleanup": 33,
+        "POSIX public status file contract": 33,
+        "private POSIX typed bundle status": 31,
+        "private Unix peer credential HA": 21,
+        "private POSIX intent contracts": 19,
+        "private POSIX recovery inventory": 19,
+        "Linux nonroot worker, cooperative locks and readonly storage faults": 16,
+        "account registry requires the existing POSIX no-follow file contract": 15,
+        "native bounded reader and private Linux artifact files": 14,
+        "Linux no-follow credential file open": 14,
+        "Host jobs require POSIX ownership and process locks": 8,
+        "POSIX job commands": 8,
+        "public file publication uses POSIX trust checks": 8,
+        "private Unix provider processes": 7,
+        "private POSIX operator CLI": 6,
+        "native public profile reader": 5,
+        "Linux Unix peer credentials": 5,
+        "POSIX wait-status and fork cleanup contract": 4,
+        "POSIX publisher contracts": 4,
+        "Linux /proc reader": 4,
+        "POSIX file ownership and nofollow contract": 4,
+        "POSIX private file and nofollow contract": 4,
+        "POSIX host jobs": 4,
+        "Linux worker self-observation": 4,
+        "private POSIX bundle delivery": 4,
+        "POSIX native recovery reporting": 4,
+        "native cache permission contract": 3,
+        "POSIX durable input retirement": 3,
+        "SQLite prefix stability has a separate test": 2,
+        "patched Linux image only; host runtime unchanged": 2,
+        "Requires Linux /proc": 2,
+        "real POSIX flock requires Linux": 2,
+        "POSIX locked durable publication": 2,
+        "Owned native Linux worker fixture": 2,
+        "Windows symlink creation needs separate OS privileges": 1,
+        "Actual POSIX protected public status file": 1,
+        "Windows symlink creation requires separate OS privileges": 1,
+        "POSIX key permission contract": 1,
+        "POSIX symlink/FIFO file contract": 1,
+        "Linux symlink fixture": 1,
+        "POSIX permission contract; Windows ACL is not assessed": 1,
+        "POSIX FIFO input": 1,
+        "POSIX owner-only mode": 1,
+        "actual Linux link semantics": 1,
+        "POSIX FIFO contract": 1,
+        "POSIX locked durable public cache": 1,
+        "native cached file permission and HTTP contract": 1,
+        "native cached publication": 1,
+        "POSIX owner-only feed permissions; portable link test separate": 1,
+        "POSIX key modes are enforced in Linux helper": 1,
+        "POSIX ownership/mode contract": 1,
+        "local S3 simulator is opt-in": 1,
+        "native public cache publication": 1,
+        "POSIX fsync/link/unlink recovery": 1,
+        "POSIX durable input retirement; portable link test separate": 1,
+        "Container recovery requires POSIX directory fsync": 1,
+        "could not import 'numpy': No module named 'numpy'": 1,
+        "Owned Linux native worker fixture": 1
+      },
+      "junit": {
+        "path": "runtime/extra-full-regression-20261207/retry/windows.xml",
+        "sha256": "cf7c606f1228c2bf5b19ac363ee5e3193cf373e370858c29d8429f1a137493e4"
+      },
+      "log": {
+        "path": "runtime/extra-full-regression-20261207/retry/windows.log",
+        "sha256": "1229dc0fe63ddc0b26756fe0d28ac85ac1d1e68217157bf178a704ab8aa985c3"
+      }
+    }
+  },
+  "case_overlap": {
+    "common": 9515,
+    "linux_only": 0,
+    "windows_only": 0
+  },
+  "initial_run": {
+    "tested_tree": "588065bb9eae1b064e2386a46691624aee411612",
+    "linux": {
+      "platform": "Ubuntu 24.04 in WSL2",
+      "python": "3.12.3",
+      "pytest_command": "python -m pytest -q -n 5 --dist loadfile --basetemp <temp> --junitxml <file>",
+      "duration_seconds": 948.284,
+      "tests": 9515,
+      "failures": 2,
+      "errors": 0,
+      "skipped": 7,
+      "passed": 9506,
+      "failed_cases": [
+        "tests/test_dashboard_operations.py::test_catalog_covers_business_writes_and_matches_actual_contracts",
+        "tests/test_collector_maintenance_process.py::test_pending_commit_with_lost_ack_survives_compaction_rotation_and_http_restart"
+      ],
+      "skip_reasons": {
+        "patched Linux image only; host runtime unchanged": 2,
+        "SQLite prefix stability has a separate test": 2,
+        "local S3 simulator is opt-in": 1,
+        "Actual non-POSIX durability rejection": 1,
+        "could not import 'numpy': No module named 'numpy'": 1
+      },
+      "junit": {
+        "path": "runtime/extra-full-regression-20261207/linux.xml",
+        "sha256": "c35a69f29655bfd90cb9d50c1e28e5f46ac62da23d2996628c25ad7182bd5200"
+      },
+      "log": {
+        "path": "runtime/extra-full-regression-20261207/linux.log",
+        "sha256": "73e55be29d4b01b5747ab1d7e8902f14ec2c56f4c9616ba8ab5607384e4aa522"
+      }
+    },
+    "windows": {
+      "platform": "Windows (native)",
+      "python": "3.12.9",
+      "pytest_command": "python -m pytest -q -n 4 --dist loadfile --basetemp <temp> --junitxml <file>",
+      "duration_seconds": 1853.637,
+      "tests": 9515,
+      "failures": 14,
+      "errors": 0,
+      "skipped": 623,
+      "passed": 8878,
+      "failed_cases": [
+        "tests/test_shared_native_analysis.py::test_independent_process_reopen_and_revocation_without_any_original_callback",
+        "tests/test_response_storage_recovery.py::test_real_process_exit_during_restore_denies_old_release_and_retry_recovers[release.json]",
+        "tests/test_session_watchdog_process.py::test_two_independent_watchdogs_commit_one_transition",
+        "tests/test_session_watchdog_process.py::test_process_death_at_journal_boundary_recovers_without_duplicate_versions[before_append]",
+        "tests/test_session_security_process.py::test_watchdog_process_restart_and_key_revocation_do_not_starve_other_sessions[after_commit]",
+        "tests/test_session_watchdog_process.py::test_process_death_at_journal_boundary_recovers_without_duplicate_versions[after_commit_before_output]",
+        "tests/test_dashboard_operations.py::test_catalog_covers_business_writes_and_matches_actual_contracts",
+        "tests/test_session_watchdog_process.py::test_broken_registry_once_fails_closed_then_restored_registry_allows_revalidation",
+        "tests/test_session_watchdog_process.py::test_polling_process_recovers_registry_failure_and_stops_gracefully",
+        "tests/test_session_watchdog_process.py::test_cli_rejects_invalid_intervals[60.1]",
+        "tests/test_session_watchdog_process.py::test_production_is_rejected_before_any_session_database_is_created",
+        "tests/test_policy_journal_maintenance.py::test_compact_cli_process_death_preserves_denial_over_real_http[before_commit]",
+        "tests/test_http_worker_restart.py::test_actual_http_worker_kill_restart_revalidates_reference_and_audit",
+        "tests/test_http_worker_restart.py::test_actual_http_worker_cursor_resume_and_current_key_readiness"
+      ],
+      "skip_reasons": {
+        "private Linux observation ledger": 77,
+        "private POSIX outbox contracts": 54,
+        "private POSIX backup/review contracts": 40,
+        "Native POSIX sealed-outbox storage": 39,
+        "private POSIX archive and file locks": 38,
+        "private POSIX recovery bundle": 35,
+        "POSIX public status file contract": 33,
+        "Linux cooperative directory locks and no-follow cleanup": 33,
+        "private POSIX typed bundle status": 31,
+        "private Unix peer credential HA": 21,
+        "private POSIX recovery inventory": 19,
+        "private POSIX intent contracts": 19,
+        "Linux nonroot worker, cooperative locks and readonly storage faults": 16,
+        "account registry requires the existing POSIX no-follow file contract": 15,
+        "native bounded reader and private Linux artifact files": 14,
+        "Linux no-follow credential file open": 14,
+        "Host jobs require POSIX ownership and process locks": 8,
+        "POSIX job commands": 8,
+        "public file publication uses POSIX trust checks": 8,
+        "private Unix provider processes": 7,
+        "private POSIX operator CLI": 6,
+        "native public profile reader": 5,
+        "Linux Unix peer credentials": 5,
+        "POSIX wait-status and fork cleanup contract": 4,
+        "POSIX publisher contracts": 4,
+        "Linux /proc reader": 4,
+        "POSIX file ownership and nofollow contract": 4,
+        "POSIX private file and nofollow contract": 4,
+        "POSIX host jobs": 4,
+        "Linux worker self-observation": 4,
+        "private POSIX bundle delivery": 4,
+        "POSIX native recovery reporting": 4,
+        "native cache permission contract": 3,
+        "POSIX durable input retirement": 3,
+        "patched Linux image only; host runtime unchanged": 2,
+        "SQLite prefix stability has a separate test": 2,
+        "Requires Linux /proc": 2,
+        "real POSIX flock requires Linux": 2,
+        "POSIX locked durable publication": 2,
+        "Owned native Linux worker fixture": 2,
+        "Windows symlink creation needs separate OS privileges": 1,
+        "Actual POSIX protected public status file": 1,
+        "Windows symlink creation requires separate OS privileges": 1,
+        "POSIX key permission contract": 1,
+        "POSIX symlink/FIFO file contract": 1,
+        "Linux symlink fixture": 1,
+        "POSIX permission contract; Windows ACL is not assessed": 1,
+        "POSIX FIFO input": 1,
+        "POSIX owner-only mode": 1,
+        "actual Linux link semantics": 1,
+        "POSIX FIFO contract": 1,
+        "POSIX locked durable public cache": 1,
+        "native cached file permission and HTTP contract": 1,
+        "native cached publication": 1,
+        "POSIX owner-only feed permissions; portable link test separate": 1,
+        "POSIX key modes are enforced in Linux helper": 1,
+        "POSIX ownership/mode contract": 1,
+        "local S3 simulator is opt-in": 1,
+        "native public cache publication": 1,
+        "POSIX fsync/link/unlink recovery": 1,
+        "POSIX durable input retirement; portable link test separate": 1,
+        "Container recovery requires POSIX directory fsync": 1,
+        "could not import 'numpy': No module named 'numpy'": 1,
+        "Owned Linux native worker fixture": 1
+      },
+      "junit": {
+        "path": "runtime/extra-full-regression-20261207/windows.xml",
+        "sha256": "e0e94d942f4bff5cb249b9243259e27ed9d9de27ff53293ad25c7d4c2bcbd04c"
+      },
+      "log": {
+        "path": "runtime/extra-full-regression-20261207/windows.log",
+        "sha256": "a9eaa4a58dd05871a65311ba04b461e9198b260e903d7b73d5271990745cfff7"
+      }
+    }
+  },
+  "corrections": [
+    "Registered responder review writes in the dashboard catalog and identified the collector-owned read-only status endpoint.",
+    "Waited for the real receiver commit in the lost-acknowledgement test before verifying that the persisted event is recovered exactly once.",
+    "Rechecked the initial Windows failures serially, then used two workers and a shorter native working path for the full Windows suite. The initial Windows timing failures involved process deadlines and expirations."
+  ],
+  "focused_rechecks": {
+    "linux": {
+      "platform": "Ubuntu 24.04 in WSL2",
+      "python": "3.12.3",
+      "pytest_command": "python -m pytest -q <dashboard, collector and remote review cases>",
+      "duration_seconds": 34.405,
+      "tests": 28,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 28,
+      "failed_cases": [],
+      "skip_reasons": {},
+      "junit": {
+        "path": "runtime/extra-full-regression-20261207/retry/linux-focused.xml",
+        "sha256": "29954f52bb6e1c9105bd0982bc42cc07dc70b7172a3a71acfea2a3ccce4d3522"
+      },
+      "log": {
+        "path": "runtime/extra-full-regression-20261207/retry/linux-focused.log",
+        "sha256": "d136682b9d784c405ac05900a3bcb748bac9e9ec5b8541bcb06eafaada0e2360"
+      }
+    },
+    "windows": {
+      "platform": "Windows (native)",
+      "python": "3.12.9",
+      "pytest_command": "python -m pytest -q <dashboard and remote review cases>",
+      "duration_seconds": 60.542,
+      "tests": 27,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 12,
+      "passed": 15,
+      "failed_cases": [],
+      "skip_reasons": {
+        "Host jobs require POSIX ownership and process locks": 8,
+        "POSIX host jobs": 4
+      },
+      "junit": {
+        "path": "runtime/extra-full-regression-20261207/retry/windows-focused.xml",
+        "sha256": "9a515af7f315742a0aac3d8fa8f567bb6d1f00f572653cc70cfa4d471bf28e08"
+      },
+      "log": {
+        "path": "runtime/extra-full-regression-20261207/retry/windows-focused.log",
+        "sha256": "476b52285e19b3883efed3e2e1b171bdd8010b9db74af154baf4009082d8f7c3"
+      }
+    },
+    "windows_initial_failures": {
+      "platform": "Windows (native)",
+      "python": "3.12.9",
+      "pytest_command": "python -m pytest -q <exact cases that failed in the initial Windows run>",
+      "duration_seconds": 250.754,
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 14,
+      "failed_cases": [],
+      "skip_reasons": {},
+      "junit": {
+        "path": "runtime/extra-full-regression-20261207/retry/windows-failure-recheck.xml",
+        "sha256": "2d74194480ad3e0aac18e38d06cc74a6496ff82828553c74a215383991a6a7df"
+      },
+      "log": {
+        "path": "runtime/extra-full-regression-20261207/retry/windows-failure-recheck.log",
+        "sha256": "fcd58f895fc86b3bbd9df761ee4aa590c9426ee9b80887551b9587f89cedd40f"
+      }
+    }
+  }
+}

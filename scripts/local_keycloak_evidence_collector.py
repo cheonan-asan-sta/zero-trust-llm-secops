@@ -5,6 +5,7 @@ import hmac
 import math
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from time import monotonic, sleep
 from urllib.parse import urlsplit
 from uuid import uuid4
 
@@ -14,6 +15,7 @@ from jwt import InvalidTokenError, PyJWKClientError
 from app import security
 from app.models import AnalysisResult, AuthContext, EventAction, SecurityEvent
 from app.services.auth_alert_triage import AuthAlertTriageResult
+from app.services.remote_session_reviews import RemoteReviewAvailability
 from app.zero_trust_models import SessionEvaluationResult, SignedSessionSignal
 from scripts.local_auth_attempt_lab import LocalAuthAttemptLab
 
@@ -155,11 +157,13 @@ class LocalKeycloakEvidenceCollector:
         return evaluation, disposition
 
     def analyze_remote_sign_in(
-        self, observed: ObservedSignIn, gateway, *, headers
+        self, observed: ObservedSignIn, gateway, *, headers, review_wait_seconds: float = 3.0
     ) -> tuple[SessionEvaluationResult | None, AnalysisResult]:
         """Evaluate the signed observation and forward it for advisory detection."""
         if observed.event.action != EventAction.REMOTE_ACCESS:
             raise ValueError("remote sign-in analysis requires a remote access event")
+        if not math.isfinite(review_wait_seconds) or not 0 <= review_wait_seconds <= 15:
+            raise ValueError("remote review wait must be between 0 and 15 seconds")
         signal = observed.signal
         if signal is None:
             response = gateway.post(
@@ -176,6 +180,7 @@ class LocalKeycloakEvidenceCollector:
         )
         result.raise_for_status()
         evaluation = SessionEvaluationResult.model_validate_json(result.content)
+        self._wait_for_remote_review(gateway, headers, body, signal, review_wait_seconds)
         # A transport or verification failure must not silently generate another
         # analysis for a request that may already have an audit record.
         response = gateway.post(
@@ -183,6 +188,28 @@ class LocalKeycloakEvidenceCollector:
         )
         response.raise_for_status()
         return evaluation, AnalysisResult.model_validate_json(response.content)
+
+    @staticmethod
+    def _wait_for_remote_review(gateway, headers, body, signal, wait_seconds):
+        # Reserve time for the existing verified analysis rather than wait out the signed evidence.
+        remaining = (signal.expires_at - datetime.now(UTC)).total_seconds() - 15
+        deadline = monotonic() + min(wait_seconds, max(0, remaining))
+        while (remaining := deadline - monotonic()) > 0:
+            try:
+                response = gateway.post(
+                    "/analysis/verified-session/review-status", json=body, headers=headers,
+                    follow_redirects=False, timeout=remaining,
+                )
+            except httpx.RequestError:
+                return
+            if response.status_code in {404, 405, 503}:
+                return
+            response.raise_for_status()
+            status = RemoteReviewAvailability.model_validate_json(response.content).status
+            if status != "missing":
+                return
+            if (remaining := deadline - monotonic()) > 0:
+                sleep(min(0.25, remaining))
 
     def cancel_before_authentication(self, event_id, gateway, *, headers):
         event = self.attempts.pending[event_id]

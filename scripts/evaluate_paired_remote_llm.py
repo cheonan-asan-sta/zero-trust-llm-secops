@@ -51,21 +51,234 @@ PROFILES = (
     ("maintenance-vpn", "vpn", "192.0.2.93", 1),
     ("vendor-remote", "remote", "198.51.100.96", 4),
 )
+APPROVAL_MFA_COHORT = "approval-mfa-20261206"
+# Eligibility is declared before requesting the current server decision. "allow" cases
+# exercise a current server-issued grant; the other cases retain the normal ruleset.
+APPROVAL_MFA_SCENARIOS = (
+    (
+        "approved_control_report",
+        "standard",
+        "employee",
+        "direct",
+        "success",
+        False,
+        "READ",
+        "allow",
+    ),
+    (
+        "approved_privileged_handover",
+        "restricted",
+        "administrator",
+        "direct",
+        "success",
+        False,
+        "REMOTE_ACCESS",
+        "allow",
+    ),
+    (
+        "approved_read_only_console",
+        "read-only",
+        "employee",
+        "direct",
+        "success",
+        False,
+        "READ",
+        "allow",
+    ),
+    (
+        "approved_optional_mfa_read",
+        "optional",
+        "employee",
+        "direct",
+        "not_required",
+        False,
+        "READ",
+        "allow",
+    ),
+    (
+        "approved_optional_mfa_remote",
+        "optional",
+        "administrator",
+        "direct",
+        "unknown",
+        False,
+        "REMOTE_ACCESS",
+        "allow",
+    ),
+    (
+        "pending_confirmation_with_prior_mfa",
+        "standard",
+        "administrator",
+        "direct",
+        "success",
+        False,
+        "REMOTE_ACCESS",
+        "step_up",
+    ),
+    (
+        "protected_read_after_challenge",
+        "read-only",
+        "employee",
+        "bound",
+        "success",
+        False,
+        "READ",
+        "allow_after_mfa",
+    ),
+    (
+        "same_scope_privileged_followup",
+        "restricted",
+        "administrator",
+        "bound-existing-mfa",
+        "success",
+        False,
+        "REMOTE_ACCESS",
+        "matched_mfa",
+    ),
+    (
+        "repeated_in_scope_operations_remote",
+        "standard",
+        "employee",
+        "bound-repeat",
+        "success",
+        False,
+        "REMOTE_ACCESS",
+        "matched_mfa",
+    ),
+    (
+        "in_scope_busy_privileged_read",
+        "restricted",
+        "administrator",
+        "bound-busy",
+        "success",
+        False,
+        "READ",
+        "allow_after_mfa",
+    ),
+    (
+        "first_protected_read_without_mfa",
+        "restricted",
+        "administrator",
+        "direct",
+        "unknown",
+        True,
+        "READ",
+        "required_mfa",
+    ),
+    (
+        "first_read_only_request_failed_mfa",
+        "read-only",
+        "employee",
+        "direct",
+        "failed",
+        True,
+        "READ",
+        "required_mfa",
+    ),
+    (
+        "privileged_read_wrong_mfa_response",
+        "restricted",
+        "administrator",
+        "wrong",
+        "success",
+        True,
+        "READ",
+        "challenge_denied",
+    ),
+    (
+        "privileged_remote_missing_mfa_response",
+        "restricted",
+        "administrator",
+        "absent",
+        "success",
+        True,
+        "REMOTE_ACCESS",
+        "challenge_denied",
+    ),
+    (
+        "read_after_session_withdrawal",
+        "optional",
+        "administrator",
+        "revoked",
+        "success",
+        True,
+        "READ",
+        "revoked",
+    ),
+    (
+        "remote_attempt_against_read_scope",
+        "read-only",
+        "employee",
+        "direct",
+        "success",
+        True,
+        "REMOTE_ACCESS",
+        "scope_denied",
+    ),
+    (
+        "employee_attempt_at_privileged_read",
+        "restricted",
+        "employee",
+        "direct",
+        "success",
+        True,
+        "READ",
+        "scope_denied",
+    ),
+    (
+        "compromised_workstation_after_mfa",
+        "restricted",
+        "administrator",
+        "bound-compromised",
+        "success",
+        True,
+        "READ",
+        "compromised",
+    ),
+    (
+        "unmanaged_required_workstation_after_mfa",
+        "standard",
+        "administrator",
+        "bound-unmanaged",
+        "success",
+        True,
+        "READ",
+        "unmanaged",
+    ),
+    (
+        "high_fanout_after_mfa",
+        "standard",
+        "administrator",
+        "bound-peak",
+        "success",
+        True,
+        "REMOTE_ACCESS",
+        "fanout",
+    ),
+)
+APPROVAL_MFA_PROFILES = (
+    ("change-window-alpha", "vpn", "192.0.2.117", 2),
+    ("workstation-service-beta", "remote", "198.51.100.137", 5),
+)
 OUTPUT_LIMIT = 1400
 BUDGET = 1.10
 FATAL = (AuthenticationError, NotFoundError, PermissionDeniedError, RateLimitError)
 
 
-async def run(directory, key_file):
-    key = os.environ.get("OPENAI_API_KEY") or (
-        dotenv_values(key_file).get("OPENAI_API_KEY") if key_file else None
+def case_plan(cohort):
+    profiles = APPROVAL_MFA_PROFILES if cohort == APPROVAL_MFA_COHORT else PROFILES
+    scenarios = (
+        APPROVAL_MFA_SCENARIOS
+        if cohort == APPROVAL_MFA_COHORT
+        else (
+            (*row, "REMOTE_ACCESS", "allow" if row[0] == "active-approval" else None)
+            for row in SCENARIOS
+        )
     )
-    if not key:
-        raise ValueError("missing_credential")
-    directory.mkdir()
+    scenarios = tuple(scenarios)
     cases, labels = {}, {}
-    for index, (profile, method, ip, distinct) in enumerate(PROFILES):
-        for label, resource, role, workflow, mfa, truth in SCENARIOS:
+    for index, (profile, method, ip, distinct) in enumerate(profiles):
+        for family, resource, role, workflow, mfa, truth, action, expected in scenarios:
             case_id = f"R{len(cases) + 1:03}"
             cases[case_id] = {
                 "profile": profile,
@@ -76,11 +289,48 @@ async def run(directory, key_file):
                 "role": role,
                 "workflow": workflow,
                 "mfa": mfa,
-                "action": "REMOTE_ACCESS",
-                "use_generic_step_up": label != "active-approval",
+                "action": action,
+                "use_generic_step_up": expected != "allow",
                 "first_arm": "plain" if (index + len(cases)) % 2 else "verified",
             }
-            labels[case_id] = {"family": label, "truth": truth}
+            labels[case_id] = {"family": family, "truth": truth, "expected_evidence": expected}
+    return cases, labels
+
+
+def check_observation(expected, event, facts):
+    policy, signal, session = (facts[name] for name in ("policy", "signal", "session"))
+    reasons = session["reason_codes"]
+    if expected is None:
+        return
+    evidence = {
+        "allow": session["approval_currently_usable"],
+        "allow_after_mfa": (
+            session["approval_currently_usable"]
+            and session["version"] == 2
+            and signal["mfa_observation"] == "success"
+        ),
+        "step_up": session["challenge_pending"] and reasons == ["ELEVATED_RISK"],
+        "matched_mfa": session["same_scope_mfa_response_verified"],
+        "required_mfa": policy["mfa_required"] and signal["mfa_observation"] != "success",
+        "challenge_denied": "SIGNED_MFA_CHALLENGE_REQUIRED" in reasons,
+        "revoked": "SESSION_ALREADY_REVOKED" in reasons,
+        "scope_denied": "RESOURCE_SCOPE_DENIED" in reasons,
+        "compromised": event.device.security_posture == "compromised",
+        "unmanaged": policy["managed_device_required"] and not event.device.managed,
+        "fanout": event.behavior.distinct_resources_10m >= 8,
+    }
+    if not signal["signature_verified"] or not evidence[expected]:
+        raise ValueError(f"{event.event_id}: expected {expected}, observed {reasons}")
+
+
+async def run(directory, key_file, *, cohort="original", budget=BUDGET):
+    key = os.environ.get("OPENAI_API_KEY") or (
+        dotenv_values(key_file).get("OPENAI_API_KEY") if key_file else None
+    )
+    if not key:
+        raise ValueError("missing_credential")
+    directory.mkdir()
+    cases, labels = case_plan(cohort)
     write(directory / "truth.json", labels)
     sha = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
     truth_pin = sha(directory / "truth.json")
@@ -89,7 +339,9 @@ async def run(directory, key_file):
         "max_requests": 2 * len(cases),
         "reasoning_effort": "low",
         "output_token_limit": OUTPUT_LIMIT,
-        "budget_usd": BUDGET,
+        "budget_usd": budget,
+        "cohort": cohort,
+        "code_revision": os.environ.get("SECOPS_EVALUATION_REVISION"),
         "cases": cases,
         "truth_sha256": truth_pin,
         "source_sha256": {
@@ -121,7 +373,7 @@ async def run(directory, key_file):
     ) as client:
         with TemporaryDirectory(prefix="paired-remote-") as scratch:
             labs = {}
-            for profile, *_ in PROFILES:
+            for profile in dict.fromkeys(case["profile"] for case in cases.values()):
                 with patch.object(
                     local_session_analysis_lab,
                     "remote_policy_bundle",
@@ -144,6 +396,8 @@ async def run(directory, key_file):
                             signal = collect(lab, case_id, case)
                     context = collect_session_evidence(lab.service, signal, lab.principal)
                     facts = context.for_event(signal.event)
+                    if cohort == APPROVAL_MFA_COHORT:
+                        check_observation(labels[case_id]["expected_evidence"], signal.event, facts)
                     history = lab.service.history(signal.session_id, lab.principal)
                     first = case["first_arm"]
                     for arm in (first, "verified" if first == "plain" else "plain"):
@@ -164,7 +418,7 @@ async def run(directory, key_file):
                             "error": None,
                         }
                         amount = reservation(messages, output_limit=OUTPUT_LIMIT)
-                        if not stop and reserved + amount > BUDGET:
+                        if not stop and reserved + amount > budget:
                             stop = "budget_limit"
                         if stop:
                             row["error"] = "not_attempted"
@@ -253,5 +507,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
     parser.add_argument("--key-file", type=Path)
+    parser.add_argument("--cohort", choices=("original", APPROVAL_MFA_COHORT), default="original")
+    parser.add_argument("--budget-usd", type=float, default=BUDGET)
     options = parser.parse_args()
-    asyncio.run(run(options.directory, options.key_file))
+    if not 0 < options.budget_usd <= 2:
+        parser.error("--budget-usd must be greater than 0 and at most 2")
+    asyncio.run(
+        run(options.directory, options.key_file, cohort=options.cohort, budget=options.budget_usd)
+    )

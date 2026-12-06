@@ -1,11 +1,12 @@
 from contextlib import nullcontext
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import httpx
 import pytest
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.testclient import TestClient
 
 from app import main, security
@@ -31,7 +32,11 @@ def remote_gateway(tmp_path, monkeypatch):
         oidc_issuer="http://127.0.0.1:18080/realms/acceptance",
     )
     audit = AuditStore(tmp_path / "audit.jsonl")
-    with patch.dict(main.app.dependency_overrides, {security.get_principal: lambda: lab.principal}):
+    def collector_principal(request: Request):
+        request.state.authentication_revalidator = lambda: None
+        return lab.principal
+
+    with patch.dict(main.app.dependency_overrides, {security.get_principal: collector_principal}):
         monkeypatch.setattr(main, "get_settings", lambda: config)
         monkeypatch.setattr(main, "get_analyzer", RuleBasedAnalyzer)
         monkeypatch.setattr(main, "zero_trust_operations", lab.service)
@@ -69,6 +74,50 @@ REMOTE_CASES = (
     ("wrong-mfa-challenge", "remote-team", "success", "wrong", True),
     ("revoked", "remote-team", "success", "revoked", True),
 )
+
+
+@pytest.mark.parametrize(
+    "statuses, calls",
+    [(["missing", "ready"], 2), (["expired"], 1), (["withdrawn"], 1), (["unavailable"], 1)],
+)
+def test_review_poll_stops_at_the_first_terminal_status(monkeypatch, statuses, calls):
+    from scripts import local_keycloak_evidence_collector as module
+
+    now = [0.0]
+    monkeypatch.setattr(module, "monotonic", lambda: now[0])
+    monkeypatch.setattr(module, "sleep", lambda seconds: now.__setitem__(0, now[0] + seconds))
+    requests = []
+
+    def status(request):
+        requests.append(request)
+        return httpx.Response(200, json={"status": statuses[len(requests) - 1]})
+
+    signal = SimpleNamespace(expires_at=datetime.now(UTC) + timedelta(minutes=2))
+    with httpx.Client(base_url="http://gateway", transport=httpx.MockTransport(status)) as remote:
+        LocalKeycloakEvidenceCollector._wait_for_remote_review(remote, {}, {}, signal, 3)
+    assert len(requests) == calls
+    assert all(r.url.path == "/analysis/verified-session/review-status" for r in requests)
+
+
+def test_missing_review_wait_is_bounded_and_leaves_time_for_analysis(monkeypatch):
+    from scripts import local_keycloak_evidence_collector as module
+
+    now = [0.0]
+    monkeypatch.setattr(module, "monotonic", lambda: now[0])
+    monkeypatch.setattr(module, "sleep", lambda seconds: now.__setitem__(0, now[0] + seconds))
+    requests = []
+
+    def missing(request):
+        requests.append(request)
+        return httpx.Response(200, json={"status": "missing"})
+
+    with httpx.Client(base_url="http://gateway", transport=httpx.MockTransport(missing)) as remote:
+        short = SimpleNamespace(expires_at=datetime.now(UTC) + timedelta(seconds=10))
+        LocalKeycloakEvidenceCollector._wait_for_remote_review(remote, {}, {}, short, 15)
+        assert not requests
+        long = SimpleNamespace(expires_at=datetime.now(UTC) + timedelta(minutes=2))
+        LocalKeycloakEvidenceCollector._wait_for_remote_review(remote, {}, {}, long, 0.5)
+    assert len(requests) == 2 and now[0] == 0.5
 
 
 def test_new_remote_cohort_preserves_detections_and_uses_current_session_proof(remote_gateway):
@@ -222,7 +271,10 @@ def test_revocation_between_evaluation_and_analysis_uses_the_new_restriction(rem
     assert snapshot["session"]["status"] == "REVOKED"
     assert not snapshot["session"]["approval_currently_usable"]
     assert result.assessment.violation_type == "ACCESS_POLICY_VIOLATION"
-    assert paths == ["/zero-trust/signals/evaluate", "/analysis/verified-session"]
+    assert paths == [
+        "/zero-trust/signals/evaluate", "/analysis/verified-session/review-status",
+        "/analysis/verified-session",
+    ]
     assert audit.get(event.event_id, lab.principal.tenant_id).verification_context == snapshot
 
 

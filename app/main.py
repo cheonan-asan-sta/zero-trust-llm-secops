@@ -102,7 +102,7 @@ from app.services.audit_review_preconditions import (
     review_identity,
 )
 from app.services.behavior_context import BehaviorContextService
-from app.services.behavior_context_store import BehaviorContextStore
+from app.services.behavior_context_store import BehaviorContextStore, ContextStoreUnavailable
 from app.services.cached_provider import single_cached_factory
 from app.services.cases import (
     ALLOWED_TRANSITIONS,
@@ -153,6 +153,7 @@ from app.services.policy import (
 )
 from app.services.public_detection import PublicSession, evaluate_public_session
 from app.services.public_replay import get_public_replay_service
+from app.services.remote_session_reviews import RemoteReviewAvailability, RemoteSessionReviewService
 from app.services.response_actions import ResponseService
 from app.services.scenario_evaluator import evaluate_scenarios
 from app.services.session_analysis_evidence import (
@@ -271,11 +272,16 @@ behavior_context_service = (
     if zero_trust_operations
     else None
 )
+remote_session_reviews = (
+    RemoteSessionReviewService(behavior_context_service.store, zero_trust_operations)
+    if behavior_context_service else None
+)
 app.include_router(zero_trust_router(
     zero_trust_operations, continuous_signal_service,
     page_service=lambda: collection_pager, page_slot=lambda: _audit_query_slot(),
     fanout_approvals=FanoutApprovalService(behavior_context_service.store, zero_trust_operations)
     if behavior_context_service else None,
+    remote_session_reviews=remote_session_reviews,
 ))
 install_zero_trust_error_handlers(app)
 app.include_router(behavior_context_router(behavior_context_service))
@@ -1084,12 +1090,15 @@ def _bound_verification_context(
 ):
     operations = zero_trust_operations
     captures = behavior_context_service
+    reviews = remote_session_reviews
     if operations is None:
         raise HTTPException(404, "Local verified-session analysis is disabled in production")
 
     def assert_serving_stores():
         if zero_trust_operations is not operations or (
             behavior_capture_id is not None and behavior_context_service is not captures
+        ) or (
+            signal.event.action == "REMOTE_ACCESS" and remote_session_reviews is not reviews
         ):
             raise SignalRejected("verified analysis serving stores changed")
 
@@ -1108,6 +1117,12 @@ def _bound_verification_context(
             )
         else:
             collected = collect_session_evidence(operations, signal, principal)
+        if behavior_capture_id is None and reviews is not None and reviews.operations is operations:
+            try:
+                collected = reviews.attach(collected, signal, principal)
+            except ContextStoreUnavailable:
+                # Keep the signed policy evidence without asserting an unavailable review.
+                pass
         assert_serving_stores()
         return collected
 
@@ -1123,6 +1138,31 @@ def _bound_verification_context(
 
     context = replace(context, verify_current=verify_current_context)
     return context
+
+
+@app.post("/analysis/verified-session/review-status", response_model=RemoteReviewAvailability)
+def remote_session_review_status(
+    signal: SignedSessionSignal, request: Request, principal: AnalystPrincipal,
+) -> RemoteReviewAvailability:
+    operations = zero_trust_operations
+    reviews = remote_session_reviews
+    if operations is None or signal.event.action != "REMOTE_ACCESS":
+        raise HTTPException(404, "Remote session review status is unavailable")
+    check_caller = getattr(request.state, "authentication_revalidator", None)
+    if check_caller is None or principal.auth_method not in {"api_key", "oidc"}:
+        raise HTTPException(401, "Authenticated analyst required")
+    check_caller()
+    context = collect_session_evidence(operations, signal, principal)
+    status = "unavailable"
+    if reviews is not None and reviews.operations is operations:
+        try:
+            status = reviews.status(context, signal, principal)
+        except ContextStoreUnavailable:
+            pass
+    if zero_trust_operations is not operations or remote_session_reviews is not reviews:
+        raise SignalRejected("verified analysis serving stores changed")
+    check_caller()
+    return RemoteReviewAvailability(status=status)
 
 
 @app.post("/analysis/verified-session", response_model=AnalysisResult)

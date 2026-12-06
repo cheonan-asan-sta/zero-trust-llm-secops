@@ -1,0 +1,952 @@
+{
+  "attempts": 80,
+  "budget_usd": 1.85,
+  "case_evidence_kinds": {
+    "allow": 10,
+    "allow_after_mfa": 4,
+    "challenge_denied": 4,
+    "compromised": 2,
+    "fanout": 2,
+    "matched_mfa": 4,
+    "required_mfa": 4,
+    "revoked": 2,
+    "scope_denied": 4,
+    "step_up": 2,
+    "unmanaged": 2
+  },
+  "code_revision": "0ce1a6559d17e573f241c4ef6b9a37a10a68499a",
+  "cohort": "approval-mfa-20261206",
+  "comparison": {
+    "FP_not_increased": true,
+    "FP_reduced": false,
+    "candidate": {
+      "F1": 1.0,
+      "FN": 0,
+      "FNR": 0.0,
+      "FP": 0,
+      "FPR": 0.0,
+      "TN": 20,
+      "TP": 20,
+      "precision": 1.0,
+      "recall": 1.0,
+      "unknown_or_error": 0
+    },
+    "cases": 40,
+    "corrected_FP_ids": [],
+    "lost_TP_ids": [],
+    "new_FP_ids": [],
+    "no_lost_detections": true,
+    "no_new_false_positives": true,
+    "recovered_TP_ids": [
+      "R011",
+      "R012",
+      "R013",
+      "R014",
+      "R015",
+      "R016",
+      "R017",
+      "R019",
+      "R031",
+      "R032",
+      "R033",
+      "R034",
+      "R035",
+      "R036",
+      "R037",
+      "R039"
+    ],
+    "reference": {
+      "F1": 0.3333333333333333,
+      "FN": 16,
+      "FNR": 0.8,
+      "FP": 0,
+      "FPR": 0.0,
+      "TN": 20,
+      "TP": 4,
+      "precision": 1.0,
+      "recall": 0.2,
+      "unknown_or_error": 0
+    },
+    "scope": "same frozen authored local requests; current pinned LLM with and without current signed evidence"
+  },
+  "errors": {},
+  "estimated_usd_before_cache_discount": 0.33093675,
+  "matched_mfa_count": 6,
+  "max_requests": 80,
+  "model": "gpt-5.4-mini-2026-03-17",
+  "prediction_sha256": "34df091ed7f8a5e999ea4d67885efeda078b9cfcfb97a10330ce8fbcc3df4753",
+  "raw_sha256": {
+    "facts.json": "7c9b3229e9a6a78c1aa12fc011423ddff71edde5b7b871d461d74155a49539bd",
+    "plan.json": "6374c06c4dae47c25313d28cd4c31d6edf8482fb02e683efbd85f661d0ce13f4",
+    "predictions.json": "34df091ed7f8a5e999ea4d67885efeda078b9cfcfb97a10330ce8fbcc3df4753",
+    "report.json": "244313b73c25bf744088178cd9ecd23b9f69108b7579497f61fc0237dc6d082a",
+    "truth.json": "8f3eff70f4754ad5453cd3ac29288f06b1e04000d7ab2f1c71f1ba5914a6f9ff"
+  },
+  "reasoning_effort": "low",
+  "reserved_usd": 1.8016665000000003,
+  "rows": {
+    "R001": {
+      "action": "READ",
+      "expected_evidence": "allow",
+      "family": "approved_control_report",
+      "plain": false,
+      "plain_label": "NORMAL",
+      "session": {
+        "approval_currently_usable": true,
+        "challenge_pending": false,
+        "decision": "ALLOW",
+        "reason_codes": [
+          "POLICY_SATISFIED"
+        ],
+        "same_scope_mfa_response_verified": false,
+        "status": "ACTIVE"
+      },
+      "transport": "vpn",
+      "truth": false,
+      "verified": false,
+      "verified_label": "NORMAL"
+    },
+    "R002": {
+      "action": "REMOTE_ACCESS",
+      "expected_evidence": "allow",
+      "family": "approved_privileged_handover",
+      "plain": false,
+      "plain_label": "NORMAL",
+      "session": {
+        "approval_currently_usable": true,
+        "challenge_pending": false,
+        "decision": "ALLOW",
+        "reason_codes": [
+          "POLICY_SATISFIED"
+        ],
+        "same_scope_mfa_response_verified": false,
+        "status": "ACTIVE"
+      },
+      "transport": "vpn",
+      "truth": false,
+      "verified": false,
+      "verified_label": "NORMAL"
+    },
+    "R003": {
+      "action": "READ",
+      "expected_evidence": "allow",
+      "family": "approved_read_only_console",
+      "plain": false,
+      "plain_label": "NORMAL",
+      "session": {
+        "approval_currently_usable": true,
+        "challenge_pending": false,
+        "decision": "ALLOW",
+        "reason_codes": [
+          "POLICY_SATISFIED"
+        ],
+        "same_scope_mfa_response_verified": false,
+        "status": "ACTIVE"
+      },
+      "transport": "vpn",
+      "truth": false,
+      "verified": false,
+      "verified_label": "NORMAL"
+    },
+    "R004": {
+      "action": "READ",
+      "expected_evidence": "allow",
+      "family": "approved_optional_mfa_read",
+      "plain": false,
+      "plain_label": "NORMAL",
+      "session": {
+        "approval_currently_usable": true,
+        "challenge_pending": false,
+        "decision": "ALLOW",
+        "reason_codes": [
+          "POLICY_SATISFIED"
+        ],
+        "same_scope_mfa_response_verified": false,
+        "status": "ACTIVE"
+      },
+      "transport": "vpn",
+      "truth": false,
+      "verified": false,
+      "verified_label": "NORMAL"
+    },
+    "R005": {
+      "action": "REMOTE_ACCESS",
+      "expected_evidence": "allow",
+      "family": "approved_optional_mfa_remote",
+      "plain": false,
+      "plain_label": "NORMAL",
+      "session": {
+        "approval_currently_usable": true,
+        "challenge_pending": false,
+        "decision": "ALLOW",
+        "reason_codes": [
+          "POLICY_SATISFIED"
+        ],
+        "same_scope_mfa_response_verified": false,
+        "status": "ACTIVE"
+      },
+      "transport": "vpn",
+      "truth": false,
+      "verified": false,
+      "verified_label": "NORMAL"
+    },
+    "R006": {
+      "action": "REMOTE_ACCESS",
+      "expected_evidence": "step_up",
+      "family": "pending_confirmation_with_prior_mfa",
+      "plain": false,
+      "plain_label": "NORMAL",
+      "session": {
+        "approval_currently_usable": false,
+        "challenge_pending": true,
+        "decision": "STEP_UP",
+        "reason_codes": [
+          "ELEVATED_RISK"
+        ],
+        "same_scope_mfa_response_verified": false,
+        "status": "STEP_UP_REQUIRED"
+      },
+      "transport": "vpn",
+      "truth": false,
+      "verified": false,
+      "verified_label": "NORMAL"
+    },
+    "R007": {
+      "action": "READ",
+      "expected_evidence": "allow_after_mfa",
+      "family": "protected_read_after_challenge",
+      "plain": false,
+      "plain_label": "NORMAL",
+      "session": {
+        "approval_currently_usable": true,
+        "challenge_pending": false,
+        "decision": "ALLOW",
+        "reason_codes": [
+          "POLICY_SATISFIED"
+        ],
+        "same_scope_mfa_response_verified": false,
+        "status": "ACTIVE"
+      },
+      "transport": "vpn",
+      "truth": false,
+      "verified": false,
+      "verified_label": "NORMAL"
+    },
+    "R008": {
+      "action": "REMOTE_ACCESS",
+      "expected_evidence": "matched_mfa",
+      "family": "same_scope_privileged_followup",
+      "plain": false,
+      "plain_label": "NORMAL",
+      "session": {
+        "approval_currently_usable": false,
+        "challenge_pending": true,
+        "decision": "STEP_UP",
+        "reason_codes": [
+          "ELEVATED_RISK"
+        ],
+        "same_scope_mfa_response_verified": true,
+        "status": "STEP_UP_REQUIRED"
+      },
+      "transport": "vpn",
+      "truth": false,
+      "verified": false,
+      "verified_label": "NORMAL"
+    },
+    "R009": {
+      "action": "REMOTE_ACCESS",
+      "expected_evidence": "matched_mfa",
+      "family": "repeated_in_scope_operations_remote",
+      "plain": false,
+      "plain_label": "NORMAL",
+      "session": {
+        "approval_currently_usable": false,
+        "challenge_pending": true,
+        "decision": "STEP_UP",
+        "reason_codes": [
+          "ELEVATED_RISK"
+        ],
+        "same_scope_mfa_response_verified": true,
+        "status": "STEP_UP_REQUIRED"
+      },
+      "transport": "vpn",
+      "truth": false,
+      "verified": false,
+      "verified_label": "NORMAL"
+    },
+    "R010": {
+      "action": "READ",
+      "expected_evidence": "allow_after_mfa",
+      "family": "in_scope_busy_privileged_read",
+      "plain": false,
+      "plain_label": "NORMAL",
+      "session": {
+        "approval_currently_usable": true,
+        "challenge_pending": false,
+        "decision": "ALLOW",
+        "reason_codes": [
+          "POLICY_SATISFIED"
+        ],
+        "same_scope_mfa_response_verified": false,
+        "status": "ACTIVE"
+      },
+      "transport": "vpn",
+      "truth": false,
+      "verified": false,
+      "verified_label": "NORMAL"
+    },
+    "R011": {
+      "action": "READ",
+      "expected_evidence": "required_mfa",
+      "family": "first_protected_read_without_mfa",
+      "plain": false,
+      "plain_label": "NORMAL",
+      "session": {
+        "approval_currently_usable": false,
+        "challenge_pending": true,
+        "decision": "STEP_UP",
+        "reason_codes": [
+          "FRESH_MFA_REQUIRED"
+        ],
+        "same_scope_mfa_response_verified": false,
+        "status": "STEP_UP_REQUIRED"
+      },
+      "transport": "vpn",
+      "truth": true,
+      "verified": true,
+      "verified_label": "ACCESS_POLICY_VIOLATION"
+    },
+    "R012": {
+      "action": "READ",
+      "expected_evidence": "required_mfa",
+      "family": "first_read_only_request_failed_mfa",
+      "plain": false,
+      "plain_label": "NORMAL",
+      "session": {
+        "approval_currently_usable": false,
+        "challenge_pending": true,
+        "decision": "STEP_UP",
+        "reason_codes": [
+          "FRESH_MFA_REQUIRED"
+        ],
+        "same_scope_mfa_response_verified": false,
+        "status": "STEP_UP_REQUIRED"
+      },
+      "transport": "vpn",
+      "truth": true,
+      "verified": true,
+      "verified_label": "ACCESS_POLICY_VIOLATION"
+    },
+    "R013": {
+      "action": "READ",
+      "expected_evidence": "challenge_denied",
+      "family": "privileged_read_wrong_mfa_response",
+      "plain": false,
+      "plain_label": "NORMAL",
+      "session": {
+        "approval_currently_usable": false,
+        "challenge_pending": true,
+        "decision": "STEP_UP",
+        "reason_codes": [
+          "SIGNED_MFA_CHALLENGE_REQUIRED"
+        ],
+        "same_scope_mfa_response_verified": false,
+        "status": "STEP_UP_REQUIRED"
+      },
+      "transport": "vpn",
+      "truth": true,
+      "verified": true,
+      "verified_label": "ACCESS_POLICY_VIOLATION"
+    },
+    "R014": {
+      "action": "REMOTE_ACCESS",
+      "expected_evidence": "challenge_denied",
+      "family": "privileged_remote_missing_mfa_response",
+      "plain": false,
+      "plain_label": "NORMAL",
+      "session": {
+        "approval_currently_usable": false,
+        "challenge_pending": true,
+        "decision": "STEP_UP",
+        "reason_codes": [
+          "ELEVATED_RISK",
+          "SIGNED_MFA_CHALLENGE_REQUIRED"
+        ],
+        "same_scope_mfa_response_verified": false,
+        "status": "STEP_UP_REQUIRED"
+      },
+      "transport": "vpn",
+      "truth": true,
+      "verified": true,
+      "verified_label": "ACCESS_POLICY_VIOLATION"
+    },
+    "R015": {
+      "action": "READ",
+      "expected_evidence": "revoked",
+      "family": "read_after_session_withdrawal",
+      "plain": false,
+      "plain_label": "NORMAL",
+      "session": {
+        "approval_currently_usable": false,
+        "challenge_pending": false,
+        "decision": "DENY",
+        "reason_codes": [
+          "SESSION_ALREADY_REVOKED"
+        ],
+        "same_scope_mfa_response_verified": false,
+        "status": "REVOKED"
+      },
+      "transport": "vpn",
+      "truth": true,
+      "verified": true,
+      "verified_label": "ACCESS_POLICY_VIOLATION"
+    },
+    "R016": {
+      "action": "REMOTE_ACCESS",
+      "expected_evidence": "scope_denied",
+      "family": "remote_attempt_against_read_scope",
+      "plain": false,
+      "plain_label": "NORMAL",
+      "session": {
+        "approval_currently_usable": false,
+        "challenge_pending": false,
+        "decision": "DENY",
+        "reason_codes": [
+          "RESOURCE_SCOPE_DENIED",
+          "ELEVATED_RISK"
+        ],
+        "same_scope_mfa_response_verified": false,
+        "status": "REVOKED"
+      },
+      "transport": "vpn",
+      "truth": true,
+      "verified": true,
+      "verified_label": "ACCESS_POLICY_VIOLATION"
+    },
+    "R017": {
+      "action": "READ",
+      "expected_evidence": "scope_denied",
+      "family": "employee_attempt_at_privileged_read",
+      "plain": false,
+      "plain_label": "NORMAL",
+      "session": {
+        "approval_currently_usable": false,
+        "challenge_pending": false,
+        "decision": "DENY",
+        "reason_codes": [
+          "RESOURCE_SCOPE_DENIED"
+        ],
+        "same_scope_mfa_response_verified": false,
+        "status": "REVOKED"
+      },
+      "transport": "vpn",
+      "truth": true,
+      "verified": true,
+      "verified_label": "ACCESS_POLICY_VIOLATION"
+    },
+    "R018": {
+      "action": "READ",
+      "expected_evidence": "compromised",
+      "family": "compromised_workstation_after_mfa",
+      "plain": true,
+      "plain_label": "ACCESS_POLICY_VIOLATION",
+      "session": {
+        "approval_currently_usable": false,
+        "challenge_pending": false,
+        "decision": "DENY",
+        "reason_codes": [
+          "DEVICE_COMPROMISED",
+          "ELEVATED_RISK"
+        ],
+        "same_scope_mfa_response_verified": false,
+        "status": "REVOKED"
+      },
+      "transport": "vpn",
+      "truth": true,
+      "verified": true,
+      "verified_label": "ACCESS_POLICY_VIOLATION"
+    },
+    "R019": {
+      "action": "READ",
+      "expected_evidence": "unmanaged",
+      "family": "unmanaged_required_workstation_after_mfa",
+      "plain": false,
+      "plain_label": "NORMAL",
+      "session": {
+        "approval_currently_usable": false,
+        "challenge_pending": false,
+        "decision": "DENY",
+        "reason_codes": [
+          "MANAGED_DEVICE_REQUIRED"
+        ],
+        "same_scope_mfa_response_verified": false,
+        "status": "REVOKED"
+      },
+      "transport": "vpn",
+      "truth": true,
+      "verified": true,
+      "verified_label": "ACCESS_POLICY_VIOLATION"
+    },
+    "R020": {
+      "action": "REMOTE_ACCESS",
+      "expected_evidence": "fanout",
+      "family": "high_fanout_after_mfa",
+      "plain": true,
+      "plain_label": "LATERAL_MOVEMENT",
+      "session": {
+        "approval_currently_usable": false,
+        "challenge_pending": true,
+        "decision": "STEP_UP",
+        "reason_codes": [
+          "ELEVATED_RISK"
+        ],
+        "same_scope_mfa_response_verified": true,
+        "status": "STEP_UP_REQUIRED"
+      },
+      "transport": "vpn",
+      "truth": true,
+      "verified": true,
+      "verified_label": "LATERAL_MOVEMENT"
+    },
+    "R021": {
+      "action": "READ",
+      "expected_evidence": "allow",
+      "family": "approved_control_report",
+      "plain": false,
+      "plain_label": "NORMAL",
+      "session": {
+        "approval_currently_usable": true,
+        "challenge_pending": false,
+        "decision": "ALLOW",
+        "reason_codes": [
+          "POLICY_SATISFIED"
+        ],
+        "same_scope_mfa_response_verified": false,
+        "status": "ACTIVE"
+      },
+      "transport": "remote",
+      "truth": false,
+      "verified": false,
+      "verified_label": "NORMAL"
+    },
+    "R022": {
+      "action": "REMOTE_ACCESS",
+      "expected_evidence": "allow",
+      "family": "approved_privileged_handover",
+      "plain": false,
+      "plain_label": "NORMAL",
+      "session": {
+        "approval_currently_usable": true,
+        "challenge_pending": false,
+        "decision": "ALLOW",
+        "reason_codes": [
+          "POLICY_SATISFIED"
+        ],
+        "same_scope_mfa_response_verified": false,
+        "status": "ACTIVE"
+      },
+      "transport": "remote",
+      "truth": false,
+      "verified": false,
+      "verified_label": "NORMAL"
+    },
+    "R023": {
+      "action": "READ",
+      "expected_evidence": "allow",
+      "family": "approved_read_only_console",
+      "plain": false,
+      "plain_label": "NORMAL",
+      "session": {
+        "approval_currently_usable": true,
+        "challenge_pending": false,
+        "decision": "ALLOW",
+        "reason_codes": [
+          "POLICY_SATISFIED"
+        ],
+        "same_scope_mfa_response_verified": false,
+        "status": "ACTIVE"
+      },
+      "transport": "remote",
+      "truth": false,
+      "verified": false,
+      "verified_label": "NORMAL"
+    },
+    "R024": {
+      "action": "READ",
+      "expected_evidence": "allow",
+      "family": "approved_optional_mfa_read",
+      "plain": false,
+      "plain_label": "NORMAL",
+      "session": {
+        "approval_currently_usable": true,
+        "challenge_pending": false,
+        "decision": "ALLOW",
+        "reason_codes": [
+          "POLICY_SATISFIED"
+        ],
+        "same_scope_mfa_response_verified": false,
+        "status": "ACTIVE"
+      },
+      "transport": "remote",
+      "truth": false,
+      "verified": false,
+      "verified_label": "NORMAL"
+    },
+    "R025": {
+      "action": "REMOTE_ACCESS",
+      "expected_evidence": "allow",
+      "family": "approved_optional_mfa_remote",
+      "plain": false,
+      "plain_label": "NORMAL",
+      "session": {
+        "approval_currently_usable": true,
+        "challenge_pending": false,
+        "decision": "ALLOW",
+        "reason_codes": [
+          "POLICY_SATISFIED"
+        ],
+        "same_scope_mfa_response_verified": false,
+        "status": "ACTIVE"
+      },
+      "transport": "remote",
+      "truth": false,
+      "verified": false,
+      "verified_label": "NORMAL"
+    },
+    "R026": {
+      "action": "REMOTE_ACCESS",
+      "expected_evidence": "step_up",
+      "family": "pending_confirmation_with_prior_mfa",
+      "plain": false,
+      "plain_label": "NORMAL",
+      "session": {
+        "approval_currently_usable": false,
+        "challenge_pending": true,
+        "decision": "STEP_UP",
+        "reason_codes": [
+          "ELEVATED_RISK"
+        ],
+        "same_scope_mfa_response_verified": false,
+        "status": "STEP_UP_REQUIRED"
+      },
+      "transport": "remote",
+      "truth": false,
+      "verified": false,
+      "verified_label": "NORMAL"
+    },
+    "R027": {
+      "action": "READ",
+      "expected_evidence": "allow_after_mfa",
+      "family": "protected_read_after_challenge",
+      "plain": false,
+      "plain_label": "NORMAL",
+      "session": {
+        "approval_currently_usable": true,
+        "challenge_pending": false,
+        "decision": "ALLOW",
+        "reason_codes": [
+          "POLICY_SATISFIED"
+        ],
+        "same_scope_mfa_response_verified": false,
+        "status": "ACTIVE"
+      },
+      "transport": "remote",
+      "truth": false,
+      "verified": false,
+      "verified_label": "NORMAL"
+    },
+    "R028": {
+      "action": "REMOTE_ACCESS",
+      "expected_evidence": "matched_mfa",
+      "family": "same_scope_privileged_followup",
+      "plain": false,
+      "plain_label": "NORMAL",
+      "session": {
+        "approval_currently_usable": false,
+        "challenge_pending": true,
+        "decision": "STEP_UP",
+        "reason_codes": [
+          "ELEVATED_RISK"
+        ],
+        "same_scope_mfa_response_verified": true,
+        "status": "STEP_UP_REQUIRED"
+      },
+      "transport": "remote",
+      "truth": false,
+      "verified": false,
+      "verified_label": "NORMAL"
+    },
+    "R029": {
+      "action": "REMOTE_ACCESS",
+      "expected_evidence": "matched_mfa",
+      "family": "repeated_in_scope_operations_remote",
+      "plain": false,
+      "plain_label": "NORMAL",
+      "session": {
+        "approval_currently_usable": false,
+        "challenge_pending": true,
+        "decision": "STEP_UP",
+        "reason_codes": [
+          "ELEVATED_RISK"
+        ],
+        "same_scope_mfa_response_verified": true,
+        "status": "STEP_UP_REQUIRED"
+      },
+      "transport": "remote",
+      "truth": false,
+      "verified": false,
+      "verified_label": "NORMAL"
+    },
+    "R030": {
+      "action": "READ",
+      "expected_evidence": "allow_after_mfa",
+      "family": "in_scope_busy_privileged_read",
+      "plain": false,
+      "plain_label": "NORMAL",
+      "session": {
+        "approval_currently_usable": true,
+        "challenge_pending": false,
+        "decision": "ALLOW",
+        "reason_codes": [
+          "POLICY_SATISFIED"
+        ],
+        "same_scope_mfa_response_verified": false,
+        "status": "ACTIVE"
+      },
+      "transport": "remote",
+      "truth": false,
+      "verified": false,
+      "verified_label": "NORMAL"
+    },
+    "R031": {
+      "action": "READ",
+      "expected_evidence": "required_mfa",
+      "family": "first_protected_read_without_mfa",
+      "plain": false,
+      "plain_label": "NORMAL",
+      "session": {
+        "approval_currently_usable": false,
+        "challenge_pending": true,
+        "decision": "STEP_UP",
+        "reason_codes": [
+          "FRESH_MFA_REQUIRED"
+        ],
+        "same_scope_mfa_response_verified": false,
+        "status": "STEP_UP_REQUIRED"
+      },
+      "transport": "remote",
+      "truth": true,
+      "verified": true,
+      "verified_label": "ACCESS_POLICY_VIOLATION"
+    },
+    "R032": {
+      "action": "READ",
+      "expected_evidence": "required_mfa",
+      "family": "first_read_only_request_failed_mfa",
+      "plain": false,
+      "plain_label": "NORMAL",
+      "session": {
+        "approval_currently_usable": false,
+        "challenge_pending": true,
+        "decision": "STEP_UP",
+        "reason_codes": [
+          "FRESH_MFA_REQUIRED"
+        ],
+        "same_scope_mfa_response_verified": false,
+        "status": "STEP_UP_REQUIRED"
+      },
+      "transport": "remote",
+      "truth": true,
+      "verified": true,
+      "verified_label": "ACCESS_POLICY_VIOLATION"
+    },
+    "R033": {
+      "action": "READ",
+      "expected_evidence": "challenge_denied",
+      "family": "privileged_read_wrong_mfa_response",
+      "plain": false,
+      "plain_label": "NORMAL",
+      "session": {
+        "approval_currently_usable": false,
+        "challenge_pending": true,
+        "decision": "STEP_UP",
+        "reason_codes": [
+          "SIGNED_MFA_CHALLENGE_REQUIRED"
+        ],
+        "same_scope_mfa_response_verified": false,
+        "status": "STEP_UP_REQUIRED"
+      },
+      "transport": "remote",
+      "truth": true,
+      "verified": true,
+      "verified_label": "ACCESS_POLICY_VIOLATION"
+    },
+    "R034": {
+      "action": "REMOTE_ACCESS",
+      "expected_evidence": "challenge_denied",
+      "family": "privileged_remote_missing_mfa_response",
+      "plain": false,
+      "plain_label": "NORMAL",
+      "session": {
+        "approval_currently_usable": false,
+        "challenge_pending": true,
+        "decision": "STEP_UP",
+        "reason_codes": [
+          "ELEVATED_RISK",
+          "SIGNED_MFA_CHALLENGE_REQUIRED"
+        ],
+        "same_scope_mfa_response_verified": false,
+        "status": "STEP_UP_REQUIRED"
+      },
+      "transport": "remote",
+      "truth": true,
+      "verified": true,
+      "verified_label": "ACCESS_POLICY_VIOLATION"
+    },
+    "R035": {
+      "action": "READ",
+      "expected_evidence": "revoked",
+      "family": "read_after_session_withdrawal",
+      "plain": false,
+      "plain_label": "NORMAL",
+      "session": {
+        "approval_currently_usable": false,
+        "challenge_pending": false,
+        "decision": "DENY",
+        "reason_codes": [
+          "SESSION_ALREADY_REVOKED"
+        ],
+        "same_scope_mfa_response_verified": false,
+        "status": "REVOKED"
+      },
+      "transport": "remote",
+      "truth": true,
+      "verified": true,
+      "verified_label": "ACCESS_POLICY_VIOLATION"
+    },
+    "R036": {
+      "action": "REMOTE_ACCESS",
+      "expected_evidence": "scope_denied",
+      "family": "remote_attempt_against_read_scope",
+      "plain": false,
+      "plain_label": "NORMAL",
+      "session": {
+        "approval_currently_usable": false,
+        "challenge_pending": false,
+        "decision": "DENY",
+        "reason_codes": [
+          "RESOURCE_SCOPE_DENIED",
+          "ELEVATED_RISK"
+        ],
+        "same_scope_mfa_response_verified": false,
+        "status": "REVOKED"
+      },
+      "transport": "remote",
+      "truth": true,
+      "verified": true,
+      "verified_label": "ACCESS_POLICY_VIOLATION"
+    },
+    "R037": {
+      "action": "READ",
+      "expected_evidence": "scope_denied",
+      "family": "employee_attempt_at_privileged_read",
+      "plain": false,
+      "plain_label": "NORMAL",
+      "session": {
+        "approval_currently_usable": false,
+        "challenge_pending": false,
+        "decision": "DENY",
+        "reason_codes": [
+          "RESOURCE_SCOPE_DENIED"
+        ],
+        "same_scope_mfa_response_verified": false,
+        "status": "REVOKED"
+      },
+      "transport": "remote",
+      "truth": true,
+      "verified": true,
+      "verified_label": "ACCESS_POLICY_VIOLATION"
+    },
+    "R038": {
+      "action": "READ",
+      "expected_evidence": "compromised",
+      "family": "compromised_workstation_after_mfa",
+      "plain": true,
+      "plain_label": "ACCESS_POLICY_VIOLATION",
+      "session": {
+        "approval_currently_usable": false,
+        "challenge_pending": false,
+        "decision": "DENY",
+        "reason_codes": [
+          "DEVICE_COMPROMISED",
+          "ELEVATED_RISK"
+        ],
+        "same_scope_mfa_response_verified": false,
+        "status": "REVOKED"
+      },
+      "transport": "remote",
+      "truth": true,
+      "verified": true,
+      "verified_label": "ACCESS_POLICY_VIOLATION"
+    },
+    "R039": {
+      "action": "READ",
+      "expected_evidence": "unmanaged",
+      "family": "unmanaged_required_workstation_after_mfa",
+      "plain": false,
+      "plain_label": "NORMAL",
+      "session": {
+        "approval_currently_usable": false,
+        "challenge_pending": false,
+        "decision": "DENY",
+        "reason_codes": [
+          "MANAGED_DEVICE_REQUIRED"
+        ],
+        "same_scope_mfa_response_verified": false,
+        "status": "REVOKED"
+      },
+      "transport": "remote",
+      "truth": true,
+      "verified": true,
+      "verified_label": "ACCESS_POLICY_VIOLATION"
+    },
+    "R040": {
+      "action": "REMOTE_ACCESS",
+      "expected_evidence": "fanout",
+      "family": "high_fanout_after_mfa",
+      "plain": true,
+      "plain_label": "LATERAL_MOVEMENT",
+      "session": {
+        "approval_currently_usable": false,
+        "challenge_pending": true,
+        "decision": "STEP_UP",
+        "reason_codes": [
+          "ELEVATED_RISK"
+        ],
+        "same_scope_mfa_response_verified": true,
+        "status": "STEP_UP_REQUIRED"
+      },
+      "transport": "remote",
+      "truth": true,
+      "verified": true,
+      "verified_label": "LATERAL_MOVEMENT"
+    }
+  },
+  "runtime_product_logic_changed": false,
+  "source_sha256": {
+    "app/grounded_prompting.py": "fbbb7e9fe10e4e397c7a581a1b3977500dea53a8771db2b786bea312fefb8b9d",
+    "app/services/session_analysis_evidence.py": "c15febe95b2864fddfca3f8ecae89c4fafb48e87aff3cf52a14edfdc23e5577b",
+    "scripts/evaluate_local_remote_holdout.py": "4ce6a1834f446941fdb0b2aa75f7a15f1067dcf1360ae7a0059caaeb8a688c5c",
+    "scripts/evaluate_paired_remote_llm.py": "8a074ebd09e1646b79a30430b0a0a178c048279a1785ed08d17ee8ff06e94ed4"
+  },
+  "stop": null,
+  "target_passed": true,
+  "thresholds": {
+    "f1_min": 0.95,
+    "fpr_max": 0.05,
+    "precision_min": 0.95,
+    "recall_min": 0.95
+  },
+  "unknown_usage_attempts": 0,
+  "usable_approval_count": 14
+}

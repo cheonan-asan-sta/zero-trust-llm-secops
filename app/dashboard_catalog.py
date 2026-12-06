@@ -57,6 +57,8 @@ OPERATIONS = [
     ("signals", "다중 자원 점검 승인 등록", "PUT", "/zero-trust/auth-alerts/fanout-approvals/{approval_id}", "responder"),
     ("signals", "다중 자원 점검 승인 철회", "POST", "/zero-trust/auth-alerts/fanout-approvals/{approval_id}/revoke", "responder"),
     ("signals", "세션 평가", "POST", "/zero-trust/sessions/evaluate", "analyst"),
+    ("signals", "원격 접속 승인·거절 기록", "PUT", "/zero-trust/sessions/{session_id}/remote-review", "responder"),
+    ("signals", "원격 접속 검토 철회", "POST", "/zero-trust/sessions/{session_id}/remote-review/{version}/withdraw", "responder"),
     ("signals", "세션 회수", "POST", "/zero-trust/sessions/{session_id}/revoke", "responder"),
     ("signals", "보호 자원 접근", "POST", "/zero-trust/protected-access", "analyst"),
     ("signals", "접근 정책 조회", "GET", "/zero-trust/policies", "viewer"),
