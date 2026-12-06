@@ -1,0 +1,122 @@
+{
+  "date_kst": "2026-12-07",
+  "branch": "extra",
+  "base_commit": "549218b00b7f750d21792d01bc8acf9fa1392515",
+  "related_regression_tree": "e62c93d9c157c4a71f3634f9c5b2c511944d2890",
+  "final_verified_tree": "7152ac0fb96eb05f24ecedebd46f53f9a294c81b",
+  "regression_files": [
+    "tests/test_analysis_audit_binding.py",
+    "tests/test_audit_checkpoint.py",
+    "tests/test_audit_paging_http.py",
+    "tests/test_audit_paging.py",
+    "tests/test_audit_preflight.py",
+    "tests/test_audit_review_preservation.py",
+    "tests/test_audit_review_wire_identity.py",
+    "tests/test_audit_transfer.py",
+    "tests/test_audit.py",
+    "tests/test_dashboard_audit_catalog.py",
+    "tests/test_dashboard_operations.py",
+    "tests/test_evidence_review_agent.py",
+    "tests/test_execution_analysis_evidence.py",
+    "tests/test_grounded_prompting.py",
+    "tests/test_hybrid_analysis_routing.py",
+    "tests/test_hybrid_analyzer.py",
+    "tests/test_hybrid_provider_circuit.py",
+    "tests/test_hybrid_verified_remote_policy.py",
+    "tests/test_keycloak_live_authority.py",
+    "tests/test_keycloak_login_analysis_delivery.py",
+    "tests/test_remote_collector_analysis.py",
+    "tests/test_remote_session_reviews.py",
+    "tests/test_session_analysis_evidence.py",
+    "tests/test_sqlite_audit.py",
+    "tests/test_verified_review_safety.py",
+    "tests/test_wordpress_login_delivery.py"
+  ],
+  "runs": {
+    "linux": {
+      "tests": 514,
+      "passed": 512,
+      "skipped": 2,
+      "failures": 0,
+      "errors": 0,
+      "duration_seconds": 57.806,
+      "junit": {
+        "path": "runtime/remote-late-review-20261207/linux.xml",
+        "sha256": "729039ad8b79219281e5c9f8fa7e27ee2369c23063ca9581d038057f52abeb00"
+      }
+    },
+    "windows": {
+      "tests": 514,
+      "passed": 499,
+      "skipped": 15,
+      "failures": 0,
+      "errors": 0,
+      "duration_seconds": 135.442,
+      "junit": {
+        "path": "runtime/remote-late-review-20261207/windows.xml",
+        "sha256": "829267d495b5c5a7464737c1705631787856403cfc6a25a24d1597799d1944e5"
+      }
+    }
+  },
+  "grounded_stub_case": {
+    "linux": {
+      "tests": 1,
+      "passed": 1,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0,
+      "duration_seconds": 3.244,
+      "junit": {
+        "path": "runtime/remote-late-review-20261207/linux-grounded.xml",
+        "sha256": "9390fca4677917985bfa7772c1ff543654174b4d71cdcacbfdb10a9b3a42493d"
+      }
+    },
+    "windows": {
+      "tests": 1,
+      "passed": 1,
+      "skipped": 0,
+      "failures": 0,
+      "errors": 0,
+      "duration_seconds": 8.956,
+      "junit": {
+        "path": "runtime/remote-late-review-20261207/windows-grounded.xml",
+        "sha256": "adf47f4387e6610366058da402b79f059232c8d879591db1108df33546a34ac1"
+      }
+    }
+  },
+  "existing_40_case_cohort": {
+    "scope": "same_cohort_development_only_not_independent_acceptance",
+    "reference": {
+      "TP": 20,
+      "FP": 20,
+      "FN": 0,
+      "TN": 0,
+      "unknown_or_error": 0,
+      "precision": 0.5,
+      "recall": 1.0,
+      "F1": 0.6666666666666666,
+      "FPR": 1.0,
+      "FNR": 0.0
+    },
+    "candidate": {
+      "TP": 20,
+      "FP": 0,
+      "FN": 0,
+      "TN": 20,
+      "unknown_or_error": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "F1": 1.0,
+      "FPR": 0.0,
+      "FNR": 0.0
+    },
+    "lost_TP": 0,
+    "new_FP": 0,
+    "log": {
+      "path": "runtime/remote-late-review-20261207/windows-cohort.log",
+      "sha256": "f52678654546bfe4060bb6a0a531e7ec42ab70eb7e2a6a164d3c11b2d50b41ea"
+    }
+  },
+  "aws_runtime_used": false,
+  "paid_api_calls": 0
+}

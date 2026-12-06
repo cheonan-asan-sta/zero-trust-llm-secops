@@ -1,7 +1,7 @@
 """Authenticated server review of one exact remote session observation."""
 
 import json
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from typing import Literal
 
@@ -14,6 +14,7 @@ from app.services.trusted_signals import SignalRejected
 from app.zero_trust_models import MAX_EVALUATION_VERSION
 
 REVIEW_KIND = "remote_session_review"
+REMOTE_REVIEW_NOT_CURRENT = "Current remote review is unavailable for follow-up"
 RemoteReviewStatus = Literal["ready", "missing", "expired", "withdrawn", "unavailable"]
 
 
@@ -25,6 +26,52 @@ class RemoteSessionReview(StrictModel):
 
 class RemoteReviewAvailability(StrictModel):
     status: RemoteReviewStatus
+
+
+@dataclass(frozen=True)
+class RemoteReviewFollowup:
+    analysis_id: str
+    initial_analysis_id: str
+
+
+def followup_analysis_id(signal, principal, facts):
+    session = facts["session"]
+    return digest([
+        "remote_review_followup_v1", principal.tenant_id, principal.subject, signal.session_id,
+        session["version"], session["input_digest_sha256"],
+    ])
+
+
+def matches_followup_observation(record, signal, principal, facts):
+    if record is None or (
+        record.event_id != signal.event.event_id
+        or record.tenant_id != principal.tenant_id
+        or record.actor_id != principal.subject
+    ):
+        return False
+    saved = record.verification_context or {}
+    session = saved.get("session") or {}
+    return (
+        saved.get("scope") == facts["scope"]
+        and saved.get("tenant_id") == principal.tenant_id
+        and saved.get("not_an_access_grant") is True
+        and "execution" not in saved
+        and "native_execution" not in saved
+        and saved.get("policy") == facts["policy"]
+        and saved.get("signal") == facts["signal"]
+        and session.get("version") == facts["session"]["version"]
+        and session.get("input_digest_sha256") == facts["session"]["input_digest_sha256"]
+    )
+
+
+def verified_remote_review_denied(facts):
+    review = facts.get("remote_review")
+    return (
+        isinstance(review, dict)
+        and review.get("decision") == "denied"
+        and review.get("source") == "authenticated_server_responder"
+        and review.get("exact_session_observation") is True
+    )
 
 
 def _record_id(session_id, version):

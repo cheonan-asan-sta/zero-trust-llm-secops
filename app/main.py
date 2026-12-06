@@ -153,7 +153,14 @@ from app.services.policy import (
 )
 from app.services.public_detection import PublicSession, evaluate_public_session
 from app.services.public_replay import get_public_replay_service
-from app.services.remote_session_reviews import RemoteReviewAvailability, RemoteSessionReviewService
+from app.services.remote_session_reviews import (
+    REMOTE_REVIEW_NOT_CURRENT,
+    RemoteReviewAvailability,
+    RemoteReviewFollowup,
+    RemoteSessionReviewService,
+    followup_analysis_id,
+    matches_followup_observation,
+)
 from app.services.response_actions import ResponseService
 from app.services.scenario_evaluator import evaluate_scenarios
 from app.services.session_analysis_evidence import (
@@ -1173,29 +1180,88 @@ async def analyze_verified_session(
     behavior_capture_id: Annotated[
         str | None, Query(pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
     ] = None,
+    followup_of: Annotated[str | None, Query(pattern=r"^[a-f0-9]{32}$")] = None,
 ) -> AnalysisResult:
     try:
         async with _analysis_slot():
+            if followup_of is not None:
+                if behavior_capture_id is not None or signal.event.action != "REMOTE_ACCESS":
+                    raise HTTPException(422, "Follow-up requires a signed remote access without execution evidence")
+                return await _follow_up_verified_remote_session(signal, request, principal, followup_of)
             return await _analyze_verified_session_in_slot(
                 signal, request, principal, behavior_capture_id
             )
-    except AnalysisCapacityExceeded as exc:
+    except (AnalysisCapacityExceeded, LoginDeliveryBusy) as exc:
         raise HTTPException(
             429, "Analysis capacity is temporarily exhausted", headers={"Retry-After": "1"}
         ) from exc
 
 
+async def _follow_up_verified_remote_session(signal, request, principal, followup_of):
+    caller_check = getattr(request.state, "authentication_revalidator", None)
+    if caller_check is None or principal.auth_method not in {"api_key", "oidc"}:
+        raise HTTPException(401, "Authenticated analyst required")
+    store = audit_store
+    if not isinstance(store, (AuditStore, SQLiteAuditStore)):
+        raise HTTPException(503, "Remote review follow-up requires a local audit store")
+    context = await settled_io(_bound_verification_context, signal, principal, None, caller_check)
+    facts = context.for_event(signal.event)
+    if "remote_review" not in facts:
+        raise HTTPException(409, REMOTE_REVIEW_NOT_CURRENT)
+    analysis_id = followup_analysis_id(signal, principal, facts)
+
+    def assert_audit_store():
+        if audit_store is not store:
+            raise AuditQueryUnavailable("remote review audit authority changed")
+
+    try:
+        with lock_login_delivery(store.path, analysis_id):
+            await _analysis_audit_boundary(store)
+            rows = await settled_io(store.recorded_analyses, {followup_of, analysis_id})
+            original = rows.get(followup_of)
+            if (
+                not matches_followup_observation(original, signal, principal, facts)
+                or "remote_review" in original.verification_context
+            ):
+                raise HTTPException(404, "Initial analysis for this remote observation is unavailable")
+            cached = rows.get(analysis_id)
+            if cached is not None:
+                if (
+                    not matches_followup_observation(cached, signal, principal, facts)
+                    or cached.remote_review_followup_of is None
+                    or cached.verification_context["session"] != facts["session"]
+                    or cached.verification_context.get("remote_review") != facts["remote_review"]
+                ):
+                    raise HTTPException(409, REMOTE_REVIEW_NOT_CURRENT)
+                await _analysis_audit_boundary(store, cached)
+            await context.revalidate(signal.event)
+            await _analysis_caller_boundary(principal, caller_check)
+            assert_audit_store()
+            if cached is not None:
+                return cached
+            return await _analyze_verified_session_in_slot(
+                signal, request, principal, None, context=context,
+                remote_followup=RemoteReviewFollowup(analysis_id, followup_of),
+                before_persist=assert_audit_store,
+            )
+    except OSError as exc:
+        raise AuditQueryUnavailable("remote review follow-up unavailable") from exc
+
+
 async def _analyze_verified_session_in_slot(
     signal: SignedSessionSignal, request: Request, principal: Principal, behavior_capture_id: str | None,
+    *, context: VerifiedSessionContext | None = None, remote_followup: RemoteReviewFollowup | None = None,
+    before_persist: Callable[[], None] | None = None,
 ) -> AnalysisResult:
     operations = zero_trust_operations
-    context = await settled_io(
-        _bound_verification_context,
-        signal,
-        principal,
-        behavior_capture_id,
-        getattr(request.state, "authentication_revalidator", None),
-    )
+    if context is None:
+        context = await settled_io(
+            _bound_verification_context,
+            signal,
+            principal,
+            behavior_capture_id,
+            getattr(request.state, "authentication_revalidator", None),
+        )
     if zero_trust_operations is not operations:
         raise SignalRejected("verified analysis serving stores changed")
     analyzer = await _load_analysis_provider_in_slot(
@@ -1232,6 +1298,8 @@ async def _analyze_verified_session_in_slot(
             principal,
             request.state.request_id,
             verification_context=context,
+            remote_followup=remote_followup,
+            before_persist=before_persist,
         )
     except AnalysisCapacityExceeded as exc:
         raise HTTPException(
@@ -1500,6 +1568,7 @@ async def _analyze_event_in_slot(
     wordpress_login_review: WordPressLoginReview | None = None,
     before_persist: Callable[[], None] | None = None,
     login_delivery: LoginDeliveryIdentity | None = None,
+    remote_followup: RemoteReviewFollowup | None = None,
 ) -> AnalysisResult:
     """Internal pipeline; its caller must hold an analysis slot throughout."""
     # Live integrity scans must not block the event loop or release capacity
@@ -1567,8 +1636,14 @@ async def _analyze_event_in_slot(
             "reason": "로그인 당시 회수된 기기와 접속 환경 변화가 관측됐습니다. "
             "인증 근거가 만료되어 운영자 검토가 필요합니다.",
         })
+    analysis_identity = {}
+    if login_delivery is not None:
+        analysis_identity["analysis_id"] = login_delivery.analysis_id
+    elif remote_followup is not None:
+        analysis_identity["analysis_id"] = remote_followup.analysis_id
+        analysis_identity["remote_review_followup_of"] = remote_followup.initial_analysis_id
     result = AnalysisResult(
-        **({"analysis_id": login_delivery.analysis_id} if login_delivery is not None else {}),
+        **analysis_identity,
         event_id=event.event_id,
         analyzer=analyzer.name,
         assessment=safe_assessment,

@@ -436,6 +436,7 @@
         verified_provenance_incomplete: "수집기 서명 또는 요청자 연결 미확인",
         server_policy_requirements_not_satisfied: "서버의 자원·역할·행위·MFA 요건 미충족",
         current_session_not_usable: "현재 세션의 미사용 승인을 확인할 수 없음",
+        remote_review_denied: "운영자가 이 원격 접속을 거절함",
         execution_scope_not_proven: "실행 주체·목적지의 허용 범위를 입증하지 못함",
       };
       section.append(node("h4", "서버의 권고 안전 점검"));

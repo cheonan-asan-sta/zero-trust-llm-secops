@@ -1136,9 +1136,10 @@ class VerifiedReviewControls(StrictModel):
             "verified_provenance_incomplete",
             "server_policy_requirements_not_satisfied",
             "current_session_not_usable",
+            "remote_review_denied",
             "execution_scope_not_proven",
         ]
-    ] = Field(default_factory=list, max_length=4)
+    ] = Field(default_factory=list, max_length=5)
 
     @model_validator(mode="after")
     def consistent_recommendation_control(self) -> Self:
@@ -1233,6 +1234,7 @@ class AnalysisResult(StrictModel):
     wordpress_login_review: WordPressLoginReview | None = None
     delayed_login_review: DelayedLoginReview | None = None
     login_delivery_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+    remote_review_followup_of: str | None = Field(default=None, pattern=r"^[a-f0-9]{32}$")
     verification_context: dict[str, object] | None = None
     llm_trace: dict[str, object] | None = None
     hybrid_routing: HybridAnalysisRouting | None = None
@@ -1258,6 +1260,8 @@ class AnalysisResult(StrictModel):
             value.pop("delayed_login_review", None)
         if self.login_delivery_sha256 is None:
             value.pop("login_delivery_sha256", None)
+        if self.remote_review_followup_of is None:
+            value.pop("remote_review_followup_of", None)
         if self.verification_context is None:
             value.pop("verification_context", None)
         if self.llm_trace is None:

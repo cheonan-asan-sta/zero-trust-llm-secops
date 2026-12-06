@@ -12,8 +12,13 @@ from fastapi.testclient import TestClient
 from app import main, security
 from app.analyzers import HybridAnalyzer, RuleBasedAnalyzer
 from app.config import Settings
+from app.models import RecommendedAction, RiskLevel, ViolationType
 from app.services.audit import AuditStore
+from app.services.behavior_context_store import BehaviorContextStore
+from app.services.login_delivery import lock_login_delivery
+from app.services.remote_session_reviews import RemoteSessionReview, RemoteSessionReviewService
 from app.services.sigma import SigmaEngine, get_sigma_engine
+from app.services.sqlite_audit import SQLiteAuditStore
 from app.zero_trust_api import install_zero_trust_error_handlers, zero_trust_router
 from app.zero_trust_models import SessionRevocationRequest
 from scripts.compare_llm_grounded import compare_rows
@@ -40,6 +45,7 @@ def remote_gateway(tmp_path, monkeypatch):
         monkeypatch.setattr(main, "get_settings", lambda: config)
         monkeypatch.setattr(main, "get_analyzer", RuleBasedAnalyzer)
         monkeypatch.setattr(main, "zero_trust_operations", lab.service)
+        monkeypatch.setattr(main, "remote_session_reviews", None)
         monkeypatch.setattr(main, "audit_store", audit)
         policy = FastAPI()
         policy.dependency_overrides[security.get_principal] = lambda: lab.principal
@@ -52,6 +58,7 @@ def remote_gateway(tmp_path, monkeypatch):
                 return gateway.request(
                     request.method,
                     request.url.path,
+                    params=request.url.params,
                     content=request.content,
                     headers={k: v for k, v in request.headers.items() if k != "host"},
                 )
@@ -311,3 +318,189 @@ def test_verified_remote_keeps_session_evidence_and_records_hybrid_timeout(
     persisted = audit.get(event.event_id, lab.principal.tenant_id)
     assert persisted.hybrid_routing == result.hybrid_routing
     assert persisted.verification_context == result.verification_context
+
+
+def _late_review_fixture(remote_gateway, tmp_path, monkeypatch, *, mfa="success"):
+    lab, collector, gateway, audit = remote_gateway
+    reviews = RemoteSessionReviewService(BehaviorContextStore(tmp_path / "reviews.sqlite3"), lab.service)
+    monkeypatch.setattr(main, "remote_session_reviews", reviews)
+    responder = security.Principal("independent-responder", lab.principal.tenant_id,
+                                   frozenset({security.Role.RESPONDER}), "api_key")
+    event = collector.attempts.open("late-review-login", action="REMOTE_ACCESS", resource_id="remote-team")
+    event.auth_context = event.auth_context.model_copy(
+        update={"authentication_result": "success", "mfa": mfa},
+    )
+    observed = ObservedSignIn(httpx.Response(200), event, lab.sign(event, "late-review-session"))
+    return lab, collector, gateway, audit, reviews, responder, observed
+
+
+@pytest.mark.parametrize(("decision", "mfa", "initial_threat", "final_threat"), [
+    ("approved", "success", False, False),
+    ("denied", "success", False, True),
+    ("approved", "unknown", True, True),
+])
+@pytest.mark.parametrize("backend", ["jsonl", "sqlite"])
+def test_late_review_refresh_is_idempotent_after_a_lost_reply(
+    remote_gateway, tmp_path, monkeypatch, decision, mfa, initial_threat, final_threat, backend,
+):
+    lab, collector, gateway, audit, reviews, responder, observed = _late_review_fixture(
+        remote_gateway, tmp_path, monkeypatch, mfa=mfa,
+    )
+    if backend == "sqlite":
+        audit = SQLiteAuditStore(tmp_path / "analysis.sqlite3")
+        monkeypatch.setattr(main, "audit_store", audit)
+    post = gateway.post
+    delivered = []
+    original = []
+    assessments = []
+
+    class CountedRule(RuleBasedAnalyzer):
+        def assess(self, event):
+            assessments.append(event.event_id)
+            return super().assess(event)
+
+    def receive(path, **kwargs):
+        response = post(path, **kwargs)
+        if path != "/analysis/verified-session":
+            return response
+        assert response.status_code == 200, response.text
+        if not kwargs.get("params"):
+            original.append(response.json())
+            reviews.record(observed.signal.session_id,
+                           RemoteSessionReview(expected_version=1, decision=decision),
+                           responder, lambda: None)
+        else:
+            delivered.append(response.json())
+            if len(delivered) == 1:
+                raise httpx.ReadError("local test dropped the already committed reply")
+        return response
+
+    monkeypatch.setattr(main, "get_analyzer", CountedRule)
+    monkeypatch.setattr("scripts.local_keycloak_evidence_collector.sleep", lambda _seconds: None)
+    with patch.object(gateway, "post", receive):
+        evaluation, result = collector.analyze_remote_sign_in(
+            observed, gateway, headers={}, review_wait_seconds=0, review_followup_seconds=1,
+        )
+    assert len(original) == 1
+    initial = main.AnalysisResult.model_validate(original[0])
+    assert "remote_review" not in initial.verification_context
+    assert len(delivered) == 2 and delivered[0] == delivered[1]
+    assert assessments == [observed.event.event_id] * 2
+    assert result.analysis_id != initial.analysis_id
+    assert result.remote_review_followup_of == initial.analysis_id
+    assert result.verification_context["remote_review"]["decision"] == decision
+    assert (initial.assessment.violation_type != "NORMAL") is initial_threat
+    assert (result.assessment.violation_type != "NORMAL") is final_threat
+    if decision == "denied":
+        assert "verified_session.remote_review.decision" in result.assessment.evidence
+        assert "remote_review_denied" in result.verified_review_controls.restrictions
+    assert result.assessment.requires_human_review
+    assert lab.service.history(observed.signal.session_id, lab.principal) == [evaluation.session]
+    assert audit.get(observed.event.event_id, lab.principal.tenant_id).analysis_id == result.analysis_id
+    assert len(audit.recent(10, lab.principal.tenant_id)) == 2
+    assert audit.recorded_analyses({initial.analysis_id, result.analysis_id}) == {
+        initial.analysis_id: initial, result.analysis_id: result,
+    }
+
+    body = observed.signal.model_dump(mode="json")
+    with lock_login_delivery(audit.path, result.analysis_id):
+        busy = post("/analysis/verified-session", json=body, params={"followup_of": initial.analysis_id})
+        assert busy.status_code == 429
+    foreign = post("/analysis/verified-session", json=body, params={"followup_of": "a" * 32})
+    assert foreign.status_code == 404
+    reviews.withdraw(observed.signal.session_id, 1, "No longer effective", responder, lambda: None)
+    rejected = post("/analysis/verified-session", json=body, params={"followup_of": initial.analysis_id})
+    assert rejected.status_code == 409
+    assert len(audit.recent(10, lab.principal.tenant_id)) == 2
+
+
+@pytest.mark.parametrize("state", ["withdrawn", "expired"])
+def test_review_no_longer_current_between_poll_and_followup_keeps_initial_analysis(
+    remote_gateway, tmp_path, monkeypatch, state,
+):
+    lab, collector, gateway, audit, reviews, responder, observed = _late_review_fixture(
+        remote_gateway, tmp_path, monkeypatch,
+    )
+    post = gateway.post
+    attempts = []
+    from app.services import remote_session_reviews as review_module
+
+    class ReviewClock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime.now(tz) + timedelta(seconds=31)
+
+    def invalidate_after_poll(path, **kwargs):
+        if kwargs.get("params"):
+            if state == "withdrawn":
+                reviews.withdraw(observed.signal.session_id, 1, "Withdrawn before follow-up",
+                                 responder, lambda: None)
+            else:
+                monkeypatch.setattr(review_module, "datetime", ReviewClock)
+        response = post(path, **kwargs)
+        if path == "/analysis/verified-session":
+            attempts.append(response.status_code)
+            if not kwargs.get("params"):
+                reviews.record(observed.signal.session_id,
+                               RemoteSessionReview(expected_version=1, decision="denied", valid_for_seconds=30),
+                               responder, lambda: None)
+        return response
+
+    with patch.object(gateway, "post", invalidate_after_poll):
+        _, result = collector.analyze_remote_sign_in(
+            observed, gateway, headers={}, review_wait_seconds=0, review_followup_seconds=1,
+        )
+    assert attempts == [200, 409]
+    assert result.remote_review_followup_of is None
+    assert audit.recent(10, lab.principal.tenant_id) == [result]
+
+
+def test_grounded_provider_receives_late_denial_and_cannot_recommend_allow(
+    remote_gateway, tmp_path, monkeypatch,
+):
+    lab, collector, gateway, _audit, reviews, responder, observed = _late_review_fixture(
+        remote_gateway, tmp_path, monkeypatch,
+    )
+    settings = main.get_settings().model_copy(update={"openai_prompt_mode": "grounded"})
+    monkeypatch.setattr(main, "get_settings", lambda: settings)
+    snapshots = []
+
+    class LocalGroundedProvider:
+        name = "openai"
+
+        async def analyze_with_evidence(self, event, context):
+            snapshots.append(context.for_event(event))
+            return RuleBasedAnalyzer().assess(event).model_copy(update={
+                "violation_type": ViolationType.NORMAL, "recommended_action": RecommendedAction.ALLOW,
+                "risk_score": 0, "risk_level": RiskLevel.LOW, "confidence": 0.99,
+            })
+
+    monkeypatch.setattr(main, "get_analyzer", LocalGroundedProvider)
+    post = gateway.post
+    policy_rules = SigmaEngine(
+        [rule for rule in get_sigma_engine().approved_rules
+         if rule.summary.rule_id != "d1e2f3a4-b5c6-4d7e-8f90-a1b2c3d4e5f6"],
+        [],
+    )
+
+    def after_initial_analysis(path, **kwargs):
+        response = post(path, **kwargs)
+        if path == "/analysis/verified-session" and not kwargs.get("params"):
+            assert response.json()["verified_review_controls"]["allow_recommendation_supported"]
+            reviews.record(observed.signal.session_id, RemoteSessionReview(expected_version=1, decision="denied"),
+                           responder, lambda: None)
+        return response
+
+    with (
+        patch.object(gateway, "post", after_initial_analysis),
+        patch("app.services.zero_trust.get_sigma_engine", return_value=policy_rules),
+    ):
+        evaluation, result = collector.analyze_remote_sign_in(
+            observed, gateway, headers={}, review_wait_seconds=0, review_followup_seconds=1,
+        )
+    assert evaluation.session.status == "ACTIVE"
+    assert len(snapshots) == 2 and "remote_review" not in snapshots[0]
+    assert snapshots[1]["remote_review"]["decision"] == "denied"
+    assert result.verified_review_controls.restrictions == ["remote_review_denied"]
+    assert result.verified_review_controls.action_adjusted
+    assert lab.service.history(observed.signal.session_id, lab.principal) == [evaluation.session]
