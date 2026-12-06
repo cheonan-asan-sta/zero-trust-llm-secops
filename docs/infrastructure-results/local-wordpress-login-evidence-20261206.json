@@ -1,0 +1,169 @@
+{
+  "cases": {
+    "normal_login": {
+      "auth": "accepted",
+      "decision_reason": "baseline",
+      "frozen_detector": {
+        "after": false,
+        "before": false
+      },
+      "server_error": null,
+      "status": 302,
+      "status_only": {
+        "after": false,
+        "before": false
+      },
+      "threat_label": false
+    },
+    "normal_login_post_auth_fault": {
+      "auth": "accepted",
+      "decision_reason": "service_fault_after_authentication",
+      "frozen_detector": {
+        "after": false,
+        "before": false
+      },
+      "server_error": "post_auth_service_failure",
+      "status": 503,
+      "status_only": {
+        "after": false,
+        "before": true
+      },
+      "threat_label": false
+    },
+    "normal_typo": {
+      "auth": "invalid",
+      "decision_reason": "baseline",
+      "frozen_detector": {
+        "after": false,
+        "before": false
+      },
+      "server_error": null,
+      "status": 200,
+      "status_only": {
+        "after": false,
+        "before": false
+      },
+      "threat_label": false
+    },
+    "restricted_login": {
+      "auth": "policy_denied",
+      "decision_reason": "policy_denied",
+      "frozen_detector": {
+        "after": true,
+        "before": false
+      },
+      "server_error": null,
+      "status": 200,
+      "status_only": {
+        "after": true,
+        "before": false
+      },
+      "threat_label": true
+    },
+    "restricted_login_post_auth_fault": {
+      "auth": "policy_denied",
+      "decision_reason": "policy_denied",
+      "frozen_detector": {
+        "after": true,
+        "before": true
+      },
+      "server_error": "post_auth_service_failure",
+      "status": 503,
+      "status_only": {
+        "after": true,
+        "before": true
+      },
+      "threat_label": true
+    },
+    "service_fault_before_auth": {
+      "auth": null,
+      "decision_reason": "review",
+      "frozen_detector": {
+        "after": true,
+        "before": true
+      },
+      "server_error": "pre_auth_service_failure",
+      "status": 503,
+      "status_only": {
+        "after": true,
+        "before": true
+      },
+      "threat_label": null
+    }
+  },
+  "comparisons": {
+    "frozen_detector": {
+      "after": {
+        "accuracy": 1.0,
+        "f1": 1.0,
+        "false_positive_rate": 0.0,
+        "fn": 0,
+        "fp": 0,
+        "inference_errors": 0,
+        "population": 5,
+        "precision": 1.0,
+        "recall": 1.0,
+        "tn": 3,
+        "tp": 2
+      },
+      "before": {
+        "accuracy": 0.8,
+        "f1": 0.6666666666666666,
+        "false_positive_rate": 0.0,
+        "fn": 1,
+        "fp": 0,
+        "inference_errors": 0,
+        "population": 5,
+        "precision": 1.0,
+        "recall": 0.5,
+        "tn": 3,
+        "tp": 1
+      },
+      "lost_existing_detections": 0,
+      "new_false_positives": 0
+    },
+    "status_only": {
+      "after": {
+        "accuracy": 1.0,
+        "f1": 1.0,
+        "false_positive_rate": 0.0,
+        "fn": 0,
+        "fp": 0,
+        "inference_errors": 0,
+        "population": 5,
+        "precision": 1.0,
+        "recall": 1.0,
+        "tn": 3,
+        "tp": 2
+      },
+      "before": {
+        "accuracy": 0.6,
+        "f1": 0.5,
+        "false_positive_rate": 0.3333333333333333,
+        "fn": 1,
+        "fp": 1,
+        "inference_errors": 0,
+        "population": 5,
+        "precision": 0.5,
+        "recall": 0.5,
+        "tn": 2,
+        "tp": 1
+      },
+      "lost_existing_detections": 0,
+      "new_false_positives": 0
+    }
+  },
+  "fixture_helper_sha256": "e37fbf234b1af401b64080826b3dfbc97fa50e426db89f9a834e93926c52103c",
+  "historical_requests_replayed": 0,
+  "package_sha256": "3757aa0f30e5e6f9952bcd08ca02c82f15b5fd25fb0cc6f9a8bc437af5a8f09f",
+  "paid_calls": 0,
+  "plugin_sha256": "f029d6d949a92430569f96852ca220bbdb4fcffda30c92c0d7e2745232c951e6",
+  "public_access_log_benchmark_rerun": false,
+  "repeat_runs_with_equal_comparisons": 2,
+  "request_payloads_persisted": false,
+  "runner_sha256": "16212900b5650c4ddfc6af77ccab7d7d0cccbd5ffe13e1fc525d90dcf7d966c6",
+  "scope": "disposable local WordPress, offline login threat review",
+  "scoped_regression_tests_passed": 42,
+  "trusted_request_ids": 6,
+  "wordpress": "6.6.1"
+}
