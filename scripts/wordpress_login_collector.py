@@ -74,6 +74,18 @@ def records(path, *, php=False):
     return rows
 
 
+def capture_records(path, previous, *, php=False):
+    """Count identical copies across rotation once, preserving conflicting records for validation."""
+    current = records(path, php=php)
+    if previous is None:
+        return current
+    retained = records(previous, php=php)
+    for request_id, rows in current.items():
+        if retained[request_id] != rows:
+            retained[request_id].extend(rows)
+    return retained
+
+
 def match_outcome(access, auth, errors):
     start, end = access["start_ms"], access["end_ms"]
     if len(auth) != 1 or len(errors) > 1 or access.get("ordinary_form") is not True:
@@ -224,12 +236,13 @@ class WordPressLoginCollector(LoginQueueDelivery):
         self.clock = clock
         self.signing_key = signing_key
 
-    def collect(self, access_path, auth_path, errors_path):
+    def collect(self, access_path, auth_path, errors_path, *, previous_logs=None):
         """Persist complete joins or preserve baseline after a bounded wait for late records."""
+        previous_access, previous_auth, previous_errors = previous_logs or (None, None, None)
         access_rows, auth_rows, errors = (
-            records(access_path),
-            records(auth_path),
-            records(errors_path, php=True),
+            capture_records(access_path, previous_access),
+            capture_records(auth_path, previous_auth),
+            capture_records(errors_path, previous_errors, php=True),
         )
         captured = self.spool.wordpress_capture_digests(
             [f"wp-login-{request_id}" for request_id in access_rows]
@@ -298,6 +311,10 @@ def main():
         parser.add_argument(name, type=Path)
     for name in ("origin", "tenant", "subject"):
         parser.add_argument("--" + name, required=True)
+    parser.add_argument(
+        "--previous-logs", type=Path, nargs=3, metavar=("ACCESS", "AUTH", "ERRORS"),
+        help="retained prior access, auth and error log segments in that order",
+    )
     parser.add_argument("--follow", action="store_true")
     args = parser.parse_args()
     if args.signing_key.is_symlink() or args.signing_key.stat().st_size > 4096:
@@ -316,7 +333,7 @@ def main():
         while True:
             collector.flush_pending()
             try:
-                collector.collect(args.access, args.auth, args.errors)
+                collector.collect(args.access, args.auth, args.errors, previous_logs=args.previous_logs)
             except (OSError, ValueError):
                 if not args.follow:
                     raise

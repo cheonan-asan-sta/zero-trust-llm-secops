@@ -307,6 +307,52 @@ def test_verified_same_account_repeat_is_reviewed_without_using_other_accounts(l
     assert service.collect(*paths) == 0
 
 
+def test_identical_overlap_after_rotation_does_not_lose_or_duplicate_failure(local_api, tmp_path):
+    api, signing, store, _ = local_api
+    now = time()
+    first, second, third = [
+        log_row(prefix * 32, now - offset, status=200, outcome="invalid")
+        for prefix, offset in (("a", 5), ("b", 3), ("c", 0))
+    ]
+    for _, auth, _ in (first, second, third):
+        auth["account_key"] = "d" * 64
+    active = tmp_path / "active"
+    active.mkdir()
+    previous = tmp_path / "retained"
+    previous.mkdir()
+    original = collector(api, tmp_path, signing, clock=lambda: now)
+    assert original.collect(*write_logs(active, [first[0]], [first[1]], [])) == 1
+    assert original.flush_pending() == 1
+
+    # The second auth record arrived after its access log rotated. The first has overlapping copies.
+    old_logs = write_logs(previous, [first[0], second[0]], [first[1]], [])
+    new_logs = write_logs(active, [first[0], third[0]], [first[1], second[1], third[1]], [])
+    restarted = collector(api, tmp_path, signing, clock=lambda: now)
+    assert restarted.collect(*new_logs, previous_logs=old_logs) == 2
+    assert restarted.flush_pending() == 2
+    result = store.get("wp-login-" + "c" * 32)
+    assert result.wordpress_login_review.disposition == "repeated_invalid"
+    assert restarted.collect(*new_logs, previous_logs=old_logs) == 0
+    assert store.integrity()["verified_lines"] == 3
+
+
+def test_conflicting_auth_across_rotation_remains_unverified(local_api, tmp_path):
+    api, signing, store, _ = local_api
+    now = time()
+    access, auth, _ = log_row("d" * 32, now - 6, status=200, outcome="invalid")
+    previous = tmp_path / "retained"
+    previous.mkdir()
+    old_logs = write_logs(previous, [access], [auth], [])
+    new_logs = write_logs(tmp_path, [access], [{**auth, "outcome": "policy_denied"}], [])
+    service = collector(api, tmp_path, signing, clock=lambda: now)
+    assert service.collect(*new_logs, previous_logs=old_logs) == 1
+    assert service.flush_pending() == 1
+    result = store.get("wp-login-" + "d" * 32)
+    assert result.wordpress_login_review.evidence_state == "missing"
+    assert result.assessment.requires_human_review
+    assert store.integrity()["verified_lines"] == 1
+
+
 @pytest.mark.parametrize("outcome", ["accepted", "service_fault_after_authentication"])
 def test_legacy_advisory_retains_independent_alerts_and_needs_account_binding(outcome):
     from scripts.evaluate_wordpress_login_holdout import merge_login_advisory
