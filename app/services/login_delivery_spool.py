@@ -63,7 +63,9 @@ class LoginDeliverySpool:
         with self._transaction(create=True) as con:
             tables = {row[0] for row in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
             base = {"login_queue_binding", "login_queue"}
-            if tables and tables not in (base, base | {"login_queue_review_history"}):
+            if tables and (not base <= tables or tables - base - {
+                "login_queue_review_history", "wordpress_login_captures",
+            }):
                 raise SpoolUnavailable("login queue database schema mismatch")
             con.execute("CREATE TABLE IF NOT EXISTS login_queue_binding (id INTEGER PRIMARY KEY, binding TEXT NOT NULL)")
             con.execute(
@@ -136,7 +138,7 @@ class LoginDeliverySpool:
         con.execute("CREATE INDEX IF NOT EXISTS login_queue_delivered_analysis "
                     "ON login_queue_review_history(analysis_id,seq) WHERE outcome='delivered'")
 
-    def enqueue(self, body, *, now=None):
+    def enqueue(self, body, *, now=None, capture_sha256=None):
         self._check_owner(body)
         identity = LoginDeliveryIdentity.from_request(body)
         raw = body.model_dump_json()
@@ -144,11 +146,27 @@ class LoginDeliverySpool:
             raise SpoolFull("login queue record too large")
         with self._transaction() as con:
             event_id = body.event.event_id
+            if capture_sha256 is not None:
+                if not body.wordpress or len(capture_sha256) != 64 or any(
+                    char not in "0123456789abcdef" for char in capture_sha256
+                ):
+                    raise SpoolConflict("invalid WordPress login capture binding")
+                con.execute(
+                    "CREATE TABLE IF NOT EXISTS wordpress_login_captures "
+                    "(event_id TEXT PRIMARY KEY, capture_sha256 TEXT NOT NULL)"
+                )
+                prior = con.execute(
+                    "SELECT capture_sha256 FROM wordpress_login_captures WHERE event_id=?", (event_id,),
+                ).fetchone()
+                if prior is not None:
+                    if prior[0] != capture_sha256:
+                        raise SpoolConflict("WordPress access capture changed after delivery")
+                    return False
             stored = con.execute(
                 "SELECT payload_sha256 FROM login_queue WHERE event_id=?", (event_id,),
             ).fetchone()
             if stored is not None:
-                if stored[0] != identity.payload_sha256:
+                if capture_sha256 is not None or stored[0] != identity.payload_sha256:
                     raise SpoolConflict("login event already queued with another payload")
                 return
             if con.execute("SELECT count(*) FROM login_queue").fetchone()[0] >= MAX_LOGIN_QUEUE_RECORDS:
@@ -157,6 +175,12 @@ class LoginDeliverySpool:
                 "INSERT INTO login_queue(event_id,payload,payload_sha256,enqueued_at) VALUES (?,?,?,?)",
                 (event_id, raw, identity.payload_sha256, time() if now is None else now),
             )
+            if capture_sha256 is not None:
+                con.execute(
+                    "INSERT INTO wordpress_login_captures(event_id,capture_sha256) VALUES (?,?)",
+                    (event_id, capture_sha256),
+                )
+                return True
 
     def _check_owner(self, body):
         if body.tenant_id != self.tenant_id or body.collector_subject != self.collector_subject:

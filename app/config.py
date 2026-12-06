@@ -45,6 +45,7 @@ class Settings(BaseSettings):
     # Compatibility for offline legacy fixtures; the application uses behavior_context_db_path.
     response_workflow_db_path: Path = Path("runtime/response-workflow.sqlite3")
     trusted_signal_sources_path: Path | None = None
+    wordpress_login_trust_path: Path | None = None
     signal_inbox_max_pending: int = Field(default=1000, ge=1, le=10000)
     signal_inbox_max_records: int = Field(default=10000, ge=1, le=100000)
     signal_inbox_max_attempts: int = Field(default=3, ge=1, le=20)

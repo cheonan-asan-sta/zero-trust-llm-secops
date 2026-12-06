@@ -139,7 +139,7 @@ def access_only_rows(observed):
     return rows
 
 
-def exercise(site, port, admin, restricted, bridge):
+def exercise(site, port, admin, restricted, bridge, *, delivery_check=None):
     base = f"http://127.0.0.1:{port}"
     access_path = site.parent / "zt-login-access.jsonl"
     cases = {**CASES, "service_fault_before_auth": FAULT_WITHOUT_AUTH}
@@ -240,6 +240,7 @@ def exercise(site, port, admin, restricted, bridge):
         or any(len(rows) != 1 for index in (access, auth, errors) for rows in index.values())
     ):
         raise RuntimeError("fixture log correlation did not preserve per-request cardinality")
+    delivery = delivery_check(site.parent, observed) if delivery_check is not None else None
     entries = [access[key][0] for key in observed.values()]
     rows = access_only_rows(entries)
     model, _ = frozen_model()
@@ -287,18 +288,18 @@ def exercise(site, port, admin, restricted, bridge):
         "service_fault_before_auth": "review",
     }:
         raise RuntimeError("evidence decision or no-regression check failed")
-    return {"cases": results, "comparisons": comparisons, "trusted_request_ids": len(observed)}
+    return {
+        "cases": results,
+        "comparisons": comparisons,
+        "trusted_request_ids": len(observed),
+        **({"analysis_delivery": delivery} if delivery is not None else {}),
+    }
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    for name in ("package", "helper", "output"):
-        parser.add_argument(name, type=Path)
-    parser.add_argument("--xampp", type=Path, default=Path("C:/xampp"))
-    args = parser.parse_args()
-    if fingerprint(args.helper) != HELPER_SHA:
+def run_fixture(package, helper, xampp, *, delivery_check=None):
+    if fingerprint(helper) != HELPER_SHA:
         raise ValueError("unexpected fixture helper")
-    runner = fixture_helper(args.helper)
+    runner = fixture_helper(helper)
     restricted, bridge = token_hex(24), token_hex(32)
     os.environ.update(ZT_LOGIN_RESTRICTED=restricted, ZT_LOGIN_BRIDGE=bridge)
     site = None
@@ -310,12 +311,29 @@ def main():
         runner.PLUGIN += "\nrequire dirname(__DIR__, 2).'/zt-login.php';\n"
 
     report = runner.collect(
-        args.package,
-        args.xampp,
+        package,
+        xampp,
         "twentytwentythree",
         setup_site=setup,
-        admin_visit=lambda port, secret: exercise(site, port, secret, restricted, bridge),
+        admin_visit=lambda port, secret: exercise(
+            site,
+            port,
+            secret,
+            restricted,
+            bridge,
+            delivery_check=delivery_check,
+        ),
     )
+    return report
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for name in ("package", "helper", "output"):
+        parser.add_argument(name, type=Path)
+    parser.add_argument("--xampp", type=Path, default=Path("C:/xampp"))
+    args = parser.parse_args()
+    report = run_fixture(args.package, args.helper, args.xampp)
     write(
         args.output,
         {

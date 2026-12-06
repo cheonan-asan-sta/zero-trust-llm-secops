@@ -1,3 +1,4 @@
+import re
 from datetime import datetime, timedelta
 from typing import Literal
 
@@ -6,6 +7,7 @@ from pydantic import Field, field_validator, model_serializer, model_validator
 from app.behavior_context_models import BehaviorScope
 from app.continuous_signal_models import MAX_SECURITY_VERSION, ObservationKind, ResourceIdentifier
 from app.models import AnalysisResult, EventAction, SecurityEvent, StrictModel
+from app.wordpress_login_models import WORDPRESS_LOGIN_RESOURCE, WordPressLoginEvidence
 
 MAX_EVALUATION_VERSION = 200
 LOGIN_EVIDENCE_EXPIRED = "verified_login_evidence_expired"
@@ -445,10 +447,28 @@ class LoginDeliveryRequest(StrictModel):
     event: SecurityEvent
     evidence: SignedLoginEvidence | None = None
 
+    wordpress_evidence: WordPressLoginEvidence | None = None
+
+    @property
+    def wordpress(self):
+        return self.event.resource.resource_id == WORDPRESS_LOGIN_RESOURCE
+
+    @model_serializer(mode="wrap")
+    def omit_absent_wordpress_evidence(self, handler):
+        body = handler(self)
+        if self.wordpress_evidence is None:
+            body.pop("wordpress_evidence", None)
+        return body
+
     @model_validator(mode="after")
     def observed_login_only(self):
         if self.event.action != EventAction.LOGIN or self.event.ground_truth is not None:
             raise ValueError("delivery requires an observed login event")
+        if self.wordpress:
+            if self.evidence is not None or not re.fullmatch(r"wp-login-[a-f0-9]{32}", self.event.event_id):
+                raise ValueError("WordPress login event binding is invalid")
+        elif self.wordpress_evidence is not None:
+            raise ValueError("WordPress evidence requires its dedicated resource")
         return self
 
 

@@ -75,6 +75,7 @@ from app.models import (
     SigmaRuleSummary,
     SimulationRequest,
     VerifiedLoginDetection,
+    WordPressLoginReview,
 )
 from app.native_analysis_models import NativeServiceAnalysisRequest
 from app.oidc_logout_api import router as oidc_logout_router
@@ -169,6 +170,8 @@ from app.services.trusted_signals import (
     SignalVerifier,
     eligible_for_delayed_login_review,
 )
+from app.services.wordpress_login_evidence import evidence_review as wordpress_evidence_review
+from app.services.wordpress_login_evidence import local_authority as wordpress_local_authority
 from app.services.zero_trust import POLICY_PATH, ZeroTrustOperations
 from app.zero_trust_api import install_zero_trust_error_handlers, zero_trust_router
 from app.zero_trust_models import (
@@ -949,17 +952,38 @@ async def deliver_login(body: LoginDeliveryRequest, request: Request, principal:
 
     def receipt(result, *, duplicate):
         assert_audit()
-        if result.verified_login_detection is not None:
+        if result.wordpress_login_review is not None:
+            state = result.wordpress_login_review.evidence_state
+        elif result.verified_login_detection is not None:
             state = "verified"
         else:
             state = "missing" if body.evidence is None else "expired"
         return LoginDeliveryReceipt(result=result, evidence_state=state, duplicate=duplicate)
 
     async def process_delivery():
+        authority = None
+        if body.wordpress:
+            authority = await settled_io(wordpress_local_authority, get_settings(), principal, datetime.now(UTC))
         existing = await recorded()
         if existing is not None:
             return receipt(existing, duplicate=True)
         try:
+            if authority is not None:
+                review = wordpress_evidence_review(body.wordpress_evidence, body.event, authority, datetime.now(UTC))
+
+                def check_wordpress():
+                    if caller_check is not None:
+                        caller_check()
+                    current = wordpress_local_authority(get_settings(), principal, datetime.now(UTC))
+                    if current[2] != authority[2]:
+                        raise SignalRejected("WordPress login collector authority changed")
+
+                result = await _analyze_event_in_slot(
+                    body.event, RuleBasedAnalyzer(), principal, request.state.request_id,
+                    caller_authority_check=check_wordpress, login_delivery=identity,
+                    before_persist=assert_audit, wordpress_login_review=review,
+                )
+                return receipt(result, duplicate=False)
             delayed_review = None
             authority_guard = caller_check
             if body.evidence is not None:
@@ -1433,6 +1457,7 @@ async def _analyze_event_in_slot(
     caller_authority_check: Callable[[], None] | None = None,
     verified_login_detection: VerifiedLoginDetection | None = None,
     delayed_login_review: DelayedLoginReview | None = None,
+    wordpress_login_review: WordPressLoginReview | None = None,
     before_persist: Callable[[], None] | None = None,
     login_delivery: LoginDeliveryIdentity | None = None,
 ) -> AnalysisResult:
@@ -1487,7 +1512,11 @@ async def _analyze_event_in_slot(
     verified_priority = (
         verified_login_detection is not None and verified_login_detection.disposition == Takeover.PRIORITY_REVIEW
     )
-    if verified_priority or delayed_login_review is not None:
+    wordpress_requires_review = (
+        wordpress_login_review is not None
+        and wordpress_login_review.disposition in {"review", "policy_denied"}
+    )
+    if verified_priority or delayed_login_review is not None or wordpress_requires_review:
         updates = {"requires_human_review": True}
         if safe_assessment.recommended_action == RecommendedAction.ALLOW:
             updates["recommended_action"] = RecommendedAction.HOLD_FOR_REVIEW
@@ -1508,6 +1537,7 @@ async def _analyze_event_in_slot(
         detection=detection,
         verified_login_detection=verified_login_detection,
         delayed_login_review=delayed_login_review,
+        wordpress_login_review=wordpress_login_review,
         login_delivery_sha256=login_delivery.payload_sha256 if login_delivery is not None else None,
         verification_context=snapshot,
         llm_trace=llm_trace_supplier() if llm_trace_supplier else None,
