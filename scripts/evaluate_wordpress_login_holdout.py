@@ -12,6 +12,7 @@ from app.services.login_delivery_spool import LoginRetryPolicy
 from app.services.sqlite_audit import SQLiteAuditStore
 from scripts.evaluate_local_remote_holdout import fingerprint, read, write
 from scripts.evaluate_public_apache_transfer import forecast, frozen_model
+from scripts.evaluate_wp_public_read_history import guarded
 from scripts.evaluate_wp_unseen_openlitespeed import thresholds
 from scripts.f1_lab.native_bayes import counts, metrics, record
 from scripts.f1_lab.web_residual import WebResidualRefinement
@@ -29,6 +30,8 @@ PLAN = Path("tests/fixtures/wordpress-login-holdout.json")
 POLICY = Path("scripts/fixtures/wordpress_login_holdout_policy.php")
 MODEL_INPUTS = (
     Path("app/services/wordpress_login_evidence.py"),
+    Path("app/wordpress_login_models.py"),
+    Path("app/main.py"),
     Path("scripts/wordpress_login_collector.py"),
     Path("scripts/evaluate_public_apache_transfer.py"),
     Path("scripts/fixtures/wordpress_login_telemetry.php"),
@@ -58,6 +61,10 @@ def prepare(plan):
                     field: family[field] for field in ("required_role", "from", "until", "enabled")
                 },
             }
+            for precursor in range(family.get("prior_invalid", 0)):
+                case = f"{user}_before_{precursor}"
+                cases[case] = {"family": family["name"], "label": None}
+                submissions.append((case, user, token_hex(24), "", 200))
             cases[user] = {"family": family["name"], "label": family["label"]}
             entered = token_hex(24) if family["typo"] else pwd
             submissions.append((user, user, entered, family["fault"], family["status"]))
@@ -119,29 +126,68 @@ def observe(site, web_port, bridge, submissions):
     return observed, decisions, entries, auth, errors
 
 
+def merge_login_advisory(baseline, isolated, outcome, verified_account, intrinsic_alert):
+    """De-escalate only shared-client alerts with corroborated authentication."""
+    if outcome in {"policy_denied", "repeated_invalid"}:
+        return True
+    if (
+        outcome in {"accepted", "service_fault_after_authentication"}
+        and verified_account
+        and isolated is False
+        and not intrinsic_alert
+    ):
+        return False
+    return baseline
+
+
 def score(cases, captured, model):
     observed, decisions, entries, auth, errors = captured
     ordered = [entries[key][0] for key in observed.values()]
     rows = access_only_rows(ordered)
     access_scores = list(forecast(model, WebResidualRefinement(model), rows, digest(rows)))
+    # Counterfactual only: each request receives no earlier client's activity.
+    isolated_scores = [
+        next(forecast(model, WebResidualRefinement(model), [row], digest([row])))["after"]
+        for row in rows
+    ]
     matrix = {
         key: counts()
-        for key in ("status_only", "frozen_detector", "frozen_with_evidence", "live_api_review")
+        for key in (
+            "status_only",
+            "frozen_detector",
+            "frozen_with_evidence",
+            "guarded_login_evidence",
+            "live_api_review",
+        )
     }
     rows_report = []
     lost, new_false = 0, 0
-    for (case, key), entry, score_row in zip(observed.items(), ordered, access_scores, strict=True):
+    for (case, key), entry, line, score_row, isolated in zip(
+        observed.items(),
+        ordered,
+        rows,
+        access_scores,
+        isolated_scores,
+        strict=True,
+    ):
         baseline = score_row["after"]
         if type(baseline) is not bool:
             raise RuntimeError("frozen detector returned an indeterminate result")
         api = decisions[key]
         evidence = api["disposition"]
-        if evidence == "policy_denied":
+        if evidence in {"policy_denied", "repeated_invalid"}:
             enriched = True
         elif evidence == "service_fault_after_authentication":
             enriched = False
         else:
             enriched = baseline
+        scoped = merge_login_advisory(
+            baseline,
+            isolated,
+            evidence,
+            isinstance(auth[key][0].get("account_key"), str),
+            guarded(line),
+        )
         fixed = cases[case]
         truth = fixed["label"]
         status = entry["status"]
@@ -149,12 +195,14 @@ def score(cases, captured, model):
             "status_only": status == 503,
             "frozen_detector": baseline,
             "frozen_with_evidence": enriched,
+            "guarded_login_evidence": scoped,
             "live_api_review": api["human_review"],
         }
-        for mode, verdict in actual.items():
-            record(matrix[mode], truth, verdict)
-        lost += truth and baseline and not enriched
-        new_false += not truth and not baseline and enriched
+        if truth is not None:
+            for mode, verdict in actual.items():
+                record(matrix[mode], truth, verdict)
+            lost += truth and baseline and not enriched
+            new_false += not truth and not baseline and enriched
         rows_report.append(
             {
                 "case": case,
@@ -165,6 +213,7 @@ def score(cases, captured, model):
                 "server_error": errors[key][0]["reason"] if errors[key] else None,
                 "predictions": actual,
                 "api_disposition": evidence,
+                "isolated_frozen_alert": isolated,
             }
         )
     all_metrics = {mode: metrics(values) for mode, values in matrix.items()}
@@ -183,12 +232,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("package", "helper", "output"):
         parser.add_argument(name, type=Path)
+    parser.add_argument("--plan", type=Path, default=PLAN)
     parser.add_argument("--xampp", type=Path, default=Path("C:/xampp"))
     args = parser.parse_args()
-    plan = read(PLAN)
+    plan = read(args.plan)
     accounts, cases, submissions = prepare(plan)
     model, pins = frozen_model()
-    input_paths = (PLAN, POLICY, Path(__file__), *MODEL_INPUTS)
+    input_paths = (args.plan, POLICY, Path(__file__), *MODEL_INPUTS)
     manifest = {str(path): fingerprint(path) for path in input_paths}
     write(
         args.output.with_suffix(".plan.json"),
@@ -222,7 +272,7 @@ def main():
         {
             **score(cases, captured, model),
             "plan_sha256": fingerprint(args.output.with_suffix(".plan.json")),
-            "scenario_plan_sha256": manifest[str(PLAN)],
+            "scenario_plan_sha256": manifest[str(args.plan)],
             "scope": "controlled local WordPress policy enforcement; not public site transfer",
             "paid_api_calls": 0,
             "historical_requests_replayed": 0,

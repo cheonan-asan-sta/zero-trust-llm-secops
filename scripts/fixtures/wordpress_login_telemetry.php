@@ -44,11 +44,16 @@ function zt_login_fault($id, $reason) {
     wp_die('Fixture service unavailable', '', array('response' => 503));
 }
 
-function zt_login_auth($id, $outcome) {
+function zt_login_auth($id, $outcome, $known_user_id = 0) {
+    $account_key = null;
+    if ($known_user_id > 0 && getenv('ZT_LOGIN_BRIDGE')) {
+        $account_key = hash_hmac('sha256', 'zt-login-account-v1:'.(string) $known_user_id, getenv('ZT_LOGIN_BRIDGE'));
+    }
     $event = wp_json_encode(array(
         'request_id' => $id,
         'at_ms' => zt_login_time(),
         'outcome' => $outcome,
+        'account_key' => $account_key,
     ));
     if (file_put_contents(dirname(__DIR__).'/zt-login-auth.jsonl', $event.PHP_EOL, FILE_APPEND | LOCK_EX) === false) {
         wp_die('Fixture audit unavailable', '', array('response' => 503));
@@ -72,14 +77,20 @@ add_filter('authenticate', function ($user) {
     return $user;
 }, 35);
 
-add_action('wp_login', function () {
+add_action('wp_login', function ($username, $user) {
     if ($id = zt_login_request()) {
-        zt_login_auth($id, 'accepted');
+        zt_login_auth($id, 'accepted', (int) $user->ID);
     }
-});
+}, 10, 2);
 
 add_action('wp_login_failed', function ($username, $error) {
     if ($id = zt_login_request()) {
-        zt_login_auth($id, $error->get_error_code() === 'zt_fixture_policy_denied' ? 'policy_denied' : 'invalid');
+        $code = $error->get_error_code();
+        $user = $code === 'incorrect_password' ? get_user_by('login', $username) : false;
+        if (!$user && $code === 'incorrect_password' && is_email($username)) {
+            $user = get_user_by('email', $username);
+        }
+        zt_login_auth($id, $code === 'zt_fixture_policy_denied' ? 'policy_denied' : 'invalid',
+            $user ? (int) $user->ID : 0);
     }
 }, 10, 2);

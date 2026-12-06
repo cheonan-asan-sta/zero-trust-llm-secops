@@ -1514,7 +1514,7 @@ async def _analyze_event_in_slot(
     )
     wordpress_requires_review = (
         wordpress_login_review is not None
-        and wordpress_login_review.disposition in {"review", "policy_denied"}
+        and wordpress_login_review.disposition in {"review", "policy_denied", "repeated_invalid"}
     )
     if verified_priority or delayed_login_review is not None or wordpress_requires_review:
         updates = {"requires_human_review": True}

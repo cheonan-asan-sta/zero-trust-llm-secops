@@ -276,3 +276,44 @@ def test_conflicting_wordpress_batch_rolls_back_queue_and_capture_markers(local_
     assert spool.wordpress_capture_digests([submission.event.event_id]) == {}
     assert spool.enqueue_wordpress_batch([same, same], now=now) == 1
     assert spool.peek(now=now) == submission
+
+
+def test_verified_same_account_repeat_is_reviewed_without_using_other_accounts(local_api, tmp_path):
+    api, signing, store, _ = local_api
+    now = time()
+    shared, separate = "a" * 64, "b" * 64
+    inputs = [
+        ("a", now - 70, shared),
+        ("b", now - 5, shared),
+        ("c", now - 4, separate),
+        ("d", now - 3, shared),
+        ("e", now, shared),
+    ]
+    samples = []
+    for prefix, at, account in inputs:
+        access, auth, _ = log_row(prefix * 32, at, status=200, outcome="invalid")
+        samples.append((access, {**auth, "account_key": account}))
+    paths = write_logs(tmp_path, [a for a, _ in samples], [b for _, b in samples], [])
+    service = collector(api, tmp_path, signing, clock=lambda: now)
+    assert service.collect(*paths) == len(samples)
+    assert service.flush_pending() == len(samples)
+    for prefix, _, _ in inputs:
+        event = store.get(f"wp-login-{prefix * 32}")
+        assert event.wordpress_login_review.disposition == (
+            "repeated_invalid" if prefix == "e" else "invalid" if prefix != "a" else "review"
+        )
+        if prefix == "e":
+            assert event.assessment.requires_human_review
+    assert service.collect(*paths) == 0
+
+
+@pytest.mark.parametrize("outcome", ["accepted", "service_fault_after_authentication"])
+def test_legacy_advisory_retains_independent_alerts_and_needs_account_binding(outcome):
+    from scripts.evaluate_wordpress_login_holdout import merge_login_advisory
+
+    assert merge_login_advisory(True, False, outcome, True, False) is False
+    assert merge_login_advisory(True, True, outcome, True, False) is True
+    assert merge_login_advisory(True, False, outcome, True, True) is True
+    assert merge_login_advisory(True, False, outcome, False, False) is True
+    assert merge_login_advisory(True, False, "invalid", True, False) is True
+    assert merge_login_advisory(False, False, "repeated_invalid", True, False) is True

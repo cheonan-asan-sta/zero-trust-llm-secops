@@ -8,6 +8,7 @@ import logging
 import os
 import re
 import time
+from bisect import bisect_left
 from collections import defaultdict
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -107,6 +108,44 @@ def match_outcome(access, auth, errors):
     return None
 
 
+def prior_invalid_counts(access_rows, auth_rows, errors, captured):
+    """Count only earlier completed, matching known-account password failures."""
+    completions = defaultdict(list)
+    attempts = []
+    for request_id, rows in access_rows.items():
+        app = auth_rows.get(request_id, ())
+        if len(rows) != 1 or len(app) != 1:
+            continue
+        access = rows[0]
+        key = app[0].get("account_key")
+        start, end = access.get("start_ms"), access.get("end_ms")
+        if (
+            not isinstance(key, str)
+            or not re.fullmatch(r"[a-f0-9]{64}", key)
+            or access.get("method") != "POST"
+            or access.get("route") != TARGET
+            or type(start) is not int
+            or type(end) is not int
+            or not 0 <= end - start <= 10_000
+            or match_outcome(access, app, errors.get(request_id, ())) != "invalid"
+        ):
+            continue
+        prior_digest = captured.get(f"wp-login-{request_id}")
+        if prior_digest is not None and prior_digest != digest(access):
+            raise SpoolConflict("WordPress access capture changed after delivery")
+        completions[key].append(end)
+        attempts.append((request_id, key, start))
+    for values in completions.values():
+        values.sort()
+    result = {}
+    for request_id, key, start in attempts:
+        times = completions[key]
+        prior = bisect_left(times, start) - bisect_left(times, start - 60_000)
+        if prior >= 2:
+            result[request_id] = min(prior, 100)
+    return result
+
+
 def create_event(access):
     # Only origin-bound technical identities are recorded, never submitted usernames or cookies.
     return SecurityEvent.model_validate(
@@ -132,7 +171,7 @@ def create_event(access):
     )
 
 
-def sign_evidence(signing_key, event, access, auth, errors, outcome):
+def sign_evidence(signing_key, event, access, auth, errors, outcome, *, prior_failures=None):
     issued = datetime.fromtimestamp(access["end_ms"] / 1000, UTC)
     proof = WordPressLoginEvidence(
         request_id=access["request_id"],
@@ -140,6 +179,7 @@ def sign_evidence(signing_key, event, access, auth, errors, outcome):
         records_sha256=digest([access, auth, errors]),
         http_status=access["status"],
         outcome=outcome,
+        prior_failures_60s=prior_failures,
         issued_at=issued,
         expires_at=issued + timedelta(seconds=30),
         signature="A" * 86,
@@ -194,6 +234,7 @@ class WordPressLoginCollector(LoginQueueDelivery):
         captured = self.spool.wordpress_capture_digests(
             [f"wp-login-{request_id}" for request_id in access_rows]
         )
+        failure_counts = prior_invalid_counts(access_rows, auth_rows, errors, captured)
         queued = 0
         batch = []
         for request_id, matches in access_rows.items():
@@ -226,7 +267,15 @@ class WordPressLoginCollector(LoginQueueDelivery):
                 continue
             event = create_event(access)
             proof = (
-                sign_evidence(self.signing_key, event, access, auth, fault, outcome)
+                sign_evidence(
+                    self.signing_key,
+                    event,
+                    access,
+                    auth,
+                    fault,
+                    outcome,
+                    prior_failures=failure_counts.get(request_id),
+                )
                 if outcome
                 else None
             )

@@ -86,7 +86,7 @@ def evidence_review(proof, event, authority, now):
     if now >= proof.expires_at:
         return WordPressLoginReview(disposition="review", evidence_state="expired")
     return WordPressLoginReview(
-        disposition=proof.outcome,
+        disposition="repeated_invalid" if proof.prior_failures_60s is not None else proof.outcome,
         evidence_state="verified",
         request_id=proof.request_id,
         source_digest_sha256=source,

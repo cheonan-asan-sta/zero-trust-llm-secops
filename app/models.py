@@ -1159,7 +1159,7 @@ class VerifiedReviewControls(StrictModel):
 
 
 class WordPressLoginReview(StrictModel):
-    disposition: Literal["review", "policy_denied", "service_fault_after_authentication", "accepted", "invalid"]
+    disposition: Literal["review", "policy_denied", "service_fault_after_authentication", "accepted", "invalid", "repeated_invalid"]
     evidence_state: Literal["missing", "expired", "verified"]
     request_id: str | None = Field(default=None, pattern=r"^[a-f0-9]{32}$")
     source_digest_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
@@ -1301,7 +1301,7 @@ class AnalysisResult(StrictModel):
             or self.delayed_login_review is not None
             or self.verification_context is not None
             or (
-                self.wordpress_login_review.disposition in {"review", "policy_denied"}
+                self.wordpress_login_review.disposition in {"review", "policy_denied", "repeated_invalid"}
                 and not self.policy_decision.requires_human_review
             )
         ):
