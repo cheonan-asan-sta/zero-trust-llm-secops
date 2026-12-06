@@ -40,6 +40,14 @@
     "provider_calls": 0,
     "sender_reopened_existing_queue": true
   },
+  "api_security_audit_regression": {
+    "linux_passed": 209,
+    "windows_passed": 209
+  },
+  "application_recovery": {
+    "linux_frozen_source_passed": 51,
+    "windows_passed": 51
+  },
   "cases": {
     "normal_login": {
       "auth": "accepted",
@@ -195,7 +203,16 @@
     }
   },
   "equal_local_acceptance_runs": 2,
+  "full_repository_suite": {
+    "completed": false,
+    "early_failures_observed": true,
+    "focused_recovery_rerun_passed": true
+  },
   "scope": "local WordPress, loopback FastAPI, SQLite delivery and audit; public dataset not rescored",
+  "targeted_linux_tests": {
+    "passed": 63,
+    "skipped": 0
+  },
   "targeted_windows_tests": {
     "passed": 55,
     "skipped": 8
