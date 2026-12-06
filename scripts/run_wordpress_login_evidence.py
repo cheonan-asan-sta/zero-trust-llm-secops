@@ -139,15 +139,10 @@ def access_only_rows(observed):
     return rows
 
 
-def exercise(site, port, admin, restricted, bridge, *, delivery_check=None):
+def capture_logins(site, port, bridge, submissions):
+    """Send only fixture credentials through the local gateway and retain trusted IDs."""
     base = f"http://127.0.0.1:{port}"
     access_path = site.parent / "zt-login-access.jsonl"
-    cases = {**CASES, "service_fault_before_auth": FAULT_WITHOUT_AUTH}
-    credentials = {
-        "admin": ("fixture_admin", admin),
-        "restricted": ("fixture_restricted", restricted),
-        "typo": ("fixture_admin", token_hex(16)),
-    }
     fault = ""
 
     class Gateway(BaseHTTPRequestHandler):
@@ -203,8 +198,7 @@ def exercise(site, port, admin, restricted, bridge, *, delivery_check=None):
             with httpx.Client(
                 base_url=f"http://127.0.0.1:{server.server_port}", timeout=10, trust_env=False
             ) as client:
-                for name, (kind, fault, status, _) in cases.items():
-                    actor, password = credentials[kind]
+                for name, actor, password, fault, status in submissions:
                     response = client.post(
                         TARGET,
                         data={"log": actor, "pwd": password},
@@ -223,6 +217,26 @@ def exercise(site, port, admin, restricted, bridge, *, delivery_check=None):
         finally:
             server.shutdown()
             thread.join(10)
+    return observed
+
+
+def exercise(site, port, admin, restricted, bridge, *, delivery_check=None):
+    access_path = site.parent / "zt-login-access.jsonl"
+    cases = {**CASES, "service_fault_before_auth": FAULT_WITHOUT_AUTH}
+    credentials = {
+        "admin": ("fixture_admin", admin),
+        "restricted": ("fixture_restricted", restricted),
+        "typo": ("fixture_admin", token_hex(16)),
+    }
+    observed = capture_logins(
+        site,
+        port,
+        bridge,
+        (
+            (name, *credentials[kind], fault, status)
+            for name, (kind, fault, status, _) in cases.items()
+        ),
+    )
     access = events_by_id(
         json.loads(line) for line in access_path.read_text(encoding="utf-8").splitlines()
     )
@@ -296,7 +310,9 @@ def exercise(site, port, admin, restricted, bridge, *, delivery_check=None):
     }
 
 
-def run_fixture(package, helper, xampp, *, delivery_check=None):
+def run_fixture(
+    package, helper, xampp, *, delivery_check=None, local_exercise=None, setup_extra=None
+):
     if fingerprint(helper) != HELPER_SHA:
         raise ValueError("unexpected fixture helper")
     runner = fixture_helper(helper)
@@ -309,19 +325,25 @@ def run_fixture(package, helper, xampp, *, delivery_check=None):
         site = path
         (site / "zt-login.php").write_bytes(PLUGIN.read_bytes())
         runner.PLUGIN += "\nrequire dirname(__DIR__, 2).'/zt-login.php';\n"
+        if setup_extra is not None:
+            setup_extra(site)
 
     report = runner.collect(
         package,
         xampp,
         "twentytwentythree",
         setup_site=setup,
-        admin_visit=lambda port, secret: exercise(
-            site,
-            port,
-            secret,
-            restricted,
-            bridge,
-            delivery_check=delivery_check,
+        admin_visit=lambda port, secret: (
+            local_exercise(site, port, bridge)
+            if local_exercise
+            else exercise(
+                site,
+                port,
+                secret,
+                restricted,
+                bridge,
+                delivery_check=delivery_check,
+            )
         ),
     )
     return report

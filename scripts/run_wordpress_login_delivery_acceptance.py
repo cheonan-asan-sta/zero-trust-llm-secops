@@ -79,7 +79,7 @@ def wait_healthy(client):
     raise RuntimeError("local WordPress analysis API did not become ready")
 
 
-def run_delivery(root, observed):
+def delivery_environment(root):
     port = local_port()
     key = Ed25519PrivateKey.generate()
     api_key = token_hex(24)
@@ -127,6 +127,11 @@ def run_delivery(root, observed):
         root / "zt-login-php-error.log",
     )
     queue = root / "wordpress-queue.sqlite3"
+    return port, key, api_key, origin, audit, env, sources, queue
+
+
+def run_delivery(root, observed):
+    port, key, api_key, origin, audit, env, sources, queue = delivery_environment(root)
     retry = LoginRetryPolicy(base_delay=0.1, max_delay=1, success_interval=0)
     with httpx.Client(
         base_url=origin, headers={"X-API-Key": api_key}, timeout=3, trust_env=False
