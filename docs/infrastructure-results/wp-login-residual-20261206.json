@@ -1,0 +1,151 @@
+{
+  "artifact_sha256": {
+    "choice.json": "297303597e11e7d80143866b251f1da31168d778eafac5552dfda395f7c6ef24",
+    "development.json": "5081ef7b25ae88edf2260be723ba0d4995c01a8635c3734d0aa37ad846b5a49e",
+    "holdout.json": "9c87b3cb5223d822cf84c118bad7f6b74a13b3b18f9ad6bf41b1395d8caf3fb5",
+    "seal.json": "88dcff9dcd01060d9430ae11b59ac4f73e999d29a6da2dae79d4e0cfe950bf0d"
+  },
+  "choice": {
+    "development": "5081ef7b25ae88edf2260be723ba0d4995c01a8635c3734d0aa37ad846b5a49e",
+    "seal": "88dcff9dcd01060d9430ae11b59ac4f73e999d29a6da2dae79d4e0cfe950bf0d",
+    "selected": []
+  },
+  "development": {
+    "after": {
+      "accuracy": 0.7544841518311521,
+      "f1": 0.00390984360625575,
+      "false_positive_rate": 0.2453384912959381,
+      "fn": 152,
+      "fp": 95130,
+      "inference_errors": 0,
+      "population": 388089,
+      "precision": 0.0019618745869047494,
+      "recall": 0.551622418879056,
+      "tn": 292620,
+      "tp": 187
+    },
+    "before": {
+      "accuracy": 0.7544841518311521,
+      "f1": 0.00390984360625575,
+      "false_positive_rate": 0.2453384912959381,
+      "fn": 152,
+      "fp": 95130,
+      "inference_errors": 0,
+      "population": 388089,
+      "precision": 0.0019618745869047494,
+      "recall": 0.551622418879056,
+      "tn": 292620,
+      "tp": 187
+    },
+    "candidates": {
+      "three_prior_distinct_denied_routes": {
+        "matched": 71,
+        "unmatched": 1877
+      },
+      "two_prior_alerts_with_request_evidence": {
+        "matched": 14,
+        "unmatched": 24
+      }
+    },
+    "login_5xx": {
+      "alert_unmatched": 7964,
+      "form_visit_unmatched": 275,
+      "unmatched": 19802
+    },
+    "lost_existing_detections": 0,
+    "missed_request_groups": {
+      "GET_2xx": 148,
+      "GET_4xx": 4
+    },
+    "new_false_positives": 0,
+    "provider_calls": 0,
+    "recovered_threats": 0,
+    "requests_replayed": 0,
+    "selected": [],
+    "targets": {
+      "f1": false,
+      "false_positive_rate": false,
+      "precision": false,
+      "recall": false
+    }
+  },
+  "development_both_temporal_candidates": {
+    "matched": 14,
+    "unmatched": 24
+  },
+  "goals_required": {
+    "additional_tp_for_recall": 298,
+    "max_fp_for_fpr": 34070,
+    "max_fp_for_precision_even_with_perfect_recall": 39
+  },
+  "holdout": {
+    "after": {
+      "accuracy": 0.5289422415852963,
+      "f1": 0.002613421564762883,
+      "false_positive_rate": 0.47108875234255876,
+      "fn": 335,
+      "fp": 321006,
+      "inference_errors": 1,
+      "population": 682169,
+      "precision": 0.0013097841811671078,
+      "recall": 0.5568783068783069,
+      "tn": 360407,
+      "tp": 421
+    },
+    "before": {
+      "accuracy": 0.5289422415852963,
+      "f1": 0.002613421564762883,
+      "false_positive_rate": 0.47108875234255876,
+      "fn": 335,
+      "fp": 321006,
+      "inference_errors": 1,
+      "population": 682169,
+      "precision": 0.0013097841811671078,
+      "recall": 0.5568783068783069,
+      "tn": 360407,
+      "tp": 421
+    },
+    "candidates": {
+      "three_prior_distinct_denied_routes": {
+        "matched": 2,
+        "unmatched": 1236
+      },
+      "two_prior_alerts_with_request_evidence": {
+        "unmatched": 18
+      }
+    },
+    "login_5xx": {
+      "alert_unmatched": 9981,
+      "form_visit_unmatched": 2393,
+      "unmatched": 17157
+    },
+    "lost_existing_detections": 0,
+    "missed_request_groups": {
+      "GET_2xx": 302,
+      "GET_3xx": 16,
+      "GET_4xx": 15,
+      "GET_5xx": 2
+    },
+    "new_false_positives": 0,
+    "provider_calls": 0,
+    "recovered_threats": 0,
+    "requests_replayed": 0,
+    "selected": [],
+    "targets": {
+      "f1": false,
+      "false_positive_rate": false,
+      "precision": false,
+      "recall": false
+    }
+  },
+  "regression_tests_passed": 29,
+  "source": "https://zenodo.org/records/20001206",
+  "source_auth_log_inventory": {
+    "files": 5,
+    "known_system_service_rows": 3111078,
+    "request_or_trace_ids": 0,
+    "rows": 3111108,
+    "wordpress_login_paths": 0
+  },
+  "source_sha256": "4e0aa82b126ef687a967b1086f449dd4b0aaf78774197bbc4b2082a944878dcf"
+}
