@@ -9,6 +9,7 @@ from app.analyzers.hybrid import HybridAnalyzer
 from app.analyzers.openai_analyzer import OpenAIAnalyzer
 from app.config import Settings
 from app.grounded_prompting import (
+    OBSERVED_REMOTE_CREDENTIAL_ANOMALY,
     evidence_catalog,
     exception_context,
     grounded_input,
@@ -212,6 +213,28 @@ def test_matching_business_scope_does_not_remove_independent_compromise_observat
     assert payload["exception_context"]["matches_event_context"]
     assert payload["evidence_catalog"]["device.security_posture"] == "compromised"
     assert payload["exception_context"]["issuer_authority_verified"] is False
+
+
+@pytest.mark.parametrize("change", [None, "low_rate", "one_failure", "two_resources", "matching_scope"])
+def test_remote_credential_review_requires_coobserved_signals_and_no_matching_scope(change):
+    event = approved_event()
+    event.action = "REMOTE_ACCESS"
+    event.network.access_method = "vpn"
+    event.resource.sensitivity = "high"
+    event.auth_context.authentication_result, event.auth_context.mfa = "success", "success"
+    event.auth_context.failed_attempts = 2
+    event.behavior.request_rate = "high"
+    event.behavior.distinct_resources_10m = 3
+    event.behavior.policy_exception.scope.actions = ["REMOTE_ACCESS"]
+    event.behavior.policy_exception_approved = change == "matching_scope"
+    if change == "low_rate":
+        event.behavior.request_rate = "normal"
+    if change == "one_failure":
+        event.auth_context.failed_attempts = 1
+    if change == "two_resources":
+        event.behavior.distinct_resources_10m = 2
+    instructions = grounded_system_instructions(event, None)
+    assert (instructions == OBSERVED_REMOTE_CREDENTIAL_ANOMALY) is (change is None)
 
 
 @pytest.mark.parametrize(
