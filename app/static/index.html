@@ -13,6 +13,7 @@
   <script defer="" src="/static/dashboard.js">
   </script>
   <script defer="" src="/static/dashboard-login-queue.js"></script>
+  <script defer="" src="/static/dashboard-serim-studio.js"></script>
   <script defer="" src="/static/dashboard-portal-activity.js"></script>
   <script defer="" src="/static/dashboard-operations.js"></script>
  </head>
@@ -565,6 +566,94 @@
      </div>
     </section>
     <section aria-label="업무 포털 기록" data-view="portal-activity" hidden>
+     <article class="card studio" id="studio" hidden aria-labelledby="studioTitle">
+      <header>
+       <div class="studio-heading">
+        <p class="studio-kicker"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 3 6v5c0 6 4 9 9 11 5-2 9-5 9-11V6L12 2ZM8 12l3 3 5-6"/></svg>문서 접근 추적<span>로컬 시연</span></p>
+        <h2 id="studioTitle">최근 승인 기록</h2>
+       </div>
+       <div class="studio-tools">
+        <span id="studioSync"></span>
+        <button id="studioFocus" class="button secondary" aria-pressed="false" type="button">집중 보기</button>
+       </div>
+      </header>
+      <div class="studio-case">
+       <svg class="studio-emblem" aria-hidden="true" viewBox="0 0 48 48">
+        <path d="M24 4 8 10v10q0 16 16 24 16-8 16-24V10Z"/>
+        <path class="pending-mark" d="M24 15v9l6 3"/>
+        <path class="accept-mark" d="m16 23 6 6 11-13"/>
+        <path class="block-mark" d="M18 17l12 12m-12 0 12-12"/>
+       </svg>
+       <div aria-live="polite"><strong id="studioVerdict"></strong><p id="studioHint"></p></div>
+       <button class="button" id="studioTrigger" type="button" hidden>기기 위험 신호 보내기</button>
+      </div>
+      <ol id="studioSteps" aria-label="문서 처리 순서"></ol>
+      <div id="studioPolicy" hidden></div>
+      <form id="studioCompare" hidden>
+       <label for="studioReference">직원 화면에서 복사한 ID</label>
+       <div><input id="studioReference" aria-describedby="studioMatch" required autocomplete="off" spellcheck="false" maxlength="32" pattern="[0-9a-fA-F]{32}" placeholder="직원 화면의 32자리 ID를 붙여넣으세요">
+        <button class="button" type="submit">기록 대조</button></div>
+       <output id="studioMatch" role="status"></output>
+      </form>
+      <div class="studio-actions">
+       <span id="studioNote">승인·다운로드는 포털의 실제 기록입니다. 기기 상태와 추가 인증은 시연용 조건입니다.</span>
+       <button class="button" id="studioAsk" type="button" hidden>OpenAI 설명 요청 · 유료</button>
+      </div>
+      <p id="studioMessage" role="status"></p>
+      <div id="studioReview" hidden></div>
+      <details id="studioEvidence" hidden>
+       <summary>접근 판단 근거 · 사용자와 기기, 문서 범위</summary>
+       <div class="studio-example-head"><h3 id="studioPerson"></h3>
+        <p id="studioScope"></p></div>
+       <div class="studio-samples">
+        <div><span>첫 평가 · 정상 기기</span><strong>열람 허용</strong>
+         <p>로그인과 추가 인증에 성공한 직원이 승인된 문서 한 건을 요청했습니다.</p>
+         <small id="studioBefore"></small></div>
+        <div><span>재평가 · 기기 침해 신호</span><strong>기존 허가 회수</strong>
+         <p id="studioCause"></p>
+         <small id="studioAfter"></small></div>
+       </div>
+       <p class="studio-separation">승인과 다운로드는 포털 기록입니다. 정책 엔진은 추가 인증과 기기 상태를 모의 조건으로 평가합니다.</p>
+      </details>
+      <details id="studioChannel" hidden>
+       <summary>서비스 간 상호 인증 · mTLS</summary>
+       <div class="studio-example-head"><h3 id="studioProtocol"></h3>
+        <p>두 서비스가 인증서를 서로 확인한 뒤 포털 기록을 주고받습니다.</p></div>
+       <div class="studio-channel">
+        <div><span>관제 서버</span><strong>monitor.serim.test</strong><code id="studioClientCert"></code></div>
+        <span>상호 인증 완료</span>
+        <div><span>포털 중계 서버</span><strong>portal.serim.test</strong><code id="studioServerCert"></code></div>
+       </div>
+       <p class="studio-separation">최근 기록 조회에서 확인한 인증서 지문 앞 12자리입니다. 브라우저 접속과 중계 서버에서 WordPress까지는 로컬 HTTP를 사용합니다.</p>
+      </details>
+      <details id="studioExamples">
+       <summary>LLM의 판단 근거 · 관리 기기와 미등록 기기 비교</summary>
+       <div class="studio-example-head"><h3>로그인과 추가 인증에 성공해도 기기에 따라 권고가 달라집니다.</h3>
+        <p>GPT-5.4-mini 실험 기록 요약 · 2026.11.17 · 현재 요청과 별개의 사례</p></div>
+       <div class="studio-samples">
+        <div><span>관리 기기 · 정상 상태</span><strong>열람 허용 권고</strong>
+         <p>직무에 맞는 내부 문서 한 건을 읽었습니다. 대량 다운로드나 비정상 요청은 없었습니다.</p>
+         <div class="studio-meter"><span>위험도 <b>5</b> / 100</span><meter aria-label="관리 기기 위험도" min="0" max="100" value="5">5</meter></div>
+         <small>ALLOW · f60223d4ef</small></div>
+        <div><span>미등록 기기 · 상태 미확인</span><strong>보류 후 검토 권고</strong>
+         <p>새 기기가 관리 대상에 등록되지 않았으며 보안 상태를 확인할 수 없었습니다.</p>
+         <div class="studio-meter"><span>위험도 <b>55</b> / 100</span><meter aria-label="미등록 기기 위험도" min="0" max="100" value="55">55</meter></div>
+         <small>HOLD_FOR_REVIEW · 9c94e03453</small></div>
+       </div>
+       <p class="studio-separation">LLM은 위험 근거와 조치를 제안합니다. 현재 시연에서는 정책 엔진이 기기 침해 신호에 따라 권한을 회수합니다.</p>
+      </details>
+      <details><summary>별도 시험 기록 보기 · LLM 분석과 서비스 간 통신</summary>
+       <div class="studio-proof">
+        <div><h3>OpenAI 기기 판단 · 기존 개발 평가</h3>
+        <dl class="studio-counts"><div><dt>위협 탐지</dt><dd><strong>28</strong> / 30건</dd></div><div><dt>정상 판정</dt><dd><strong>30</strong> / 30건</dd></div></dl>
+        <small>GPT-5.4-mini · 360건 평가 중 기기 영역 · 2026.12.06</small></div>
+        <div><h3>상호 인증(mTLS) · 별도 로컬 환경</h3>
+        <ol class="studio-hops" aria-label="상호 인증 통신 구간"><li>클라이언트</li><li>NGINX</li><li>인증 브리지</li><li>게이트웨이</li><li>핵심 API</li></ol>
+        <p>게이트웨이 장애 시험 3회 모두 파일 전달이 없었습니다. 복구 후 새 허가로 각 1회 전달했습니다.</p>
+        <small>위 5개 서비스의 통신 시험은 포털과 별도로 진행했습니다.</small></div>
+       </div>
+      </details>
+     </article>
      <article class="card portal-journal">
       <div class="card-heading"><h2>문서 접근과 승인 기록</h2></div>
       <form class="filter-bar" id="portalActivityForm">

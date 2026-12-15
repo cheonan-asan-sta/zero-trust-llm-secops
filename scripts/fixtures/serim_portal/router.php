@@ -11,7 +11,7 @@ if ($path === '/wp-login.php' && $_SERVER['REQUEST_METHOD'] === 'POST') {
     require $root . '/wp-login.php';
     return;
 }
-if ($path !== '/' && $path !== '/_serim/audit') {
+if ($path !== '/' && $path !== '/_serim/audit' && !($path === '/_serim/studio' && getenv('SERIM_STUDIO') === '1')) {
     http_response_code(404);
     exit;
 }
@@ -23,6 +23,9 @@ require __DIR__ . '/accounts.php';
 require __DIR__ . '/ui.php';
 nocache_headers();
 try {
+    if ($path === '/_serim/studio') {
+        serim_studio_signal();
+    }
     if ($path === '/_serim/audit') {
         if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
             status_header(405);
@@ -36,7 +39,11 @@ try {
                 'action' => $row->operation, 'outcome' => $row->outcome, 'recorded_at' => $row->created_at,
             ];
         }, $journal['rows']);
-        wp_send_json(['records' => $result]);
+        $payload = ['records' => $result];
+        if (serim_studio_enabled() && $journal['query'] === '') {
+            $payload['studio'] = ['current' => serim_studio_current()];
+        }
+        wp_send_json($payload);
     }
     serim_dispatch();
 } catch (Throwable $error) {

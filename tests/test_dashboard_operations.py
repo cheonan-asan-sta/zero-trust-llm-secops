@@ -50,6 +50,10 @@ def test_catalog_covers_business_writes_and_matches_actual_contracts():
         ("/analysis/login-delivery", "post"),
         ("/analysis/verified-session/review-status", "post"),
         ("/dashboard/login-queue/approvals", "post"),
+        # The opt-in Serim panel supplies the current approval reference
+        # and confirms the signal. Neither belongs in the generic write form.
+        ("/dashboard/portal-activity/device-risk", "post"),
+        ("/dashboard/portal-activity/advisory", "post"),
         ("/auth/oidc/backchannel-logout", "post"),
     }
     writes = {(path, method) for path, methods in specification.items()

@@ -141,7 +141,9 @@ def start_wordpress(stack, args, state, accounts, bridge, origin):
         SERIM_ORIGIN=origin,
         SERIM_RUN_DIR=str(state / "login-telemetry"),
         SERIM_WP_ROOT=str(wordpress),
+        SERIM_STUDIO="1" if args.studio else "0",
     )
+    env.pop("OPENAI_API_KEY", None)
     output = stack.enter_context((state / "wordpress-service.log").open("wb"))
     opts = {
         "env": env, "stdout": output, "stderr": output,
@@ -273,7 +275,7 @@ def collect_logins(dashboard, key, api_key, sources, queue):
     return finished, worker
 
 
-def handler_class(origin, upstream, bridge, dashboard, access_log):
+def handler_class(origin, upstream, bridge, dashboard, access_log, *, studio=False):
     public_host = urlsplit(origin).netloc
 
     class PortalHandler(BaseHTTPRequestHandler):
@@ -285,10 +287,12 @@ def handler_class(origin, upstream, bridge, dashboard, access_log):
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("X-Frame-Options", "DENY")
             self.send_header("Referrer-Policy", "same-origin")
+            preview = studio and media.startswith("text/html")
             self.send_header(
                 "Content-Security-Policy",
                 "default-src 'none'; style-src 'self'; form-action 'self'; "
-                "frame-ancestors 'none'; base-uri 'none'",
+                "frame-ancestors 'none'; base-uri 'none'"
+                + ("; script-src 'self'; connect-src 'self'" if preview else ""),
             )
             if request_id is not None:
                 self.send_header("X-Request-ID", request_id)
@@ -300,6 +304,8 @@ def handler_class(origin, upstream, bridge, dashboard, access_log):
         def do_GET(self):
             if self.headers.get("Host") != public_host:
                 self.output(400, b"", "text/plain")
+            elif studio and self.path == "/receipt.js":
+                self.output(200, (PORTAL / "receipt.js").read_bytes(), "text/javascript; charset=utf-8")
             elif self.path == "/portal.css":
                 self.output(200, (PORTAL / "portal.css").read_bytes(), "text/css; charset=utf-8")
             elif self.path in ("/monitor", "/monitor/documents"):
@@ -392,7 +398,19 @@ def main():
     parser.add_argument("--port", type=int, default=51956)
     parser.add_argument("--ready", type=Path)
     parser.add_argument("--stop", type=Path)
+    parser.add_argument("--studio", action="store_true", help="Enable local device-risk rehearsal")
+    parser.add_argument("--studio-mtls", action="store_true", help="Mutually authenticate the local control link")
+    parser.add_argument("--studio-openai", action="store_true", help="Allow a manual paid advisory per rehearsal")
+    parser.add_argument("--studio-openai-env", type=Path, help="Local .env file for manual advisory only")
     args = parser.parse_args()
+    if args.studio_mtls and not args.studio:
+        parser.error("--studio-mtls requires --studio")
+    if args.studio_openai_env and not (args.studio_openai and args.studio_openai_env.is_file()):
+        parser.error("--studio-openai-env requires --studio-openai and a local file")
+    if args.studio_openai and not (args.studio and (args.studio_openai_env or os.environ.get("OPENAI_API_KEY"))):
+        parser.error("--studio-openai requires --studio and an OpenAI configuration")
+    if args.studio and args.state.resolve() == Path("runtime/serim-portal").resolve():
+        parser.error("Use a separate --state directory for studio rehearsals")
     args.package, args.xampp = args.package.resolve(), args.xampp.resolve()
     state = args.state.resolve()
     state.mkdir(parents=True, exist_ok=True)
@@ -411,9 +429,32 @@ def main():
         bridge = token_hex(32)
         port, key, api_key, dashboard, env, sources, queue = portal_delivery(state, temp)
         upstream = start_wordpress(stack, args, state, accounts, bridge, origin)
+        if args.studio:
+            # First WordPress bootstrap may exceed the dashboard's normal read
+            # timeout. Do not publish readiness until the journal is usable.
+            warmup = httpx.get(
+                upstream + "/_serim/audit", headers={"X-Fixture-Bridge": bridge},
+                timeout=20, trust_env=False,
+            )
+            if warmup.status_code != 200 or "studio" not in warmup.json():
+                raise RuntimeError("Studio journal failed its startup check")
         profile = temp / "portal-activity.json"
-        write_json(profile, {"backend_port": urlsplit(upstream).port, "tenant_id": TENANT, "bridge": bridge})
+        backend = urlsplit(upstream).port
+        if args.studio_mtls:
+            from scripts.serim_mtls import studio_channel
+
+            backend = stack.enter_context(studio_channel(temp, backend, bridge))
+        write_json(profile, {
+            "mtls": args.studio_mtls,
+            "backend_port": backend, "tenant_id": TENANT, "bridge": bridge,
+            "studio": args.studio, "advisory": args.studio_openai,
+        })
         env["SERIM_PORTAL_ACTIVITY_PROFILE"] = str(profile)
+        env.pop("SERIM_STUDIO_OPENAI_FILE", None)
+        if not args.studio_openai or args.studio_openai_env:
+            env.pop("OPENAI_API_KEY", None)
+        if args.studio_openai_env:
+            env["SERIM_STUDIO_OPENAI_FILE"] = str(args.studio_openai_env.resolve())
         stop_analysis, analysis_worker = supervise_analysis(temp, port, env)
 
         def stop_supervisor():
@@ -430,7 +471,7 @@ def main():
             worker.join(timeout=8)
 
         stack.callback(stop_collector)
-        handler = handler_class(origin, upstream, bridge, dashboard, sources[0])
+        handler = handler_class(origin, upstream, bridge, dashboard, sources[0], studio=args.studio)
         server = stack.enter_context(ThreadingHTTPServer(("127.0.0.1", args.port), handler))
         server.timeout = 0.4
         details = {"portal": origin, "dashboard": dashboard, "dashboard_key": api_key}
