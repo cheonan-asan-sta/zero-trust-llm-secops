@@ -29,10 +29,10 @@
     DENY: "red"
   };
   const colors = {
-    CRITICAL: "#ae3038",
-    HIGH: "#c16b43",
-    MEDIUM: "#c29a42",
-    LOW: "#7b9d8a"
+    CRITICAL: "#831b42",
+    HIGH: "#c73631",
+    MEDIUM: "#b26b05",
+    LOW: "#117554"
   };
   const reviews = {
     PENDING: "검토 대기",
@@ -127,6 +127,48 @@
       hour12: false
     });
   };
+
+  // Compare only successful snapshots of the same unfiltered newest-first list.
+  // The timer belongs to an arrival, not to a DOM node rebuilt by another refresh.
+  function arrivalTracker(idKey, timeKey) {
+    let previous = null;
+    let newest = -Infinity;
+    const deadlines = new Map();
+    function reset() {
+      previous = null;
+      newest = -Infinity;
+      deadlines.clear();
+    }
+    function observe(items) {
+      const now = performance.now();
+      const current = new Set();
+      let high = newest;
+      for (const item of items) {
+        const id = item[idKey], raw = item[timeKey];
+        if (typeof id !== "string" || !id || typeof raw !== "string") continue;
+        const time = Date.parse(timeKey === "recorded_at" ? raw.replace(" ", "T") + "Z" : raw);
+        if (!Number.isFinite(time)) continue;
+        current.add(id);
+        high = Math.max(high, time);
+        if (previous && time >= newest && !previous.has(id)) deadlines.set(id, now + 3000);
+      }
+      for (const [id, until] of deadlines) {
+        if (until <= now || !current.has(id)) deadlines.delete(id);
+      }
+      previous = current;
+      newest = high;
+    }
+    function mark(row, item) {
+      const remaining = (deadlines.get(item[idKey]) || 0) - performance.now();
+      if (remaining <= 0) return;
+      row.classList.add("recent-arrival");
+      setTimeout(() => row.classList.remove("recent-arrival"), remaining);
+    }
+    return {reset, observe, mark};
+  }
+  const recentArrivals = arrivalTracker("analysis_id", "analyzed_at");
+  const auditArrivals = arrivalTracker("analysis_id", "analyzed_at");
+
   const badge = (value, tone = "neutral") => node("span", value, `pill ${tone}`);
   const empty = (message) => node("p", message, "empty");
 
@@ -348,6 +390,83 @@
     return section;
   }
 
+  // A hybrid run may finish entirely on rules. Only label completed model work.
+  function modelReviewed(record) {
+    const route = record.hybrid_routing;
+    return record.analyzer === "openai" || (record.analyzer === "hybrid" &&
+      route?.state === "model_reviewed" && route.fallback_reason == null);
+  }
+
+  function analysisSource(record) {
+    if (modelReviewed(record)) return record.analyzer === "openai" ? "OpenAI · LLM 분석" : "규칙 + LLM 검토";
+    if (record.analyzer === "rule") return "규칙 분석";
+    const route = record.hybrid_routing;
+    if (record.analyzer !== "hybrid" || !route) return "분석 경로 미확인";
+    if (route.state === "rule_only" && route.fallback_reason == null) return "규칙 단독";
+    if (route.state === "rule_fallback" && Object.hasOwn(hybridFallbackReasons, route.fallback_reason))
+      return "규칙으로 전환";
+    return "분석 경로 미확인";
+  }
+
+  const loginOutcomes = {
+    accepted: "로그인 성공", policy_denied: "계정 정책에 따라 로그인 거부",
+    invalid: "인증 실패", repeated_invalid: "인증 실패 반복",
+    service_fault_after_authentication: "인증 후 서비스 오류",
+  };
+
+  function verifiedLogin(item) {
+    const login = item.wordpress_login_review;
+    if (login?.evidence_state !== "verified" || !Object.hasOwn(loginOutcomes, login.disposition)
+        || typeof login.request_id !== "string" || !/^[a-f0-9]{32}$/.test(login.request_id)
+        || item.event_id !== "wp-login-" + login.request_id) return null;
+    return {
+      label: loginOutcomes[login.disposition],
+      tone: login.disposition === "accepted" ? "accepted" :
+        login.disposition === "service_fault_after_authentication" ? "fault" : "blocked",
+    };
+  }
+
+  function analysisSummary(item) {
+    const assessment = item.assessment;
+    const decision = item.policy_decision;
+    const section = node("section", null, "decision-summary");
+    section.setAttribute("aria-label", "위험 분석과 처리 결과");
+    const header = node("div", null, "decision-heading");
+    header.append(node("h3", violations[assessment.violation_type] || "분류 미확정"),
+      badge(assessment.risk_level, tones[assessment.risk_level]));
+    section.append(header, node("p", analysisSource(item), "decision-source"));
+
+    const login = item.wordpress_login_review;
+    if (login) {
+      const verified = verifiedLogin(item);
+      const outcome = node("div", null, "observed-login");
+      const status = verified ? verified.label :
+        login.evidence_state === "expired" ? "근거 만료 · 처리 결과 미확인" : "처리 결과 미확인";
+      outcome.append(node("strong", "WordPress 로그인 결과"), node("span", status));
+      if (verified) {
+        outcome.classList.add(verified.tone);
+        outcome.append(node("code", "요청 ID " + login.request_id));
+      }
+      section.append(outcome);
+    }
+
+    section.append(node("h4", "판단 근거"),
+      node("p", redact(assessment.rationale || "기록된 판단 사유가 없습니다."), "decision-rationale"));
+    if (Array.isArray(assessment.evidence) && assessment.evidence.length) {
+      const list = detailsList("근거 항목", redact(assessment.evidence));
+      list.className = "decision-evidence";
+      section.append(list);
+    }
+    const advice = node("div", null, "decision-advice");
+    advice.append(node("h4", "정책과 대응 제안"),
+      node("strong", actions[decision.action] || "제안 미확인"),
+      node("p", redact(decision.reason)),
+      node("small", decision.mode === "simulation" ?
+        "모의 대응 · 이 제안만으로 계정이나 기기를 차단하지 않습니다." : "실제 조치 여부는 별도 집행 기록에서 확인하세요."));
+    section.append(advice);
+    return section;
+  }
+
   function analysisRouting(record) {
     if (record?.analyzer !== "hybrid" || record.hybrid_routing == null) return null;
     const route = record.hybrid_routing;
@@ -453,7 +572,8 @@
     const citations = Array.isArray(record.assessment?.evidence) ? record.assessment.evidence.filter((path) => typeof path === "string" && path.startsWith("verified_session.")).slice(0, 20) : [];
     if (citations.length) {
       const details = node("details");
-      details.append(node("summary", "LLM이 인용한 검증 근거"));
+      details.append(node("summary", modelReviewed(record) ?
+        "LLM이 인용한 검증 근거" : "분석에 인용된 검증 근거"));
       const list = node("dl", null, "evidence-citations");
       citations.forEach((path) => {
         let value = context;
@@ -540,6 +660,7 @@
       }
       body.replaceChildren();
       if (type === "log") {
+        body.append(analysisSummary(item));
         body.append(fields([
           ["이벤트 ID", item.event_id],
           ...(replay ? [["분석 ID", item.analysis_id]] : []),
@@ -550,7 +671,6 @@
           ["테넌트", item.tenant_id]
         ]));
         if (replay) void showReplayReview(body, item, epoch, sequence);
-        body.append(detailsList("판단 근거", [item.assessment.rationale, ...item.assessment.evidence]), detailsList("정책과 대응 제안", [item.policy_decision.reason, `제안: ${item.policy_decision.action} / 실행 모드: ${item.policy_decision.mode}`, "이 분석 제안만으로 외부 계정이나 기기를 차단하지 않습니다."]));
         const routing = analysisRouting(item);
         if (routing) body.append(routing);
         const evidence = analysisEvidence(item);
@@ -633,9 +753,13 @@
       const risk = node("td");
       risk.append(badge(record.assessment.risk_level, tones[record.assessment.risk_level]));
       const event = node("td");
-      event.append(node("strong", violations[record.assessment.violation_type] || record.assessment.violation_type, "event-title"), node("span", record.event_id, "event-id mono"));
+      const observed = verifiedLogin(record);
+      if (observed) event.append(node("span", observed.label, "login-result " + observed.tone));
+      event.append(node("strong", violations[record.assessment.violation_type] || record.assessment.violation_type, "event-title"),
+        node("span", record.event_id, "event-id mono"));
       const action = node("td");
-      action.append(node("span", actions[record.policy_decision.action] || record.policy_decision.action), node("span", reviews[record.review_status] || record.review_status, "event-id"));
+      action.append(node("span", actions[record.policy_decision.action] || record.policy_decision.action), node("span", reviews[record.review_status] || record.review_status,
+        record.review_status === "PENDING" ? "event-id review-pending" : "event-id"));
       const detail = node("td");
       detail.append(rowButton(record, "log"));
       const analyzer = node("td", record.analyzer, "mono");
@@ -643,6 +767,9 @@
         analyzer.append(node("span", "규칙 전환", "event-id"));
       }
       row.append(risk, event, analyzer, action, timestampCell(record.analyzed_at), detail);
+      if (id === "recentLogs") recentArrivals.mark(row, record);
+      else if (state.audit.index === 0 && !Object.values(auditServerFilters()).some(Boolean))
+        auditArrivals.mark(row, record);
       target.append(row);
     });
   }
@@ -813,6 +940,7 @@
       if (page.next_cursor) history[index + 1] = page.next_cursor;
       audit.cursors = history.slice(0, index + (page.next_cursor ? 2 : 1));
       audit.page = page; audit.index = index; audit.identity = before; audit.scope = scope;
+      if (index === 0 && !cursor && !Object.values(filters).some(Boolean)) auditArrivals.observe(page.items);
       if (exporting) {
         if (localFilter === JSON.stringify([$("logSearch").value, $("analyzerFilter").value])) exportAuditPage();
         else notify("검색 조건이 변경됐습니다. 현재 결과를 확인한 뒤 다시 저장하세요.");
@@ -1230,6 +1358,7 @@
           delete state.data[key];
           state.errors[key] = error;
         } else {
+          if (key === "logs") recentArrivals.observe(value);
           state.data[key] = value;
           delete state.errors[key];
         }
@@ -1301,6 +1430,8 @@
 
   function clearIdentityBoundViews() {
     state.epoch++;
+    recentArrivals.reset();
+    auditArrivals.reset();
     state.controllers.forEach((controller) => controller.abort());
     state.data = {};
     sessionView.reset();
@@ -1530,7 +1661,7 @@
   $("demoAccess").addEventListener("click", () => runDemo("access"));
   $("demoCompromise").addEventListener("click", () => runDemo("compromise"));
   const tick = () => text("clock", `${new Date().toLocaleDateString("ko-KR")} ${date(Date.now())}`);
-  window.dashboardContext = {request, node, redact, rawPanel, downloadJson, analysisEvidence, analysisRouting, refresh, notify, errorLabel,
+  window.dashboardContext = {request, arrivalTracker, node, redact, rawPanel, downloadJson, analysisEvidence, analysisRouting, refresh, notify, errorLabel,
     readReviewObservation, sameReviewIdentity,
     openRecordedAnalysis: (record) => showRecord(record, "log", {expectedAnalysisId: record.analysis_id}),
     openReplayAnalysis: (record) => showRecord(record, "log", {replay: true}),

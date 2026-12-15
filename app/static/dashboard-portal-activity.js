@@ -23,11 +23,13 @@
     "declined", "approval_missing", "approval_expired", "approval_revoked",
     "session_required", "file_rejected", "operator_required", "document_missing", "account_suspended"
   ]);
+  const arrivals = context.arrivalTracker("request_id", "recorded_at");
   let running;
   let applied = "";
   let checkedEpoch;
 
   function reset() {
+    arrivals.reset();
     if (running) running.abort();
     running = null;
     input.value = "";
@@ -61,12 +63,18 @@
       if (!Array.isArray(data.records)) throw new Error("Invalid portal activity response");
       link.hidden = false;
       checkedEpoch = epoch;
+      if (!applied) arrivals.observe(data.records);
       for (const item of data.records) {
         const row = document.createElement("tr");
         const condition = context.node("span", outcomes[item.outcome] || item.outcome,
-          refusals.has(item.outcome) ? "badge red" : "badge teal");
+          refusals.has(item.outcome) ? "badge red" :
+            ["pending", "already_pending"].includes(item.outcome) ? "badge amber" :
+            ["allowed", "approved", "account_restored"].includes(item.outcome) ? "badge teal" : "badge neutral");
         const cell = document.createElement("td");
         cell.append(condition);
+        if (item.action === "download" && refusals.has(item.outcome)) {
+          cell.append(context.node("span", "접근 거부", "access-refusal"));
+        }
         const target = item.document_id ? "문서 #" + item.document_id
           : item.subject_id ? "계정 #" + item.subject_id : "—";
         row.append(context.node("td", actions[item.action] || item.action),
@@ -74,6 +82,7 @@
           cell,
           context.node("td", item.request_id, "mono"),
           context.node("td", item.recorded_at));
+        if (!applied) arrivals.mark(row, item);
         tbody.append(row);
       }
       notice.textContent = data.records.length

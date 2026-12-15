@@ -256,6 +256,7 @@ def run(args, directory, report):
                 return page.locator(".analysis-evidence")
 
             evidence = open_evidence()
+            expect(page.locator("#detailBody .decision-source")).to_have_text("OpenAI · LLM 분석")
             expect(evidence).to_contain_text("분석 시점의 검증 근거")
             expect(evidence).to_contain_text("현재 접근 허용은 자원 요청에서 별도로 판단")
             expect(evidence).to_contain_text("OIDC / 세션 요청자와 일치")
@@ -344,6 +345,37 @@ def run(args, directory, report):
             expect(evidence).to_contain_text("LLM 조회 이력의 형식을 확인할 수 없습니다")
             check("malformed_optional_trace_never_becomes_verified_usage")
             page.locator("#closeDetail").click()
+            for route_state, fallback, source in (
+                ("rule_only", None, "규칙 단독"),
+                ("rule_fallback", "timeout", "규칙으로 전환"),
+                ("model_reviewed", None, "규칙 + LLM 검토"),
+                ("model_reviewed", "timeout", "분석 경로 미확인"),
+            ):
+                routed = copy.deepcopy(evidence_record)
+                routed.pop("llm_trace", None)
+                routed["analyzer"] = "hybrid"
+                routed["hybrid_routing"] = {"state": route_state, "fallback_reason": fallback}
+                active_evidence["record"] = routed
+                open_evidence()
+                expect(page.locator("#detailBody .decision-source")).to_have_text(source)
+                label = "LLM이 인용한 검증 근거" if source == "규칙 + LLM 검토" else "분석에 인용된 검증 근거"
+                expect(page.locator("#detailBody").get_by_text(label, exact=True)).to_be_visible()
+                page.locator("#closeDetail").click()
+            check("analysis_label_requires_completed_model_review")
+
+            # An unrelated request cannot establish this event's login outcome.
+            unrelated = copy.deepcopy(evidence_record)
+            unrelated["wordpress_login_review"] = {
+                "disposition": "accepted", "evidence_state": "verified", "request_id": "a" * 32,
+            }
+            active_evidence["record"] = unrelated
+            open_evidence()
+            expect(page.locator("#logRows .login-result")).to_have_count(0)
+            expect(page.locator("#detailBody .observed-login")).to_contain_text("처리 결과 미확인")
+            expect(page.locator("#detailBody .observed-login code")).to_have_count(0)
+            page.locator("#closeDetail").click()
+            check("other_request_cannot_label_login_result")
+
             page.unroute(logs_pattern)
             page.unroute("**/results/verified-evidence-fixture")
 
@@ -443,6 +475,14 @@ def run(args, directory, report):
             expect(page.locator("#metricTotal")).to_have_text("25", timeout=15000)
             expect(page.locator("#recentLogs")).to_contain_text("demo-auto-refresh-event")
             check("automatic_refresh_displays_new_server_records")
+            arrivals = page.locator("#recentLogs tr.recent-arrival")
+            expect(arrivals).to_have_count(1)
+            expect(arrivals).to_contain_text("demo-auto-refresh-event")
+            expect(arrivals).to_have_count(0, timeout=5500)
+            page.locator("#refresh").click()
+            expect(page.locator("#refresh")).to_be_enabled()
+            expect(arrivals).to_have_count(0)
+            check("new_log_highlight_clears_without_repeating")
             check("no_browser_script_errors", not errors)
             check("no_external_browser_requests", not external)
             browser.close()

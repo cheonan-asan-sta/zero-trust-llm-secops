@@ -189,10 +189,21 @@ def verify(options):
         grant = operator.get_by_role("region", name="현재 승인").get_by_role("listitem").filter(
             has_text=RESTRICTED,
         ).filter(has_text="운영팀 직원")
+        operator_queue(stale, origin)
+        stale_grant = stale.get_by_role("region", name="현재 승인").get_by_role("listitem").filter(
+            has_text=RESTRICTED,
+        ).filter(has_text="운영팀 직원")
+        expect(stale_grant.get_by_role("button", name="승인 회수")).to_be_visible()
         grant.get_by_role("button", name="승인 회수").click()
         expect(grant.get_by_text("회수됨", exact=True)).to_be_visible()
+        expect(operator.get_by_role("status")).to_contain_text("승인을 회수했습니다")
+        stale_grant.get_by_role("button", name="승인 회수").click()
+        expect(stale.get_by_role("status")).to_contain_text("회수할 유효한 승인이 없습니다")
+        results["stale_revocation_shows_no_active_approval"] = True
         revoked = staff.request.get(restricted_url)
         assert revoked.status == 403 and "주소 변경" not in revoked.text()
+        assert "승인을 회수했습니다" in revoked.text()
+        assert revoked.headers["x-request-id"] in revoked.text()
         assert "content-disposition" not in revoked.headers
         assert document_cookie(staff) == cookie
         results["approval_bound_to_employee_and_revocation_enforced"] = True
@@ -217,16 +228,39 @@ def verify(options):
         log_row = dashboard.locator("#logRows tr").filter(has_text=f"wp-login-{blocked}")
         expect(log_row.get_by_text("검토 대기")).to_be_visible(timeout=30_000)
         results["actual_login_denial_visible_in_secops"] = True
+        expect(log_row.locator(".login-result")).to_contain_text("로그인 거부")
+        log_row.get_by_role("button").first.click()
+        expect(dashboard.locator("#detailBody .decision-source")).to_have_text("규칙 분석")
+        login_result = dashboard.locator("#detailBody .observed-login")
+        expect(login_result).to_contain_text("로그인 거부")
+        expect(login_result).to_contain_text(blocked)
+        dashboard.locator("#closeDetail").click()
+        results["verified_login_result_separate_from_analysis"] = True
 
         activity = ready["dashboard"] + "/dashboard/portal-activity"
         assert dashboard.request.get(activity).status == 401
         dashboard.get_by_role("link", name="업무 포털 기록").click()
+        dashboard.locator("#autoRefresh").uncheck()
+        activity_rows = dashboard.locator("#portalActivityRows tr")
+        expect(activity_rows.filter(has_text=revoked.headers["x-request-id"])).to_be_visible()
+        highlights = dashboard.locator("#portalActivityRows tr.recent-arrival")
+        expect(highlights).to_have_count(0)
+        repeated = staff.request.get(restricted_url)
+        assert repeated.status == 403
+        dashboard.locator("#refresh").click()
+        expect(highlights).to_contain_text(repeated.headers["x-request-id"])
+        expect(highlights).to_have_count(0, timeout=5500)
+        dashboard.locator("#refresh").click()
+        expect(activity_rows.filter(has_text=repeated.headers["x-request-id"])).to_be_visible()
+        expect(highlights).to_have_count(0)
+        results["new_activity_highlight_expires_once"] = True
         dashboard.get_by_label("요청 ID").fill(revoked.headers["x-request-id"])
         dashboard.get_by_role("button", name="포털 기록 조회").click()
         row = dashboard.locator("#portalActivityRows tr")
         expect(row).to_have_count(1)
         expect(row).to_contain_text(revoked.headers["x-request-id"])
         expect(row).to_contain_text("승인 회수")
+        expect(row).to_contain_text("접근 거부")
         if options.output:
             dashboard.screenshot(path=options.output.parent / "workflow-secops.png")
         results["same_document_denial_in_audit_and_secops"] = True
@@ -242,7 +276,9 @@ def verify(options):
         private = operator.get_by_role("link", name=f"{private_title} 다운로드")
         private_url = origin + private.get_attribute("href")
         assert operator.request.get(private_url).body() == content
-        assert staff.request.get(private_url).status == 403
+        missing = staff.request.get(private_url)
+        assert missing.status == 403 and "승인이 필요합니다" in missing.text()
+        assert missing.headers["x-request-id"] in missing.text()
         assert dispatch.request.get(private_url).status == 403
         results["new_restricted_upload_respects_approval"] = True
 
