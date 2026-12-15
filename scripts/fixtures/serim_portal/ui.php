@@ -57,6 +57,9 @@ function serim_render(string $view, array $values = []): void {
 <meta name="site-kind" content="software">
 <title><?= esc_html($title) ?> | 세림로지스</title>
 <link rel="stylesheet" href="/portal.css">
+<?php if (serim_studio_enabled() && $view === 'workspace' && !$operator): ?>
+<script defer src="/receipt.js"></script>
+<?php endif; ?>
 </head>
 <body data-screen="<?= esc_attr($view) ?>">
 <header class="topbar"><div class="frame top">
@@ -145,7 +148,9 @@ function serim_render(string $view, array $values = []): void {
 <?php if ($approval_required): ?>
 <a href="/?view=request&amp;id=<?= (int) $doc->id ?>" class="button request-button" aria-label="<?= esc_attr($doc->title . ' 승인 요청') ?>">승인 요청</a>
 <?php endif; ?>
-<a href="/?view=download&amp;id=<?= (int) $doc->id ?>" class="button secondary" aria-label="<?= esc_attr($doc->title . ' 다운로드') ?>"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>다운로드</a></li>
+<?php $sample = serim_studio_enabled() && !$operator && $doc->compartment === 'restricted'
+    && (int) $doc->current_approval === 1 && $doc->filename === 'dispatch-policy.txt'; ?>
+<a <?= $sample ? 'data-receipt="sample"' : '' ?> href="/?view=download&amp;id=<?= (int) $doc->id ?>" class="button secondary" aria-label="<?= esc_attr($doc->title . ' 다운로드') ?>"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>다운로드</a></li>
 <?php endforeach; ?>
 </ul><?php if ($values['next']): ?><div class="panel-footer"><a class="button secondary" href="<?= esc_url($values['next']) ?>">이전 문서 더 보기</a></div><?php endif; ?></section>
 <?php if ($values['requests']): ?>
@@ -271,7 +276,7 @@ foreach ($values['rows'] as $row): ?>
 <?php else: ?>
 <section class="panel error" role="alert">
 <?php if (isset($values['denied_document'])): ?>
-<p class="denial-label">문서 #<?= (int) $values['denied_document'] ?> · 다운로드 차단</p>
+<p class="denial-label"><?php if (serim_studio_enabled() && !empty($values['denied_title'])): ?><?= esc_html($values['denied_title']) ?> · <?php endif; ?>문서 #<?= (int) $values['denied_document'] ?> · 다운로드 차단</p>
 <?php endif; ?>
 <p class="denial-reason"><?= esc_html($values['message']) ?></p>
 <?php if (isset($values['denied_document'])): ?>
@@ -283,6 +288,17 @@ foreach ($values['rows'] as $row): ?>
 </main></div>
 <?php endif; ?>
 <footer class="frame footer"><span>세림로지스 업무 포털</span><span>가상 기업 · 로컬 환경</span></footer>
+<?php if (serim_studio_enabled() && $view === 'workspace' && !$operator): ?>
+<dialog id="receipt" aria-labelledby="receiptVerdict">
+ <div class="receipt-content">
+  <div class="receipt-meta"><span id="receiptDoc"></span><span id="receiptSize"></span></div>
+  <h2 id="receiptVerdict"></h2>
+  <pre id="receiptText"></pre>
+  <p class="sub reference">요청 ID <code id="receiptId"></code></p>
+  <form method="dialog"><button class="button" autofocus>문서함으로 돌아가기</button></form>
+ </div>
+</dialog>
+<?php endif; ?>
 </body>
 </html>
 <?php

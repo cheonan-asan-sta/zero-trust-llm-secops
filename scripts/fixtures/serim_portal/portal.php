@@ -429,6 +429,7 @@ function serim_dispatch(): void {
                 'title' => '문서 접근이 거부됐습니다',
                 'message' => $reason,
                 'denied_document' => $id,
+                'denied_title' => $outcome === 'device_revoked' ? serim_document($id)?->title : null,
             ]);
             exit;
         }

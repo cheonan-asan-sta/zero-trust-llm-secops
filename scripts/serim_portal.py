@@ -275,7 +275,7 @@ def collect_logins(dashboard, key, api_key, sources, queue):
     return finished, worker
 
 
-def handler_class(origin, upstream, bridge, dashboard, access_log):
+def handler_class(origin, upstream, bridge, dashboard, access_log, *, studio=False):
     public_host = urlsplit(origin).netloc
 
     class PortalHandler(BaseHTTPRequestHandler):
@@ -287,10 +287,12 @@ def handler_class(origin, upstream, bridge, dashboard, access_log):
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("X-Frame-Options", "DENY")
             self.send_header("Referrer-Policy", "same-origin")
+            preview = studio and media.startswith("text/html")
             self.send_header(
                 "Content-Security-Policy",
                 "default-src 'none'; style-src 'self'; form-action 'self'; "
-                "frame-ancestors 'none'; base-uri 'none'",
+                "frame-ancestors 'none'; base-uri 'none'"
+                + ("; script-src 'self'; connect-src 'self'" if preview else ""),
             )
             if request_id is not None:
                 self.send_header("X-Request-ID", request_id)
@@ -302,6 +304,8 @@ def handler_class(origin, upstream, bridge, dashboard, access_log):
         def do_GET(self):
             if self.headers.get("Host") != public_host:
                 self.output(400, b"", "text/plain")
+            elif studio and self.path == "/receipt.js":
+                self.output(200, (PORTAL / "receipt.js").read_bytes(), "text/javascript; charset=utf-8")
             elif self.path == "/portal.css":
                 self.output(200, (PORTAL / "portal.css").read_bytes(), "text/css; charset=utf-8")
             elif self.path in ("/monitor", "/monitor/documents"):
@@ -452,7 +456,7 @@ def main():
             worker.join(timeout=8)
 
         stack.callback(stop_collector)
-        handler = handler_class(origin, upstream, bridge, dashboard, sources[0])
+        handler = handler_class(origin, upstream, bridge, dashboard, sources[0], studio=args.studio)
         server = stack.enter_context(ThreadingHTTPServer(("127.0.0.1", args.port), handler))
         server.timeout = 0.4
         details = {"portal": origin, "dashboard": dashboard, "dashboard_key": api_key}

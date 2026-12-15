@@ -205,3 +205,13 @@ textarea{resize:vertical;line-height:1.7}
 .error .denial-reason{font-size:clamp(18px,2vw,23px);font-weight:700;margin:6px 0}
 .error .denial-reason + .sub{font-size:16px;line-height:1.7}
 @media(max-width:680px){.result-notice,.error .denial-reason + .sub{font-size:14px}}
+#receipt{width:min(685px,92vw);padding:0;border:0;border-top:5px solid var(--accent);color:var(--ink);border-radius:14px;box-shadow:0 26px 90px #092a2940}
+#receipt::backdrop{background:rgba(6,29,27,.52)}
+.receipt-content{padding:clamp(18px,3vw,32px)}
+.receipt-meta{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;font-size:15px;color:var(--accent);font-weight:700}
+#receiptVerdict{font-size:clamp(22px,3vw,30px);letter-spacing:-.04em;margin:9px 0 16px}
+#receiptText{font:inherit;font-size:clamp(16px,1.7vw,19px);white-space:pre-wrap;overflow-wrap:anywhere;max-height:32vh;overflow:auto;padding:20px;background:#eff7f4;border-radius:8px;line-height:1.65}
+#receipt .reference{overflow-wrap:anywhere;background:none;padding:0;margin:18px 0}
+#receipt form{text-align:right}
+#receipt[data-state=failed]{border-color:var(--warn)}
+#receipt[data-state=failed] #receiptText{color:var(--warn);background:var(--warm)}

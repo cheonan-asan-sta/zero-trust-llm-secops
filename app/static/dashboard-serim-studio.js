@@ -6,9 +6,53 @@
   const trigger = el("Trigger");
   const ask = el("Ask");
   const words = (tag, text) => context.node(tag, text);
-  let refresh, selection, busy, reviewed, previous, armed;
+  let refresh, selection, busy, reviewed, previous, armed, denied;
+  const compare = el("Compare");
+  const match = el("Match");
+  const focus = el("Focus");
+
+  function toggleFocus(on) {
+    document.body.classList.toggle("studio-only", on);
+    focus.setAttribute("aria-pressed", String(on));
+    focus.textContent = on ? "전체 관제로 돌아가기" : "집중 보기";
+  }
+
+  focus.addEventListener("click", () => {
+    toggleFocus(focus.getAttribute("aria-pressed") !== "true");
+    panel.scrollIntoView({block: "start"});
+  });
+  window.addEventListener("hashchange", () => toggleFocus(false));
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape") toggleFocus(false);
+  });
+
+  function clearMatch() {
+    match.textContent = "";
+    delete match.dataset.result;
+  }
+
+  function clearComparison() {
+    denied = null;
+    compare.hidden = true;
+    compare.reset();
+    clearMatch();
+  }
+
+  el("Reference").addEventListener("input", clearMatch);
+  compare.addEventListener("submit", event => {
+    event.preventDefault();
+    if (!denied || compare.hidden || !selection) return;
+    const same = el("Reference").value.toLowerCase() === denied;
+    match.dataset.result = same ? "same" : "other";
+    match.textContent = same
+      ? "32자리 일치 · 직원이 받은 거부 응답과 관제에 기록된 첫 거부 요청이 같습니다."
+      : "불일치 · 이번 승인에서 처음 거부된 요청의 ID를 확인하세요.";
+  });
 
   function reset() {
+    toggleFocus(false);
+    clearComparison();
+    for (const details of panel.querySelectorAll("details")) details.open = false;
     panel.hidden = true;
     selection = busy = reviewed = previous = armed = null;
     for (const id of ["Steps", "Title", "Hint", "Message", "Review", "Policy", "Verdict", "Sync"]) {
@@ -26,10 +70,17 @@
     if (snapshot === previous) return;
     previous = snapshot;
     if (selection !== item?.grant_ref) {
+      clearComparison();
+      el("Examples").open = false;
       selection = item?.grant_ref;
       busy = reviewed = armed = null;
       el("Message").textContent = el("Review").textContent = "";
       el("Review").hidden = true;
+    }
+    if (denied !== item?.denied_ref) {
+      clearComparison();
+      denied = item?.denied_ref;
+      compare.hidden = !denied;
     }
     const policy = item?.policy;
     const phase = !item ? 0 : item.denied_ref ? 4 : item.risk_ref ? 3 : item.allowed_ref ? 2 : 1;
@@ -38,8 +89,8 @@
     const hints = [
       "업무 포털에서 직원이 제한 문서 열람을 신청하고 운영자가 승인하면 추적을 시작합니다.",
       "승인받은 직원이 포털에서 이 문서를 다운로드하세요.",
-      "기기 위험 신호를 보내면 정책 엔진이 이 문서의 열람 권한을 다시 판단합니다.",
-      "기존 로그인을 유지한 채 같은 문서를 다시 다운로드하세요.",
+      "승인된 직원이 문서를 받았습니다. 이후 기기 상태가 바뀌면 열람 권한을 다시 판단합니다.",
+      "기기 침해 신호가 들어와 기존 허가를 무효화했습니다. 다음 문서 요청을 기다립니다.",
       "포털이 다음 요청에서 회수된 권한을 확인했습니다. 다시 열람하려면 새 승인이 필요합니다."
     ];
     panel.dataset.phase = ended ? "ended" : String(phase);
@@ -49,7 +100,7 @@
     trigger.hidden = phase !== 2 || ended;
     if (trigger.hidden) armed = null;
     trigger.disabled = Boolean(busy);
-    trigger.textContent = armed ? "확인 · 이 문서 권한 회수 시험" : "기기 위험 신호 보내기";
+    trigger.textContent = armed ? "확인 · 모의 신호 전송" : "기기 위험 신호 보내기";
     const steps = [
       ["운영자 승인", item?.approved_at, item?.grant_ref],
       ["다운로드 허용", item?.allowed_at, item?.allowed_ref],
@@ -68,10 +119,10 @@
     el("Policy").hidden = !policy;
     if (policy) {
       el("Policy").replaceChildren(...[
-        ["인증 조건", "승인 계정 · 추가 인증 가정"],
+        ["열람 대상", item.employee + " · 문서 #" + item.document_id],
         ["기기 상태", policy.reasons.includes("DEVICE_COMPROMISED") ? "정상 → 침해 신호" : policy.reasons.join(", ")],
-        ["정책 판단", policy.before + " → " + policy.after],
-        ["기존 허가", policy.previous_grant_denied ? "사용 불가" : "확인 필요"]
+        ["정책 판단", policy.before === "ALLOW" && policy.after === "DENY" ? "허용 → 거부" : policy.after],
+        ["기존 허가", policy.previous_grant_denied ? "회수 · 사용 불가" : "확인 필요"]
       ].map(([name, value]) => {
         const line = document.createElement("div");
         line.append(words("span", name), words("strong", value));
@@ -123,8 +174,8 @@
   trigger.addEventListener("click", () => {
     if (armed === selection) return submit("device-risk");
     armed = selection;
-    trigger.textContent = "확인 · 이 문서 권한 회수 시험";
-    el("Message").textContent = "모의 신호를 보내면 표시된 직원의 실제 시연 문서 권한이 회수될 수 있습니다.";
+    trigger.textContent = "확인 · 모의 신호 전송";
+    el("Message").textContent = "이 기기의 상태를 정상에서 침해로 바꿉니다. 정책에 따라 문서 권한이 회수될 수 있습니다.";
   });
   ask.addEventListener("click", () => submit("advisory"));
   window.serimStudio = {connect: fn => { refresh = fn; }, reset, show, visible: () => !panel.hidden};
