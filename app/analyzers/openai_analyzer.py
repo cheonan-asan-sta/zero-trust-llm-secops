@@ -52,7 +52,7 @@ Keep every essential fact. Use this length even when examples are longer.
 class OpenAIAnalyzer:
     name = "openai"
 
-    def __init__(self, settings: Settings) -> None:
+    def __init__(self, settings: Settings, *, single_attempt: bool = False) -> None:
         api_key = _resolve_api_key(settings)
         self._model = settings.openai_model
         self._service_tier = settings.openai_service_tier
@@ -68,12 +68,12 @@ class OpenAIAnalyzer:
         if self._temperature is not None and self._reasoning_effort != "none":
             raise ValueError("OPENAI_TEMPERATURE requires OPENAI_REASONING_EFFORT=none")
         self._max_output_tokens = settings.openai_max_output_tokens
-        self._incomplete_retries = settings.openai_incomplete_retries
+        self._incomplete_retries = 0 if single_attempt else settings.openai_incomplete_retries
         self._retry_max_output_tokens = settings.openai_retry_max_output_tokens
         self._client = AsyncOpenAI(
             api_key=api_key,
             timeout=30,
-            max_retries=0 if settings.openai_incomplete_retries else 2,
+            max_retries=0 if single_attempt or settings.openai_incomplete_retries else 2,
         )
 
     async def analyze(self, event: SecurityEvent) -> SecurityAssessment:

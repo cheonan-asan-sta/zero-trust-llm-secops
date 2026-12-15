@@ -82,10 +82,11 @@ def test_profile_production_and_tenant_boundary(monkeypatch, tmp_path):
 def test_advisory_separate_opt_in_sanitized_once_and_no_writes(demo, monkeypatch, failure):
     client, profile, case = demo
     calls = []
+    monkeypatch.delenv("SERIM_STUDIO_OPENAI_FILE", raising=False)
 
     class FakeAnalyzer:
-        def __init__(self, settings):
-            pass
+        def __init__(self, settings, *, single_attempt):
+            assert single_attempt
 
         async def analyze(self, event):
             calls.append(event)
@@ -110,3 +111,41 @@ def test_advisory_separate_opt_in_sanitized_once_and_no_writes(demo, monkeypatch
     assert len(calls) == 1 and calls[0].user.user_id == "demo-employee-1"
     assert all(value not in calls[0].model_dump_json() for value in (case.employee, case.title, case.grant_ref))
     assert case.model_dump() == before
+
+
+
+def test_local_advisory_file_is_scoped_and_single_use(demo, monkeypatch, tmp_path):
+    from app.config import Settings
+
+    client, profile, case = demo
+    profile.advisory = True
+    case.policy = studio.evaluate(case, USER)
+    case.risk_ref, case.active = "d"*32, False
+    file = tmp_path / "demo.env"
+    monkeypatch.setenv("SERIM_STUDIO_OPENAI_FILE", str(file))
+    monkeypatch.delenv("OPENAI_BASE_URL", raising=False)
+    base = Settings(_env_file=None, openai_api_key=None)
+    monkeypatch.setattr(studio, "get_settings", lambda: base)
+    assert client.post(ADVICE, headers=HEADERS, json=BODY).status_code == 503
+    file.write_text("OPENAI_API_KEY=not-a-real-key\nOPENAI_MODEL=gpt-5.4-mini\nOPENAI_MAX_OUTPUT_TOKENS=1", encoding="utf8")
+    calls = []
+
+    class FakeAnalyzer:
+        def __init__(self, settings, *, single_attempt):
+            assert settings.openai_api_key.get_secret_value() == "not-a-real-key"
+            assert settings.openai_max_output_tokens == base.openai_max_output_tokens
+            assert single_attempt and settings.openai_few_shot_count == 0
+
+        async def analyze(self, event):
+            calls.append(event)
+            return RuleBasedAnalyzer().assess(event)
+
+        async def close(self):
+            pass
+
+    monkeypatch.setattr(studio, "OpenAIAnalyzer", FakeAnalyzer)
+    result = client.post(ADVICE, headers=HEADERS, json=BODY)
+    assert result.status_code == 200 and result.json()["risk_ref"] == case.risk_ref
+    assert "not-a-real-key" not in result.text and base.openai_api_key is None
+    assert client.post(ADVICE, headers=HEADERS, json=BODY).status_code == 409
+    assert len(calls) == 1

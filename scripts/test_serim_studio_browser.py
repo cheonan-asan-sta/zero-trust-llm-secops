@@ -1,6 +1,7 @@
 """Exercise the opt-in local studio in a dedicated QA state, without paid APIs."""
 import argparse
 import json
+from itertools import pairwise
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -137,9 +138,24 @@ def verify(state: Path, output: Path, browser_name: str):
         expect(steps.last).to_have_attribute("aria-current", "step")
         expect(monitor.locator("#studioSteps [aria-current]")).to_have_count(1)
         monitor.screenshot(path=output / "04-confirmed.png")
+        monitor.locator("#studioEvidence summary").click()
+        expect(monitor.locator("#studioCause")).to_contain_text("효력을 잃었습니다")
+        expect(monitor.locator("#studioScope")).to_contain_text(ref[:8])
+        monitor.locator("#studioEvidence").screenshot(path=output / "08-policy.png")
+        monitor.locator("#studioEvidence summary").click()
+        channel = monitor.request.get(api, headers=headers).json()["studio"].get("channel")
+        if channel:
+            monitor.locator("#studioChannel summary").click()
+            assert channel["client"] != channel["server"]
+            expect(monitor.locator("#studioClientCert")).to_contain_text(channel["client"])
+            expect(monitor.locator("#studioServerCert")).to_contain_text(channel["server"])
+            monitor.locator("#studioChannel").screenshot(path=output / "09-channel.png")
+            monitor.locator("#studioChannel summary").click()
+        else:
+            expect(monitor.locator("#studioChannel")).to_be_hidden()
         monitor.locator("#studioExamples summary").click()
-        expect(monitor.locator(".studio-samples")).to_contain_text("보류 후 검토")
-        expect(monitor.locator(".studio-samples meter")).to_have_count(2)
+        expect(monitor.locator("#studioExamples .studio-samples")).to_contain_text("보류 후 검토")
+        expect(monitor.locator("#studioExamples .studio-samples meter")).to_have_count(2)
         monitor.locator("#studioExamples").screenshot(path=output / "06-llm.png")
         monitor.locator("#studioExamples summary").click()
         monitor.keyboard.press("Escape")
@@ -159,7 +175,7 @@ def verify(state: Path, output: Path, browser_name: str):
             )
             assert len(positions) == 4
             axis = 1 if width <= 740 else 0
-            assert all(a[axis] < b[axis] for a, b in zip(positions, positions[1:])), (width, positions)
+            assert all(a[axis] < b[axis] for a, b in pairwise(positions)), (width, positions)
         # This second tab was opened while the grant was valid but never
         # downloaded the file. The stale interface must not supply any bytes.
         downloads = []

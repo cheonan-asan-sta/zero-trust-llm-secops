@@ -1,7 +1,7 @@
 """Opt-in local rehearsal. WordPress owns grants. The LLM has no write path."""
 import json
+import os
 from datetime import UTC, datetime
-from http.client import HTTPConnection
 from http.client import HTTPException as HTTPClientError
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -9,8 +9,10 @@ from threading import Lock
 from typing import Annotated
 from uuid import uuid4
 
+from dotenv import dotenv_values
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from openai import OpenAIError
+from pydantic import SecretStr
 
 from app.analyzers.openai_analyzer import OpenAIAnalyzer
 from app.config import get_settings
@@ -22,6 +24,7 @@ from app.serim_portal_activity import (
     RequestID,
     StudioCase,
     StudioPolicy,
+    control_connection,
     portal_profile,
     read_journal,
 )
@@ -107,7 +110,7 @@ def device_risk(body: Selection, request: Request, response: Response, principal
     ref = uuid4().hex
     payload = case.model_dump(include={"document_id", "subject_id", "grant_ref", "allowed_ref"})
     payload["policy"] = policy.model_dump()
-    connection = HTTPConnection("127.0.0.1", profile.backend_port, timeout=3)
+    connection = control_connection(profile, 3)
     try:
         connection.request("POST", "/_serim/studio", body=json.dumps(payload), headers={
             "X-Fixture-Bridge": profile.bridge, "X-Request-ID": ref, "Content-Type": "application/json",
@@ -135,17 +138,35 @@ def advisory(body: Selection, request: Request, response: Response, principal: R
     response.headers["Cache-Control"] = "no-store"
     profile, case = selected(request, body, principal)
     settings = get_settings()
-    if not profile.advisory or not settings.openai_api_key:
+    if not profile.advisory:
         raise HTTPException(404, "Advisory disabled")
     if not case.risk_ref or not case.policy:
         raise HTTPException(409, "Policy result required")
+    # Optional local file stays outside the runtime, API profile and worker environment.
+    source = os.environ.get("SERIM_STUDIO_OPENAI_FILE")
+    if source:
+        try:
+            with Path(source).open(encoding="utf-8-sig") as stream:
+                values = dotenv_values(stream=stream, interpolate=False)
+            model = values.get("OPENAI_MODEL") or settings.openai_model
+            key = values.get("OPENAI_API_KEY")
+            if not key or model != "gpt-5.4-mini" or os.environ.get("OPENAI_BASE_URL"):
+                raise ValueError("Unsupported studio configuration")
+            settings = settings.model_copy(update={
+                "openai_api_key": SecretStr(key), "openai_model": model,
+                "openai_compact_legacy_output": True, "openai_few_shot_count": 0,
+            })
+        except (ValueError, OSError):
+            raise HTTPException(503, "Local advisory configuration unavailable") from None
+    if not settings.openai_api_key:
+        raise HTTPException(404, "Advisory disabled")
     with _advisory_lock:
         if case.risk_ref in _requested or len(_requested) >= 5:
             raise HTTPException(409, "Advisory already requested or rehearsal limit reached")
         _requested.add(case.risk_ref)
 
     async def explain():
-        analyzer = OpenAIAnalyzer(settings)
+        analyzer = OpenAIAnalyzer(settings, single_attempt=True)
         try:
             # Even the local numeric subject ID is replaced in the external request.
             return await asyncio.wait_for(analyzer.analyze(observation(1, True, datetime.now(UTC))), 20)

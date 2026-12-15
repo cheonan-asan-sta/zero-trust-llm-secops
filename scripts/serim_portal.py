@@ -399,10 +399,16 @@ def main():
     parser.add_argument("--ready", type=Path)
     parser.add_argument("--stop", type=Path)
     parser.add_argument("--studio", action="store_true", help="Enable local device-risk rehearsal")
+    parser.add_argument("--studio-mtls", action="store_true", help="Mutually authenticate the local control link")
     parser.add_argument("--studio-openai", action="store_true", help="Allow a manual paid advisory per rehearsal")
+    parser.add_argument("--studio-openai-env", type=Path, help="Local .env file for manual advisory only")
     args = parser.parse_args()
-    if args.studio_openai and not (args.studio and os.environ.get("OPENAI_API_KEY")):
-        parser.error("--studio-openai requires --studio and OPENAI_API_KEY")
+    if args.studio_mtls and not args.studio:
+        parser.error("--studio-mtls requires --studio")
+    if args.studio_openai_env and not (args.studio_openai and args.studio_openai_env.is_file()):
+        parser.error("--studio-openai-env requires --studio-openai and a local file")
+    if args.studio_openai and not (args.studio and (args.studio_openai_env or os.environ.get("OPENAI_API_KEY"))):
+        parser.error("--studio-openai requires --studio and an OpenAI configuration")
     if args.studio and args.state.resolve() == Path("runtime/serim-portal").resolve():
         parser.error("Use a separate --state directory for studio rehearsals")
     args.package, args.xampp = args.package.resolve(), args.xampp.resolve()
@@ -433,13 +439,22 @@ def main():
             if warmup.status_code != 200 or "studio" not in warmup.json():
                 raise RuntimeError("Studio journal failed its startup check")
         profile = temp / "portal-activity.json"
+        backend = urlsplit(upstream).port
+        if args.studio_mtls:
+            from scripts.serim_mtls import studio_channel
+
+            backend = stack.enter_context(studio_channel(temp, backend, bridge))
         write_json(profile, {
-            "backend_port": urlsplit(upstream).port, "tenant_id": TENANT, "bridge": bridge,
+            "mtls": args.studio_mtls,
+            "backend_port": backend, "tenant_id": TENANT, "bridge": bridge,
             "studio": args.studio, "advisory": args.studio_openai,
         })
         env["SERIM_PORTAL_ACTIVITY_PROFILE"] = str(profile)
-        if not args.studio_openai:
+        env.pop("SERIM_STUDIO_OPENAI_FILE", None)
+        if not args.studio_openai or args.studio_openai_env:
             env.pop("OPENAI_API_KEY", None)
+        if args.studio_openai_env:
+            env["SERIM_STUDIO_OPENAI_FILE"] = str(args.studio_openai_env.resolve())
         stop_analysis, analysis_worker = supervise_analysis(temp, port, env)
 
         def stop_supervisor():

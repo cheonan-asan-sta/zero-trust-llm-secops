@@ -89,7 +89,7 @@
     previous = snapshot;
     if (selection !== item?.grant_ref) {
       clearComparison();
-      el("Examples").open = false;
+      for (const detail of panel.querySelectorAll("details")) detail.open = false;
       selection = item?.grant_ref;
       busy = reviewed = armed = null;
       el("Message").textContent = el("Review").textContent = "";
@@ -147,8 +147,23 @@
       if (ref) row.title = ref;
       return row;
     }));
+    const channel = data.channel;
+    el("Channel").hidden = !channel;
+    if (channel) {
+      el("Protocol").textContent = channel.protocol.replace("TLSv", "TLS ") + "로 포털의 감사 기록을 조회했습니다.";
+      el("ClientCert").textContent = "SHA-256   " + channel.client;
+      el("ServerCert").textContent = "SHA-256   " + channel.server;
+    }
+    el("Evidence").hidden = !policy;
     el("Policy").hidden = !policy;
     if (policy) {
+      el("Person").textContent = item.employee + " · " + item.title;
+      el("Scope").textContent = "승인 번호 " + item.grant_ref.slice(0, 8) + "  ·  문서 #" + item.document_id + "  ·  읽기 권한";
+      el("Before").textContent = "정책 위험 점수 " + policy.initial_score + " / 100";
+      el("After").textContent = "정책 위험 점수 " + policy.risk_score + " / 100";
+      el("Cause").textContent = policy.reasons.includes("DEVICE_COMPROMISED")
+        ? "기기 상태가 바뀌어 같은 직원의 기존 열람 허가가 효력을 잃었습니다."
+        : policy.reasons.join(", ");
       el("Policy").replaceChildren(...[
         ["접근 범위", "승인 문서 한 건"],
         ["기기 상태", policy.reasons.includes("DEVICE_COMPROMISED") ? "정상 → 침해 신호" : policy.reasons.join(", ")],
@@ -185,7 +200,7 @@
         const review = result.assessment;
         el("Review").hidden = false;
         el("Review").replaceChildren(
-          words("h3", result.model + " · 분석 의견"),
+          words("h3", result.model + " · 실시간 분석 의견 · 모의 기기 신호 " + result.risk_ref.slice(0, 8)),
           words("strong", "위험도 " + review.risk_score + " / 100  ·  " + review.risk_level),
           words("p", review.rationale),
           words("p", "권고 조치  " + review.recommended_action + " · 권한 회수는 정책 엔진이 처리했습니다.")

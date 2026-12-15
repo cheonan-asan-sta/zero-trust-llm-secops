@@ -601,6 +601,31 @@
       </div>
       <p id="studioMessage" role="status"></p>
       <div id="studioReview" hidden></div>
+      <details id="studioEvidence" hidden>
+       <summary>접근 판단 근거 · 사용자와 기기, 문서 범위</summary>
+       <div class="studio-example-head"><h3 id="studioPerson"></h3>
+        <p id="studioScope"></p></div>
+       <div class="studio-samples">
+        <div><span>첫 평가 · 정상 기기</span><strong>열람 허용</strong>
+         <p>로그인과 추가 인증에 성공한 직원이 승인된 문서 한 건을 요청했습니다.</p>
+         <small id="studioBefore"></small></div>
+        <div><span>재평가 · 기기 침해 신호</span><strong>기존 허가 회수</strong>
+         <p id="studioCause"></p>
+         <small id="studioAfter"></small></div>
+       </div>
+       <p class="studio-separation">승인과 다운로드는 포털 기록입니다. 정책 엔진은 추가 인증과 기기 상태를 모의 조건으로 평가합니다.</p>
+      </details>
+      <details id="studioChannel" hidden>
+       <summary>서비스 간 상호 인증 · mTLS</summary>
+       <div class="studio-example-head"><h3 id="studioProtocol"></h3>
+        <p>두 서비스가 인증서를 서로 확인한 뒤 포털 기록을 주고받습니다.</p></div>
+       <div class="studio-channel">
+        <div><span>관제 서버</span><strong>monitor.serim.test</strong><code id="studioClientCert"></code></div>
+        <span>상호 인증 완료</span>
+        <div><span>포털 중계 서버</span><strong>portal.serim.test</strong><code id="studioServerCert"></code></div>
+       </div>
+       <p class="studio-separation">최근 기록 조회에서 확인한 인증서 지문 앞 12자리입니다. 브라우저 접속과 중계 서버에서 WordPress까지는 로컬 HTTP를 사용합니다.</p>
+      </details>
       <details id="studioExamples">
        <summary>LLM의 판단 근거 · 관리 기기와 미등록 기기 비교</summary>
        <div class="studio-example-head"><h3>로그인과 추가 인증에 성공해도 기기에 따라 권고가 달라집니다.</h3>
@@ -625,7 +650,7 @@
         <div><h3>상호 인증(mTLS) · 별도 로컬 환경</h3>
         <ol class="studio-hops" aria-label="상호 인증 통신 구간"><li>클라이언트</li><li>NGINX</li><li>인증 브리지</li><li>게이트웨이</li><li>핵심 API</li></ol>
         <p>게이트웨이 장애 시험 3회 모두 파일 전달이 없었습니다. 복구 후 새 허가로 각 1회 전달했습니다.</p>
-        <small>현재 포털 시연은 이 PC 내부의 HTTP 연결을 사용합니다.</small></div>
+        <small>위 5개 서비스의 통신 시험은 포털과 별도로 진행했습니다.</small></div>
        </div>
       </details>
      </article>
