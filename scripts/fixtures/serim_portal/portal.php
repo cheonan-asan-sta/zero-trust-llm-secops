@@ -358,7 +358,7 @@ function serim_post(): never {
                     throw new RuntimeException('Portal approval write failed');
                 }
                 serim_audit($op, $id, $result === 0 ? 'no_active_approval' : 'allowed', (int) $member->ID);
-                return $op === 'grant' ? 'granted' : 'revoked';
+                return $op === 'grant' ? 'granted' : ($result === 0 ? 'no_active_approval' : 'revoked');
             });
             if ($outcome === 'approval_unavailable') {
                 serim_error(409, '정지된 계정은 승인할 수 없습니다', '직원 계정 상태를 확인하세요.');
@@ -409,7 +409,19 @@ function serim_dispatch(): void {
             serim_error(404, '문서를 찾을 수 없습니다', '자료실에서 문서를 다시 선택하세요.');
         }
         if ($outcome !== 'allowed') {
-            serim_error(403, '문서 접근이 거부됐습니다', '이 문서에 필요한 현재 승인을 확인하세요.');
+            $reason = match ($outcome) {
+                'approval_revoked' => '보안 운영자가 이 문서의 승인을 회수했습니다.',
+                'approval_expired' => '이 문서의 승인 시간이 만료됐습니다.',
+                'approval_missing' => '이 문서를 열려면 보안 운영자의 승인이 필요합니다.',
+                default => '이 문서에 필요한 현재 승인을 확인하세요.',
+            };
+            status_header(403);
+            serim_render('error', [
+                'title' => '문서 접근이 거부됐습니다',
+                'message' => $reason,
+                'denied_document' => $id,
+            ]);
+            exit;
         }
         header('Content-Type: ' . $body->filetype);
         header("Content-Disposition: attachment; filename*=UTF-8''" . rawurlencode($body->filename));
