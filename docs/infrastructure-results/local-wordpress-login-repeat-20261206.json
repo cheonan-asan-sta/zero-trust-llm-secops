@@ -1,0 +1,436 @@
+{
+  "aws_runtime_used": false,
+  "date_kst": "2026-12-06",
+  "feature_commit": "8db096e4219550ea8ecafe64cd3c30749b08b2cd",
+  "focused_final_feature": {
+    "windows_wordpress": {
+      "errors": 0,
+      "failures": 0,
+      "passed": 25,
+      "seconds": 11.078,
+      "sha256": "b410a109278f884cae302a31f1b9dc3aa2dd37ebe60a2dc8922f56345c3ec57d",
+      "skipped": 0,
+      "tests": 25
+    },
+    "wsl_wordpress_keycloak_dashboard": {
+      "errors": 0,
+      "failures": 0,
+      "passed": 54,
+      "seconds": 27.886,
+      "sha256": "e74e5d5542de9a93fdec808985ef3e7c601cb26e040d1be2e23705404f29d482",
+      "skipped": 0,
+      "tests": 54
+    }
+  },
+  "frozen_llm_recount_without_provider_calls": {
+    "earlier_development_360": {
+      "counts": {
+        "FN": 17,
+        "FP": 6,
+        "TN": 174,
+        "TP": 163,
+        "unknown_or_error": 6
+      },
+      "f1": 0.9340974212034384,
+      "false_positive_rate": 0.03333333333333333,
+      "precision": 0.9644970414201184,
+      "recall": 0.9055555555555556,
+      "source_sha256": "a39ccae9c8cc3d023b088303f0ef518dd1231ec06e972fdbc2e090f08e4ffe52"
+    },
+    "scoped_frozen_48": {
+      "counts": {
+        "FN": 0,
+        "FP": 0,
+        "TN": 24,
+        "TP": 24,
+        "unknown_or_error": 0
+      },
+      "f1": 1.0,
+      "false_positive_rate": 0.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "source_sha256": "45d983bc8358d0e9078eb690218a9a65a75fecf5c84dfd29f5b3fb5df64c61d9"
+    }
+  },
+  "frozen_wp_ait_count_check": {
+    "both_targets_and_no_regression": true,
+    "report_sha256": "f07532e0b5e02369e31f4b0edd15e0e3022a79c4199fa35f88cd284df273e2d0"
+  },
+  "full_regression": {
+    "windows_final_feature": {
+      "errors": 0,
+      "failures": 0,
+      "passed": 8866,
+      "seconds": 2193.925,
+      "sha256": "40c70294f68ee48690d50b757e62f1be5f5fdefbc3a443fffa40685e0805527f",
+      "skipped": 623,
+      "tests": 9489
+    },
+    "wsl_final_feature": {
+      "errors": 0,
+      "failures": 0,
+      "passed": 9482,
+      "seconds": 1375.078,
+      "sha256": "5220e9c88bdae3adcef66b0a4a838654a4b85c215d5e0166f1b9d11459b9866d",
+      "skipped": 7,
+      "tests": 9489
+    },
+    "wsl_repeat_review_predecessor": {
+      "errors": 0,
+      "failures": 0,
+      "passed": 9480,
+      "seconds": 1447.546,
+      "sha256": "a346f31be133d7aa67ec13e0db17876bb5a6cf5fa7436c0904122f48d27cff87",
+      "skipped": 7,
+      "tests": 9487
+    }
+  },
+  "historic_requests_replayed": 0,
+  "initial_160_case_ablation": {
+    "false_positives_by_native_auth_result": {
+      "accepted": 18,
+      "invalid": 20
+    },
+    "false_positives_removed_by_omitting_client_history_in_diagnostic_only": 38,
+    "sha256": "930df4af75720b1a7b1e649f1f178f00f998a96a85839bf360a368add4c24f10"
+  },
+  "keycloak_local_before_rotation_only_collector_change": {
+    "access_review": {
+      "accuracy": 1.0,
+      "f1": 1.0,
+      "false_positive_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "inference_errors": 0,
+      "population": 13,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tn": 4,
+      "tp": 9
+    },
+    "actual_otp_accounts": 10,
+    "container_removed": true,
+    "duplicate_analysis_or_audit": 0,
+    "evidence_sha256": "bb3cd454aebcec3520be0ee29d974094aec4deae9ca247a579459d91587e0ff7",
+    "image": "quay.io/keycloak/keycloak:26.8.0",
+    "old_token_denied_after_logout": true,
+    "old_token_denied_after_role_removal": true,
+    "queue_recovery_cases": 4,
+    "verified_login_holdout": {
+      "accuracy": 1.0,
+      "f1": 1.0,
+      "false_positive_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "inference_errors": 0,
+      "population": 10,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tn": 6,
+      "tp": 4
+    }
+  },
+  "native_rotation": {
+    "actual_log_rotation_and_collector_reopen": true,
+    "actual_php_and_mariadb": true,
+    "audit_records": 5,
+    "cases": {
+      "first": {
+        "disposition": "invalid",
+        "operator_review": false
+      },
+      "normal": {
+        "disposition": "accepted",
+        "operator_review": false
+      },
+      "second": {
+        "disposition": "invalid",
+        "operator_review": false
+      },
+      "single_typo": {
+        "disposition": "invalid",
+        "operator_review": false
+      },
+      "third": {
+        "disposition": "repeated_invalid",
+        "operator_review": true
+      }
+    },
+    "paid_api_calls": 0,
+    "report_sha256": "b2096722aadfc9479ef4013b84e7c54d53b9ae2c87de4fa3a70b9117cb08442b",
+    "unexpected_duplicate_deliveries": 0
+  },
+  "new_64_case_plan": {
+    "audit_records": 108,
+    "guarded_changes_against_frozen_model": {
+      "added_detections": 5,
+      "cleared_false_positives": 21,
+      "lost_detections": 0,
+      "new_false_positives": 0
+    },
+    "guarded_changes_against_previous_combination": {
+      "added_detections": 0,
+      "cleared_false_positives": 10,
+      "lost_detections": 0,
+      "new_false_positives": 0
+    },
+    "metrics": {
+      "frozen_detector": {
+        "accuracy": 0.46875,
+        "f1": 0.6136363636363636,
+        "false_positive_rate": 0.90625,
+        "fn": 5,
+        "fp": 29,
+        "inference_errors": 0,
+        "population": 64,
+        "precision": 0.48214285714285715,
+        "recall": 0.84375,
+        "tn": 3,
+        "tp": 27
+      },
+      "frozen_with_evidence": {
+        "accuracy": 0.71875,
+        "f1": 0.7804878048780488,
+        "false_positive_rate": 0.5625,
+        "fn": 0,
+        "fp": 18,
+        "inference_errors": 0,
+        "population": 64,
+        "precision": 0.64,
+        "recall": 1.0,
+        "tn": 14,
+        "tp": 32
+      },
+      "guarded_login_evidence": {
+        "accuracy": 0.875,
+        "f1": 0.8888888888888888,
+        "false_positive_rate": 0.25,
+        "fn": 0,
+        "fp": 8,
+        "inference_errors": 0,
+        "population": 64,
+        "precision": 0.8,
+        "recall": 1.0,
+        "tn": 24,
+        "tp": 32
+      },
+      "live_api_review": {
+        "accuracy": 1.0,
+        "f1": 1.0,
+        "false_positive_rate": 0.0,
+        "fn": 0,
+        "fp": 0,
+        "inference_errors": 0,
+        "population": 64,
+        "precision": 1.0,
+        "recall": 1.0,
+        "tn": 32,
+        "tp": 32
+      },
+      "status_only": {
+        "accuracy": 0.4375,
+        "f1": 0.3076923076923077,
+        "false_positive_rate": 0.375,
+        "fn": 24,
+        "fp": 12,
+        "inference_errors": 0,
+        "population": 64,
+        "precision": 0.4,
+        "recall": 0.25,
+        "tn": 20,
+        "tp": 8
+      }
+    },
+    "plan_sha256": "1bdd9f6dede2faf013b793aa33977028f43041a32c0993a977f60e449d942709",
+    "prior_context_excluded_from_metrics": 44,
+    "report_sha256": "330a0b5309444662c21d2a63f1b179387e4b70a7fd6b9c3dfdb38eb2dc8091bd",
+    "retained_false_positives_by_native_auth_result": {
+      "invalid": 8
+    },
+    "scenario_plan_sha256": "837aedeed3866ae004e3f11db73cfeaf820c06ce3f1ffe6eda245be5b8d4b2b8",
+    "targets": {
+      "frozen_detector": {
+        "f1": false,
+        "false_positive_rate": false,
+        "precision": false,
+        "recall": false
+      },
+      "frozen_with_evidence": {
+        "f1": false,
+        "false_positive_rate": false,
+        "precision": false,
+        "recall": true
+      },
+      "guarded_login_evidence": {
+        "f1": false,
+        "false_positive_rate": false,
+        "precision": false,
+        "recall": true
+      },
+      "live_api_review": {
+        "f1": true,
+        "false_positive_rate": true,
+        "precision": true,
+        "recall": true
+      },
+      "status_only": {
+        "f1": false,
+        "false_positive_rate": false,
+        "precision": false,
+        "recall": false
+      }
+    },
+    "verified_request_ids": 108
+  },
+  "paid_api_calls": 0,
+  "same_160_case_plan_rerun": {
+    "audit_records": 160,
+    "guarded_changes_against_frozen_model": {
+      "added_detections": 0,
+      "cleared_false_positives": 57,
+      "lost_detections": 0,
+      "new_false_positives": 0
+    },
+    "guarded_changes_against_previous_combination": {
+      "added_detections": 0,
+      "cleared_false_positives": 18,
+      "lost_detections": 0,
+      "new_false_positives": 0
+    },
+    "metrics": {
+      "frozen_detector": {
+        "accuracy": 0.51875,
+        "f1": 0.6751054852320675,
+        "false_positive_rate": 0.9625,
+        "fn": 0,
+        "fp": 77,
+        "inference_errors": 0,
+        "population": 160,
+        "precision": 0.5095541401273885,
+        "recall": 1.0,
+        "tn": 3,
+        "tp": 80
+      },
+      "frozen_with_evidence": {
+        "accuracy": 0.7625,
+        "f1": 0.8080808080808081,
+        "false_positive_rate": 0.475,
+        "fn": 0,
+        "fp": 38,
+        "inference_errors": 0,
+        "population": 160,
+        "precision": 0.6779661016949152,
+        "recall": 1.0,
+        "tn": 42,
+        "tp": 80
+      },
+      "guarded_login_evidence": {
+        "accuracy": 0.875,
+        "f1": 0.8888888888888888,
+        "false_positive_rate": 0.25,
+        "fn": 0,
+        "fp": 20,
+        "inference_errors": 0,
+        "population": 160,
+        "precision": 0.8,
+        "recall": 1.0,
+        "tn": 60,
+        "tp": 80
+      },
+      "live_api_review": {
+        "accuracy": 1.0,
+        "f1": 1.0,
+        "false_positive_rate": 0.0,
+        "fn": 0,
+        "fp": 0,
+        "inference_errors": 0,
+        "population": 160,
+        "precision": 1.0,
+        "recall": 1.0,
+        "tn": 80,
+        "tp": 80
+      },
+      "status_only": {
+        "accuracy": 0.5,
+        "f1": 0.5,
+        "false_positive_rate": 0.5,
+        "fn": 40,
+        "fp": 40,
+        "inference_errors": 0,
+        "population": 160,
+        "precision": 0.5,
+        "recall": 0.5,
+        "tn": 40,
+        "tp": 40
+      }
+    },
+    "plan_sha256": "56d39d956cc4d51e331b95d2443262d2298a8e2e75253d4c4a0f8181a82a9c3e",
+    "prior_context_excluded_from_metrics": 0,
+    "report_sha256": "92aa2ca6e223c4fe3e746ad80d8c7a2720297d44ee654cdd11a5a65f04a65484",
+    "retained_false_positives_by_native_auth_result": {
+      "invalid": 20
+    },
+    "scenario_plan_sha256": "a06fb287de4128df0ba4bde021280f2dfad80b9b5bb3bc6000952adabfae59b2",
+    "targets": {
+      "frozen_detector": {
+        "f1": false,
+        "false_positive_rate": false,
+        "precision": false,
+        "recall": true
+      },
+      "frozen_with_evidence": {
+        "f1": false,
+        "false_positive_rate": false,
+        "precision": false,
+        "recall": true
+      },
+      "guarded_login_evidence": {
+        "f1": false,
+        "false_positive_rate": false,
+        "precision": false,
+        "recall": true
+      },
+      "live_api_review": {
+        "f1": true,
+        "false_positive_rate": true,
+        "precision": true,
+        "recall": true
+      },
+      "status_only": {
+        "f1": false,
+        "false_positive_rate": false,
+        "precision": false,
+        "recall": false
+      }
+    },
+    "verified_request_ids": 160
+  },
+  "scope": "local WordPress login audit and operator review; frozen detector comparison remains offline",
+  "separate_environment_checks": {
+    "kreonet_calibration_windows_with_numpy": {
+      "errors": 0,
+      "failures": 0,
+      "passed": 1,
+      "seconds": 7.288,
+      "sha256": "8599cecdf8703ba96fc72a65010974602de47f7290e3f1d444add7c0fb2523b7",
+      "skipped": 0,
+      "tests": 1
+    },
+    "moto_loopback_archive_windows": {
+      "errors": 0,
+      "failures": 0,
+      "passed": 17,
+      "seconds": 21.036,
+      "sha256": "cf4a987cd5ed0856a4139b685959e2a23c66c605d40d879d50b4542a858f9425",
+      "skipped": 0,
+      "tests": 17
+    },
+    "patched_linux_container_runtime": {
+      "image_id": "sha256:8796d206d9d535a3498fa4500ee0ce3b7c9272b8e1c3834b6300e5051c3e09b7",
+      "log_sha256": "823b02f2c754f124e4e12076c9f5449225acf5537f623ed0bcad869613b80f93",
+      "network": "none",
+      "passed": 2,
+      "tests": 2
+    }
+  }
+}

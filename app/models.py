@@ -1136,9 +1136,10 @@ class VerifiedReviewControls(StrictModel):
             "verified_provenance_incomplete",
             "server_policy_requirements_not_satisfied",
             "current_session_not_usable",
+            "remote_review_denied",
             "execution_scope_not_proven",
         ]
-    ] = Field(default_factory=list, max_length=4)
+    ] = Field(default_factory=list, max_length=5)
 
     @model_validator(mode="after")
     def consistent_recommendation_control(self) -> Self:
@@ -1155,6 +1156,24 @@ class VerifiedReviewControls(StrictModel):
             raise ValueError("verified review support and restrictions disagree")
         if len(self.restrictions) != len(set(self.restrictions)):
             raise ValueError("verified review restrictions must be distinct")
+        return self
+
+
+class WordPressLoginReview(StrictModel):
+    disposition: Literal["review", "policy_denied", "service_fault_after_authentication", "accepted", "invalid", "repeated_invalid"]
+    evidence_state: Literal["missing", "expired", "verified"]
+    request_id: str | None = Field(default=None, pattern=r"^[a-f0-9]{32}$")
+    source_digest_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+    records_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+
+    @model_validator(mode="after")
+    def verified_scope(self):
+        metadata = (self.request_id, self.source_digest_sha256, self.records_sha256)
+        if self.evidence_state == "verified":
+            if self.disposition == "review" or not all(metadata):
+                raise ValueError("verified WordPress review requires correlated evidence")
+        elif self.disposition != "review" or any(metadata):
+            raise ValueError("unverified WordPress review cannot assert evidence")
         return self
 
 
@@ -1212,8 +1231,10 @@ class AnalysisResult(StrictModel):
     normalized_event: NormalizedSecurityEvent | None = None
     detection: SigmaDetectionResult | None = None
     verified_login_detection: VerifiedLoginDetection | None = None
+    wordpress_login_review: WordPressLoginReview | None = None
     delayed_login_review: DelayedLoginReview | None = None
     login_delivery_sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
+    remote_review_followup_of: str | None = Field(default=None, pattern=r"^[a-f0-9]{32}$")
     verification_context: dict[str, object] | None = None
     llm_trace: dict[str, object] | None = None
     hybrid_routing: HybridAnalysisRouting | None = None
@@ -1233,10 +1254,14 @@ class AnalysisResult(StrictModel):
         value = handler(self)
         if self.verified_login_detection is None:
             value.pop("verified_login_detection", None)
+        if self.wordpress_login_review is None:
+            value.pop("wordpress_login_review", None)
         if self.delayed_login_review is None:
             value.pop("delayed_login_review", None)
         if self.login_delivery_sha256 is None:
             value.pop("login_delivery_sha256", None)
+        if self.remote_review_followup_of is None:
+            value.pop("remote_review_followup_of", None)
         if self.verification_context is None:
             value.pop("verification_context", None)
         if self.llm_trace is None:
@@ -1274,6 +1299,17 @@ class AnalysisResult(StrictModel):
             or self.policy_decision.action == RecommendedAction.ALLOW
         ):
             raise ValueError("delayed login observations require an operator review on a durable delivery")
+        if self.wordpress_login_review is not None and (
+            self.login_delivery_sha256 is None
+            or self.verified_login_detection is not None
+            or self.delayed_login_review is not None
+            or self.verification_context is not None
+            or (
+                self.wordpress_login_review.disposition in {"review", "policy_denied", "repeated_invalid"}
+                and not self.policy_decision.requires_human_review
+            )
+        ):
+            raise ValueError("WordPress evidence requires a scoped durable login delivery")
         active_statuses = {
             ReviewStatus.IN_REVIEW,
             ReviewStatus.RESOLVED,

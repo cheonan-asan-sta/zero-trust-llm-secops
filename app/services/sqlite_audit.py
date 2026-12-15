@@ -252,13 +252,15 @@ class SQLiteAuditStore:
                 raise AuditQueryUnavailable("returned analysis is not preserved in audit history")
 
     def login_delivery(self, analysis_id):
-        original = None
+        return self.recorded_analyses({analysis_id}).get(analysis_id)
+
+    def recorded_analyses(self, analysis_ids):
+        originals = {}
 
         def observe(record, _number):
-            nonlocal original
-            if original is None and record.analysis_id == analysis_id:
-                original = record
+            if record.analysis_id in analysis_ids:
+                originals.setdefault(record.analysis_id, record)
 
         with self._transaction() as con:
             self._read(con, retain_records=False, row_observer=observe)
-        return original
+        return originals

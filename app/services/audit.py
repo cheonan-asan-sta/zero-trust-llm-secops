@@ -93,6 +93,20 @@ class AuditStore:
         _records, latest = self._verified_read_view()
         return latest.get((tenant_id, event_id))
 
+    @property
+    def path(self) -> Path:
+        return self._path
+
+    def recorded_analyses(self, analysis_ids):
+        originals = {}
+
+        def observe(record, hashed):
+            if hashed and record.analysis_id in analysis_ids:
+                originals.setdefault(record.analysis_id, record)
+
+        self._saved_view(observe)
+        return originals
+
     def recent(self, limit: int = 20, tenant_id: str = "local") -> list[AnalysisResult]:
         records = [
             record for record in self._verified_read_view()[0] if record.tenant_id == tenant_id

@@ -22,6 +22,7 @@ from app.services.login_delivery import LoginDeliveryIdentity
 from app.zero_trust_models import LoginDeliveryRequest
 
 MAX_LOGIN_QUEUE_RECORDS = 10_000
+WORDPRESS_CAPTURE_BATCH = 100
 
 
 class LoginRetryReviewConflict(ValueError):
@@ -63,7 +64,9 @@ class LoginDeliverySpool:
         with self._transaction(create=True) as con:
             tables = {row[0] for row in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
             base = {"login_queue_binding", "login_queue"}
-            if tables and tables not in (base, base | {"login_queue_review_history"}):
+            if tables and (not base <= tables or tables - base - {
+                "login_queue_review_history", "wordpress_login_captures",
+            }):
                 raise SpoolUnavailable("login queue database schema mismatch")
             con.execute("CREATE TABLE IF NOT EXISTS login_queue_binding (id INTEGER PRIMARY KEY, binding TEXT NOT NULL)")
             con.execute(
@@ -136,27 +139,89 @@ class LoginDeliverySpool:
         con.execute("CREATE INDEX IF NOT EXISTS login_queue_delivered_analysis "
                     "ON login_queue_review_history(analysis_id,seq) WHERE outcome='delivered'")
 
+    def wordpress_capture_digests(self, event_ids):
+        """Read the persisted capture markers once for a local WordPress poll."""
+        if not event_ids:
+            return {}
+        result = {}
+        with self._transaction(read_only=True) as con:
+            if not con.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='wordpress_login_captures'"
+            ).fetchone():
+                return result
+            for offset in range(0, len(event_ids), 500):
+                batch = event_ids[offset:offset + 500]
+                placeholders = ",".join("?" for _ in batch)
+                result.update(con.execute(
+                    "SELECT event_id,capture_sha256 FROM wordpress_login_captures "
+                    f"WHERE event_id IN ({placeholders})", batch,
+                ))
+        return result
+
     def enqueue(self, body, *, now=None):
+        row = self._validated_queue_row(body)
+        with self._transaction() as con:
+            self._insert_delivery(con, row, time() if now is None else now)
+
+    def enqueue_wordpress_batch(self, captures, *, now):
+        """Commit each new queue item and its immutable access marker together."""
+        if not captures:
+            return 0
+        if len(captures) > WORDPRESS_CAPTURE_BATCH:
+            raise SpoolFull("WordPress capture batch is too large")
+        rows = []
+        for body, capture_digest in captures:
+            if not body.wordpress or len(capture_digest) != 64 or any(
+                char not in "0123456789abcdef" for char in capture_digest
+            ):
+                raise SpoolConflict("invalid WordPress login capture binding")
+            rows.append((self._validated_queue_row(body), capture_digest))
+        queued = 0
+        with self._transaction() as con:
+            con.execute(
+                "CREATE TABLE IF NOT EXISTS wordpress_login_captures "
+                "(event_id TEXT PRIMARY KEY, capture_sha256 TEXT NOT NULL)"
+            )
+            for row, capture_digest in rows:
+                event_id = row[0]
+                prior = con.execute(
+                    "SELECT capture_sha256 FROM wordpress_login_captures WHERE event_id=?", (event_id,),
+                ).fetchone()
+                if prior is not None:
+                    if prior[0] != capture_digest:
+                        raise SpoolConflict("WordPress access capture changed after delivery")
+                    continue
+                self._insert_delivery(con, row, now, require_new=True)
+                con.execute(
+                    "INSERT INTO wordpress_login_captures(event_id,capture_sha256) VALUES (?,?)",
+                    (event_id, capture_digest),
+                )
+                queued += 1
+        return queued
+
+    def _validated_queue_row(self, body):
         self._check_owner(body)
-        identity = LoginDeliveryIdentity.from_request(body)
         raw = body.model_dump_json()
         if len(raw.encode()) > 1_048_576:
             raise SpoolFull("login queue record too large")
-        with self._transaction() as con:
-            event_id = body.event.event_id
-            stored = con.execute(
-                "SELECT payload_sha256 FROM login_queue WHERE event_id=?", (event_id,),
-            ).fetchone()
-            if stored is not None:
-                if stored[0] != identity.payload_sha256:
-                    raise SpoolConflict("login event already queued with another payload")
-                return
-            if con.execute("SELECT count(*) FROM login_queue").fetchone()[0] >= MAX_LOGIN_QUEUE_RECORDS:
-                raise SpoolFull("login queue capacity reached")
-            con.execute(
-                "INSERT INTO login_queue(event_id,payload,payload_sha256,enqueued_at) VALUES (?,?,?,?)",
-                (event_id, raw, identity.payload_sha256, time() if now is None else now),
-            )
+        return body.event.event_id, raw, LoginDeliveryIdentity.from_request(body).payload_sha256
+
+    @staticmethod
+    def _insert_delivery(con, row, now, *, require_new=False):
+        event_id, _, payload_digest = row
+        stored = con.execute(
+            "SELECT payload_sha256 FROM login_queue WHERE event_id=?", (event_id,),
+        ).fetchone()
+        if stored is not None:
+            if require_new or stored[0] != payload_digest:
+                raise SpoolConflict("login event already queued with another payload")
+            return
+        if con.execute("SELECT count(*) FROM login_queue").fetchone()[0] >= MAX_LOGIN_QUEUE_RECORDS:
+            raise SpoolFull("login queue capacity reached")
+        con.execute(
+            "INSERT INTO login_queue(event_id,payload,payload_sha256,enqueued_at) VALUES (?,?,?,?)",
+            (*row, now),
+        )
 
     def _check_owner(self, body):
         if body.tenant_id != self.tenant_id or body.collector_subject != self.collector_subject:

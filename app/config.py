@@ -45,6 +45,7 @@ class Settings(BaseSettings):
     # Compatibility for offline legacy fixtures; the application uses behavior_context_db_path.
     response_workflow_db_path: Path = Path("runtime/response-workflow.sqlite3")
     trusted_signal_sources_path: Path | None = None
+    wordpress_login_trust_path: Path | None = None
     signal_inbox_max_pending: int = Field(default=1000, ge=1, le=10000)
     signal_inbox_max_records: int = Field(default=10000, ge=1, le=100000)
     signal_inbox_max_attempts: int = Field(default=3, ge=1, le=20)
@@ -95,6 +96,7 @@ class Settings(BaseSettings):
     # Host-only control plane. Disabled unless an operator selects a private root.
     dashboard_operations_directory: Path | None = None
     dashboard_login_queue_profile: Path | None = None
+    serim_portal_activity_profile: Path | None = None
     dashboard_operations_tenant: str = "local"
     dashboard_m7_paired_directory: Path | None = None
     dashboard_live_max_usd: float = Field(default=0, ge=0, le=50, allow_inf_nan=False)

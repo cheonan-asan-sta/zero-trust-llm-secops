@@ -1,0 +1,120 @@
+{
+  "archive_inventory_sha256": "ac839a6bf4e88f03097cc96e4ab2f63efab805bf349822f7cbd693d6120bbec1",
+  "historical_http_requests_replayed": 0,
+  "independent_score_computed": false,
+  "local_regression_passed": 22,
+  "model_api_calls": 0,
+  "new_eligible_records": 0,
+  "organization_y": {
+    "access": {
+      "login_posts": 71987,
+      "login_posts_5xx": 17157,
+      "login_posts_with_request_key": 0,
+      "rows": 682169
+    },
+    "authentication": {
+      "files": 5,
+      "request_or_trace_key": 0,
+      "rows": 3111108,
+      "wordpress_marker": 0
+    },
+    "correlated_eligible_rows": 0,
+    "holdout_vhosts": 4,
+    "source_sha256": "4e0aa82b126ef687a967b1086f449dd4b0aaf78774197bbc4b2082a944878dcf"
+  },
+  "prior_access_only_metrics": {
+    "accuracy": 0.5289422415852963,
+    "f1": 0.002613421564762883,
+    "false_positive_rate": 0.47108875234255876,
+    "fn": 335,
+    "fp": 321006,
+    "inference_errors": 1,
+    "population": 682169,
+    "precision": 0.0013097841811671078,
+    "recall": 0.5568783068783069,
+    "tn": 360407,
+    "tp": 421
+  },
+  "qualifying_sources": 0,
+  "sources": [
+    {
+      "eligibility_reason": "no_wordpress_auth_or_shared_request_id_observed",
+      "inspection": "local_archive",
+      "name": "Organization Y",
+      "url": "https://zenodo.org/records/20001206"
+    },
+    {
+      "eligibility_reason": "prior_exposure_and_no_app_authentication_fields",
+      "inspection": "publisher_schema",
+      "name": "ModSec-WP v2",
+      "url": "https://zenodo.org/records/21872151"
+    },
+    {
+      "eligibility_reason": "prior_exposure_and_no_request_id_app_result_or_server_error",
+      "inspection": "local_csv_header",
+      "name": "SR-BH",
+      "url": "https://doi.org/10.7910/DVN/OGOIXX"
+    },
+    {
+      "eligibility_reason": "exact_wordpress_auth_join_not_documented",
+      "inspection": "publisher_description",
+      "name": "AIT v2.1",
+      "url": "https://zenodo.org/records/19483937"
+    },
+    {
+      "eligibility_reason": "sso_without_wordpress_or_http_error_trace",
+      "inspection": "publisher_schema",
+      "name": "Public RBA",
+      "url": "https://github.com/das-group/rba-dataset#overview"
+    },
+    {
+      "eligibility_reason": "blocked_requests_only_and_no_verified_wordpress_auth_link",
+      "inspection": "publisher_description",
+      "name": "30-day production ModSecurity",
+      "url": "https://zenodo.org/records/17178461"
+    }
+  ],
+  "sr_bh": {
+    "field_names": [
+      "timestamp",
+      "src_ip",
+      "src_port",
+      "dst_ip",
+      "dst_port",
+      "request_http_method",
+      "request_http_request",
+      "request_http_protocol",
+      "request_user_agent",
+      "request_referer",
+      "request_host",
+      "request_origin",
+      "request_cookie",
+      "request_content_type",
+      "request_accept",
+      "request_accept_language",
+      "request_accept_encoding",
+      "request_do_not_track",
+      "request_connection",
+      "request_body",
+      "response_http_protocol",
+      "response_http_status_code",
+      "response_http_status_message",
+      "response_content_length",
+      "000 - Normal",
+      "272 - Protocol Manipulation",
+      "242 - Code Injection",
+      "88 - OS Command Injection",
+      "126 - Path Traversal",
+      "66 - SQL Injection",
+      "16 - Dictionary-based Password Attack",
+      "310 - Scanning for Vulnerable Software",
+      "153 - Input Data Manipulation",
+      "248 - Command Injection",
+      "274 - HTTP Verb Tampering",
+      "194 - Fake the Source of Data",
+      "34 - HTTP Response Splitting",
+      "33 - HTTP Request Smuggling"
+    ],
+    "source_sha256": "9c73c90ce6564ae48b14f7179cd864d037a6a130ef69c68c1626ec5d7ce4a910"
+  }
+}

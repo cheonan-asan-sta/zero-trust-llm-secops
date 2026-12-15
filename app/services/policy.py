@@ -8,6 +8,7 @@ from app.models import (
     SecurityEvent,
     VerifiedReviewControls,
 )
+from app.services.session_analysis_evidence import verified_remote_review_denied
 
 ALLOWED_ACTIONS = set(RecommendedAction)
 MEDIUM_RISK_SCORE = 25
@@ -57,6 +58,8 @@ def enforce_verified_review_safety(assessment: SecurityAssessment, snapshot: dic
         and session.get("challenge_pending") is False
     ):
         reasons.append("current_session_not_usable")
+    if verified_remote_review_denied(snapshot):
+        reasons.append("remote_review_denied")
     if "execution" in snapshot:
         execution = group("execution")
         comparisons = execution.get("exact_field_comparisons")

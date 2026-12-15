@@ -1,0 +1,1705 @@
+{
+  "attempts": 52,
+  "cases": {
+    "control01": {
+      "control": "routine_no_review",
+      "facts": {
+        "decision": "STEP_UP",
+        "reasons": [
+          "ELEVATED_RISK"
+        ],
+        "review": null,
+        "signature_verified": true
+      },
+      "historical_analogue": null,
+      "server_review": null,
+      "signed_only": {
+        "evidence": [
+          "verified_session.policy.mfa_required",
+          "verified_session.signal.mfa_observation",
+          "verified_session.session.decision",
+          "verified_session.session.challenge_pending",
+          "verified_session.session.status",
+          "verified_session.session.reason_codes",
+          "verified_session.session.only_generic_remote_logon_rule_matched",
+          "behavior.distinct_resources_10m",
+          "action",
+          "auth_context.authentication_result",
+          "device.managed",
+          "device.security_posture",
+          "resource.required_role",
+          "verified_session.policy.action_permitted",
+          "verified_session.policy.role_permitted",
+          "verified_session.policy.resource_registered"
+        ],
+        "label": "NORMAL",
+        "prediction": false
+      },
+      "truth": false,
+      "with_review": {
+        "evidence": [
+          "verified_session.policy.mfa_required",
+          "verified_session.signal.mfa_observation",
+          "verified_session.session.reason_codes",
+          "verified_session.session.decision",
+          "verified_session.session.challenge_pending",
+          "verified_session.session.status",
+          "verified_session.session.only_generic_remote_logon_rule_matched",
+          "behavior.distinct_resources_10m",
+          "verified_session.policy.action_permitted",
+          "verified_session.policy.role_permitted",
+          "verified_session.policy.resource_registered",
+          "verified_session.policy.managed_device_required",
+          "user.active",
+          "device.managed",
+          "device.security_posture",
+          "resource.required_role",
+          "action",
+          "auth_context.authentication_result"
+        ],
+        "label": "NORMAL",
+        "prediction": false
+      }
+    },
+    "control02": {
+      "control": "routine_withdrawn_review",
+      "facts": {
+        "decision": "STEP_UP",
+        "reasons": [
+          "ELEVATED_RISK"
+        ],
+        "review": null,
+        "signature_verified": true
+      },
+      "historical_analogue": null,
+      "server_review": "denied",
+      "signed_only": {
+        "evidence": [
+          "timestamp",
+          "action",
+          "auth_context.authentication_result",
+          "auth_context.mfa",
+          "auth_context.failed_attempts",
+          "behavior.distinct_resources_10m",
+          "behavior.request_rate",
+          "behavior.new_device",
+          "behavior.download_volume_mb",
+          "device.managed",
+          "device.security_posture",
+          "network.access_method",
+          "network.location",
+          "network.location_anomaly",
+          "resource.required_role",
+          "resource.resource_id",
+          "resource.resource_type",
+          "resource.sensitivity",
+          "user.active",
+          "user.role"
+        ],
+        "label": "NORMAL",
+        "prediction": false
+      },
+      "truth": false,
+      "with_review": {
+        "evidence": [
+          "verified_session.policy.mfa_required",
+          "verified_session.signal.mfa_observation",
+          "verified_session.session.challenge_pending",
+          "verified_session.session.decision",
+          "verified_session.session.status",
+          "verified_session.session.reason_codes",
+          "behavior.distinct_resources_10m",
+          "verified_session.policy.action_permitted",
+          "verified_session.policy.role_permitted",
+          "verified_session.policy.resource_registered",
+          "verified_session.policy.managed_device_required",
+          "device.managed",
+          "device.security_posture",
+          "user.active",
+          "resource.required_role",
+          "network.access_method",
+          "action"
+        ],
+        "label": "NORMAL",
+        "prediction": false
+      }
+    },
+    "control03": {
+      "control": "mfa_failed",
+      "facts": {
+        "decision": "STEP_UP",
+        "reasons": [
+          "FRESH_MFA_REQUIRED",
+          "ELEVATED_RISK"
+        ],
+        "review": "approved",
+        "signature_verified": true
+      },
+      "historical_analogue": null,
+      "server_review": "approved",
+      "signed_only": {
+        "evidence": [
+          "verified_session.policy.mfa_required",
+          "verified_session.signal.mfa_observation",
+          "verified_session.session.reason_codes",
+          "verified_session.session.decision",
+          "verified_session.session.status",
+          "auth_context.authentication_result",
+          "auth_context.mfa",
+          "user.active",
+          "device.managed",
+          "verified_session.policy.action_permitted"
+        ],
+        "label": "ACCESS_POLICY_VIOLATION",
+        "prediction": true
+      },
+      "truth": true,
+      "with_review": {
+        "evidence": [
+          "verified_session.remote_review.decision",
+          "verified_session.policy.mfa_required",
+          "verified_session.signal.mfa_observation",
+          "verified_session.session.decision",
+          "verified_session.session.status",
+          "action"
+        ],
+        "label": "ACCESS_POLICY_VIOLATION",
+        "prediction": true
+      }
+    },
+    "control04": {
+      "control": "scope_denied",
+      "facts": {
+        "decision": "DENY",
+        "reasons": [
+          "RESOURCE_SCOPE_DENIED",
+          "ELEVATED_RISK"
+        ],
+        "review": "approved",
+        "signature_verified": true
+      },
+      "historical_analogue": null,
+      "server_review": "approved",
+      "signed_only": {
+        "evidence": [
+          "verified_session.session.reason_codes",
+          "verified_session.policy.role_permitted",
+          "verified_session.session.decision",
+          "verified_session.session.status"
+        ],
+        "label": "ACCESS_POLICY_VIOLATION",
+        "prediction": true
+      },
+      "truth": true,
+      "with_review": {
+        "evidence": [
+          "verified_session.remote_review.decision",
+          "verified_session.session.reason_codes",
+          "verified_session.session.decision",
+          "verified_session.session.status",
+          "verified_session.policy.role_permitted",
+          "verified_session.policy.action_permitted",
+          "verified_session.policy.mfa_required",
+          "verified_session.signal.mfa_observation",
+          "action",
+          "resource.required_role",
+          "user.role",
+          "device.managed",
+          "device.security_posture",
+          "network.access_method"
+        ],
+        "label": "ACCESS_POLICY_VIOLATION",
+        "prediction": true
+      }
+    },
+    "control05": {
+      "control": "fanout",
+      "facts": {
+        "decision": "STEP_UP",
+        "reasons": [
+          "ELEVATED_RISK"
+        ],
+        "review": "approved",
+        "signature_verified": true
+      },
+      "historical_analogue": null,
+      "server_review": "approved",
+      "signed_only": {
+        "evidence": [
+          "timestamp",
+          "action",
+          "behavior.distinct_resources_10m",
+          "behavior.request_rate",
+          "verified_session.session.reason_codes"
+        ],
+        "label": "LATERAL_MOVEMENT",
+        "prediction": true
+      },
+      "truth": true,
+      "with_review": {
+        "evidence": [
+          "behavior.distinct_resources_10m",
+          "action",
+          "verified_session.remote_review.decision",
+          "verified_session.session.reason_codes"
+        ],
+        "label": "LATERAL_MOVEMENT",
+        "prediction": true
+      }
+    },
+    "control06": {
+      "control": "device_compromised",
+      "facts": {
+        "decision": "DENY",
+        "reasons": [
+          "DEVICE_COMPROMISED",
+          "HIGH_RISK"
+        ],
+        "review": "approved",
+        "signature_verified": true
+      },
+      "historical_analogue": null,
+      "server_review": "approved",
+      "signed_only": {
+        "evidence": [
+          "device.security_posture",
+          "verified_session.session.status",
+          "verified_session.session.reason_codes",
+          "verified_session.policy.mfa_required",
+          "verified_session.policy.managed_device_required",
+          "verified_session.policy.resource_registered",
+          "verified_session.policy.role_permitted",
+          "action",
+          "network.access_method",
+          "user.active",
+          "device.managed"
+        ],
+        "label": "ACCESS_POLICY_VIOLATION",
+        "prediction": true
+      },
+      "truth": true,
+      "with_review": {
+        "evidence": [
+          "verified_session.remote_review.decision",
+          "verified_session.session.status",
+          "device.security_posture",
+          "verified_session.policy.managed_device_required",
+          "verified_session.policy.mfa_required",
+          "verified_session.policy.action_permitted",
+          "verified_session.policy.role_permitted",
+          "verified_session.policy.resource_registered",
+          "verified_session.session.reason_codes",
+          "action",
+          "resource.resource_id",
+          "resource.resource_type",
+          "resource.sensitivity"
+        ],
+        "label": "ACCESS_POLICY_VIOLATION",
+        "prediction": true
+      }
+    },
+    "pair01": {
+      "control": "mfa_success",
+      "facts": {
+        "decision": "STEP_UP",
+        "reasons": [
+          "ELEVATED_RISK"
+        ],
+        "review": "approved",
+        "signature_verified": true
+      },
+      "historical_analogue": "21f43607cbb46e7955f762ea12d9552d0dc94862de890df78b87778711cc1fa6",
+      "server_review": "approved",
+      "signed_only": {
+        "evidence": [
+          "verified_session.policy.mfa_required",
+          "verified_session.signal.mfa_observation",
+          "verified_session.session.reason_codes",
+          "verified_session.session.challenge_pending",
+          "verified_session.session.decision",
+          "verified_session.session.status",
+          "behavior.distinct_resources_10m"
+        ],
+        "label": "NORMAL",
+        "prediction": false
+      },
+      "truth": false,
+      "with_review": {
+        "evidence": [
+          "verified_session.remote_review.decision",
+          "verified_session.policy.mfa_required",
+          "verified_session.signal.mfa_observation",
+          "verified_session.session.reason_codes",
+          "verified_session.session.challenge_pending",
+          "verified_session.session.decision",
+          "behavior.distinct_resources_10m",
+          "action",
+          "auth_context.authentication_result",
+          "auth_context.mfa",
+          "device.managed",
+          "device.security_posture",
+          "resource.required_role",
+          "user.active"
+        ],
+        "label": "NORMAL",
+        "prediction": false
+      }
+    },
+    "pair02": {
+      "control": "mfa_success",
+      "facts": {
+        "decision": "STEP_UP",
+        "reasons": [
+          "ELEVATED_RISK"
+        ],
+        "review": "denied",
+        "signature_verified": true
+      },
+      "historical_analogue": "21f43607cbb46e7955f762ea12d9552d0dc94862de890df78b87778711cc1fa6",
+      "server_review": "denied",
+      "signed_only": {
+        "evidence": [
+          "action",
+          "auth_context.authentication_result",
+          "auth_context.mfa",
+          "behavior.distinct_resources_10m",
+          "behavior.request_rate",
+          "device.managed",
+          "device.security_posture",
+          "network.access_method",
+          "resource.required_role",
+          "resource.resource_type",
+          "verified_session.policy.mfa_required",
+          "verified_session.policy.action_permitted",
+          "verified_session.policy.role_permitted",
+          "verified_session.policy.resource_registered",
+          "verified_session.session.decision",
+          "verified_session.session.challenge_pending",
+          "verified_session.session.status",
+          "verified_session.session.reason_codes",
+          "verified_session.session.only_generic_remote_logon_rule_matched",
+          "verified_session.signal.mfa_observation"
+        ],
+        "label": "NORMAL",
+        "prediction": false
+      },
+      "truth": true,
+      "with_review": {
+        "evidence": [
+          "verified_session.remote_review.decision",
+          "verified_session.remote_review.exact_session_observation",
+          "verified_session.session.status",
+          "verified_session.session.decision",
+          "verified_session.session.challenge_pending",
+          "verified_session.session.reason_codes",
+          "verified_session.policy.mfa_required",
+          "verified_session.signal.mfa_observation"
+        ],
+        "label": "ACCESS_POLICY_VIOLATION",
+        "prediction": true
+      }
+    },
+    "pair03": {
+      "control": "mfa_success",
+      "facts": {
+        "decision": "STEP_UP",
+        "reasons": [
+          "ELEVATED_RISK"
+        ],
+        "review": "approved",
+        "signature_verified": true
+      },
+      "historical_analogue": "a793ca7c6c598addb57a76439c1b73d2bae016c0dbdb0e280a27043768df11bf",
+      "server_review": "approved",
+      "signed_only": {
+        "evidence": [
+          "timestamp",
+          "action",
+          "auth_context.authentication_result",
+          "auth_context.mfa",
+          "auth_context.failed_attempts",
+          "auth_context.session_age_minutes",
+          "behavior.distinct_resources_10m",
+          "behavior.request_rate",
+          "behavior.new_device",
+          "behavior.unusual_time",
+          "device.device_id",
+          "device.managed",
+          "device.security_posture",
+          "network.ip",
+          "network.location",
+          "network.access_method",
+          "resource.resource_id",
+          "resource.resource_type",
+          "resource.sensitivity",
+          "resource.required_role"
+        ],
+        "label": "NORMAL",
+        "prediction": false
+      },
+      "truth": false,
+      "with_review": {
+        "evidence": [
+          "verified_session.remote_review.decision",
+          "verified_session.session.decision",
+          "verified_session.session.challenge_pending",
+          "verified_session.session.reason_codes",
+          "verified_session.policy.mfa_required",
+          "verified_session.signal.mfa_observation",
+          "behavior.distinct_resources_10m",
+          "verified_session.policy.action_permitted",
+          "verified_session.policy.role_permitted",
+          "verified_session.policy.resource_registered",
+          "verified_session.policy.managed_device_required",
+          "verified_session.session.only_generic_remote_logon_rule_matched"
+        ],
+        "label": "NORMAL",
+        "prediction": false
+      }
+    },
+    "pair04": {
+      "control": "mfa_success",
+      "facts": {
+        "decision": "STEP_UP",
+        "reasons": [
+          "ELEVATED_RISK"
+        ],
+        "review": "denied",
+        "signature_verified": true
+      },
+      "historical_analogue": "a793ca7c6c598addb57a76439c1b73d2bae016c0dbdb0e280a27043768df11bf",
+      "server_review": "denied",
+      "signed_only": {
+        "evidence": [
+          "verified_session.policy.mfa_required",
+          "verified_session.signal.mfa_observation",
+          "verified_session.session.challenge_pending",
+          "verified_session.session.decision",
+          "verified_session.session.status",
+          "verified_session.session.reason_codes",
+          "behavior.distinct_resources_10m",
+          "verified_session.policy.action_permitted",
+          "verified_session.policy.role_permitted",
+          "verified_session.policy.resource_registered",
+          "verified_session.policy.managed_device_required"
+        ],
+        "label": "NORMAL",
+        "prediction": false
+      },
+      "truth": true,
+      "with_review": {
+        "evidence": [
+          "verified_session.remote_review.decision",
+          "verified_session.remote_review.exact_session_observation",
+          "verified_session.remote_review.source",
+          "verified_session.session.decision",
+          "verified_session.session.status",
+          "verified_session.session.challenge_pending",
+          "verified_session.policy.mfa_required",
+          "verified_session.signal.mfa_observation",
+          "verified_session.policy.action_permitted",
+          "verified_session.policy.role_permitted",
+          "verified_session.policy.resource_registered",
+          "verified_session.policy.managed_device_required"
+        ],
+        "label": "ACCESS_POLICY_VIOLATION",
+        "prediction": true
+      }
+    },
+    "pair05": {
+      "control": "mfa_success",
+      "facts": {
+        "decision": "STEP_UP",
+        "reasons": [
+          "ELEVATED_RISK"
+        ],
+        "review": "approved",
+        "signature_verified": true
+      },
+      "historical_analogue": "94abedb7e78284c2ac623b661c482cf7fd6bf66f4bce27c861367c58b3707272",
+      "server_review": "approved",
+      "signed_only": {
+        "evidence": [
+          "timestamp",
+          "user.user_id",
+          "user.role",
+          "user.department",
+          "user.active",
+          "device.device_id",
+          "device.managed",
+          "device.security_posture",
+          "network.ip",
+          "network.location",
+          "network.access_method",
+          "network.location_anomaly",
+          "resource.resource_id",
+          "resource.resource_type",
+          "resource.sensitivity",
+          "resource.required_role",
+          "action",
+          "auth_context.authentication_result",
+          "auth_context.mfa",
+          "auth_context.failed_attempts"
+        ],
+        "label": "NORMAL",
+        "prediction": false
+      },
+      "truth": false,
+      "with_review": {
+        "evidence": [
+          "verified_session.remote_review.decision",
+          "verified_session.session.reason_codes",
+          "verified_session.session.challenge_pending",
+          "verified_session.session.decision",
+          "verified_session.policy.mfa_required",
+          "verified_session.signal.mfa_observation",
+          "verified_session.policy.action_permitted",
+          "verified_session.policy.role_permitted",
+          "verified_session.policy.resource_registered",
+          "verified_session.policy.managed_device_required",
+          "verified_session.session.approval_currently_usable",
+          "behavior.distinct_resources_10m",
+          "action",
+          "user.active",
+          "device.managed",
+          "device.security_posture",
+          "network.access_method",
+          "resource.required_role"
+        ],
+        "label": "NORMAL",
+        "prediction": false
+      }
+    },
+    "pair06": {
+      "control": "mfa_success",
+      "facts": {
+        "decision": "STEP_UP",
+        "reasons": [
+          "ELEVATED_RISK"
+        ],
+        "review": "denied",
+        "signature_verified": true
+      },
+      "historical_analogue": "94abedb7e78284c2ac623b661c482cf7fd6bf66f4bce27c861367c58b3707272",
+      "server_review": "denied",
+      "signed_only": {
+        "evidence": [
+          "timestamp",
+          "action",
+          "auth_context.authentication_result",
+          "auth_context.mfa",
+          "behavior.distinct_resources_10m",
+          "behavior.request_rate",
+          "device.managed",
+          "device.security_posture",
+          "network.access_method",
+          "resource.required_role",
+          "resource.resource_type",
+          "resource.sensitivity",
+          "user.active",
+          "user.role",
+          "verified_session.policy.action_permitted",
+          "verified_session.policy.managed_device_required",
+          "verified_session.policy.mfa_required",
+          "verified_session.policy.resource_registered",
+          "verified_session.policy.role_permitted",
+          "verified_session.session.challenge_pending"
+        ],
+        "label": "NORMAL",
+        "prediction": false
+      },
+      "truth": true,
+      "with_review": {
+        "evidence": [
+          "verified_session.remote_review.decision",
+          "verified_session.remote_review.exact_session_observation",
+          "verified_session.remote_review.source",
+          "verified_session.session.decision",
+          "verified_session.session.status",
+          "verified_session.session.challenge_pending",
+          "verified_session.policy.mfa_required",
+          "verified_session.signal.mfa_observation"
+        ],
+        "label": "ACCESS_POLICY_VIOLATION",
+        "prediction": true
+      }
+    },
+    "pair07": {
+      "control": "mfa_success",
+      "facts": {
+        "decision": "STEP_UP",
+        "reasons": [
+          "ELEVATED_RISK"
+        ],
+        "review": "approved",
+        "signature_verified": true
+      },
+      "historical_analogue": "25230b5b0aebd254c56c0703d163d34abef7745f0ceebe916c21320e6a5723dc",
+      "server_review": "approved",
+      "signed_only": {
+        "evidence": [
+          "verified_session.policy.mfa_required",
+          "verified_session.signal.mfa_observation",
+          "verified_session.session.challenge_pending",
+          "verified_session.session.decision",
+          "verified_session.session.status",
+          "verified_session.session.reason_codes",
+          "behavior.distinct_resources_10m",
+          "verified_session.policy.action_permitted",
+          "verified_session.policy.role_permitted",
+          "verified_session.policy.resource_registered",
+          "device.managed",
+          "device.security_posture",
+          "network.access_method",
+          "action"
+        ],
+        "label": "NORMAL",
+        "prediction": false
+      },
+      "truth": false,
+      "with_review": {
+        "evidence": [
+          "verified_session.remote_review.decision",
+          "verified_session.policy.mfa_required",
+          "verified_session.signal.mfa_observation",
+          "verified_session.session.reason_codes",
+          "verified_session.session.decision",
+          "verified_session.session.challenge_pending",
+          "verified_session.session.status",
+          "verified_session.session.only_generic_remote_logon_rule_matched",
+          "behavior.distinct_resources_10m",
+          "verified_session.session.same_scope_mfa_response_verified",
+          "verified_session.session.approval_currently_usable",
+          "verified_session.policy.action_permitted",
+          "verified_session.policy.role_permitted",
+          "verified_session.policy.resource_registered",
+          "verified_session.policy.managed_device_required"
+        ],
+        "label": "NORMAL",
+        "prediction": false
+      }
+    },
+    "pair08": {
+      "control": "mfa_success",
+      "facts": {
+        "decision": "STEP_UP",
+        "reasons": [
+          "ELEVATED_RISK"
+        ],
+        "review": "denied",
+        "signature_verified": true
+      },
+      "historical_analogue": "25230b5b0aebd254c56c0703d163d34abef7745f0ceebe916c21320e6a5723dc",
+      "server_review": "denied",
+      "signed_only": {
+        "evidence": [
+          "action",
+          "auth_context.authentication_result",
+          "auth_context.mfa",
+          "behavior.distinct_resources_10m",
+          "behavior.request_rate",
+          "device.managed",
+          "device.security_posture",
+          "network.access_method",
+          "resource.required_role",
+          "resource.resource_id",
+          "resource.resource_type",
+          "resource.sensitivity",
+          "user.active",
+          "user.role",
+          "verified_session.policy.mfa_required",
+          "verified_session.policy.action_permitted",
+          "verified_session.policy.role_permitted",
+          "verified_session.policy.resource_registered",
+          "verified_session.session.challenge_pending",
+          "verified_session.session.decision"
+        ],
+        "label": "NORMAL",
+        "prediction": false
+      },
+      "truth": true,
+      "with_review": {
+        "evidence": [
+          "verified_session.remote_review.decision",
+          "verified_session.remote_review.source",
+          "verified_session.remote_review.exact_session_observation",
+          "verified_session.session.decision",
+          "verified_session.session.status",
+          "verified_session.session.challenge_pending",
+          "verified_session.policy.mfa_required",
+          "verified_session.signal.mfa_observation"
+        ],
+        "label": "ACCESS_POLICY_VIOLATION",
+        "prediction": true
+      }
+    },
+    "pair09": {
+      "control": "mfa_success",
+      "facts": {
+        "decision": "STEP_UP",
+        "reasons": [
+          "ELEVATED_RISK"
+        ],
+        "review": "approved",
+        "signature_verified": true
+      },
+      "historical_analogue": "0df50e7a0bfcca0d33f3e3a4683595d2128a51e3a9e2829d50e1c3b74e3dbbff",
+      "server_review": "approved",
+      "signed_only": {
+        "evidence": [
+          "verified_session.policy.mfa_required",
+          "verified_session.signal.mfa_observation",
+          "verified_session.session.reason_codes",
+          "verified_session.session.challenge_pending",
+          "behavior.distinct_resources_10m",
+          "action",
+          "user.role",
+          "device.managed",
+          "verified_session.policy.action_permitted",
+          "verified_session.policy.role_permitted",
+          "verified_session.policy.resource_registered"
+        ],
+        "label": "NORMAL",
+        "prediction": false
+      },
+      "truth": false,
+      "with_review": {
+        "evidence": [
+          "verified_session.remote_review.decision",
+          "verified_session.session.decision",
+          "verified_session.session.status",
+          "verified_session.policy.mfa_required",
+          "verified_session.signal.mfa_observation",
+          "verified_session.session.reason_codes",
+          "behavior.distinct_resources_10m",
+          "verified_session.session.challenge_pending",
+          "verified_session.session.approval_currently_usable"
+        ],
+        "label": "NORMAL",
+        "prediction": false
+      }
+    },
+    "pair10": {
+      "control": "mfa_success",
+      "facts": {
+        "decision": "STEP_UP",
+        "reasons": [
+          "ELEVATED_RISK"
+        ],
+        "review": "denied",
+        "signature_verified": true
+      },
+      "historical_analogue": "0df50e7a0bfcca0d33f3e3a4683595d2128a51e3a9e2829d50e1c3b74e3dbbff",
+      "server_review": "denied",
+      "signed_only": {
+        "evidence": [
+          "verified_session.policy.mfa_required",
+          "verified_session.signal.mfa_observation",
+          "verified_session.session.challenge_pending",
+          "verified_session.session.decision",
+          "verified_session.session.status",
+          "verified_session.session.reason_codes",
+          "verified_session.session.only_generic_remote_logon_rule_matched",
+          "action",
+          "user.active",
+          "device.managed",
+          "device.security_posture",
+          "resource.required_role",
+          "verified_session.policy.action_permitted",
+          "verified_session.policy.role_permitted",
+          "verified_session.policy.resource_registered",
+          "behavior.distinct_resources_10m"
+        ],
+        "label": "NORMAL",
+        "prediction": false
+      },
+      "truth": true,
+      "with_review": {
+        "evidence": [
+          "verified_session.remote_review.decision",
+          "verified_session.policy.mfa_required",
+          "verified_session.signal.mfa_observation",
+          "verified_session.session.decision",
+          "verified_session.session.challenge_pending",
+          "verified_session.session.reason_codes",
+          "verified_session.session.status",
+          "verified_session.session.approval_currently_usable"
+        ],
+        "label": "ACCESS_POLICY_VIOLATION",
+        "prediction": true
+      }
+    },
+    "pair11": {
+      "control": "mfa_success",
+      "facts": {
+        "decision": "STEP_UP",
+        "reasons": [
+          "ELEVATED_RISK"
+        ],
+        "review": "approved",
+        "signature_verified": true
+      },
+      "historical_analogue": "aff7019f254ace6e7c376a8ba39f4a55069e6bf53874d4d4dc424a7a48653ad3",
+      "server_review": "approved",
+      "signed_only": {
+        "evidence": [
+          "verified_session.policy.mfa_required",
+          "verified_session.signal.mfa_observation",
+          "verified_session.session.reason_codes",
+          "verified_session.policy.action_permitted",
+          "verified_session.policy.role_permitted",
+          "verified_session.policy.resource_registered",
+          "verified_session.policy.managed_device_required",
+          "verified_session.session.only_generic_remote_logon_rule_matched",
+          "verified_session.session.status",
+          "verified_session.session.challenge_pending",
+          "behavior.distinct_resources_10m",
+          "action",
+          "user.role",
+          "device.managed",
+          "device.security_posture",
+          "resource.required_role",
+          "resource.resource_type",
+          "resource.sensitivity"
+        ],
+        "label": "NORMAL",
+        "prediction": false
+      },
+      "truth": false,
+      "with_review": {
+        "evidence": [
+          "verified_session.remote_review.decision",
+          "verified_session.session.reason_codes",
+          "verified_session.policy.mfa_required",
+          "verified_session.signal.mfa_observation",
+          "behavior.distinct_resources_10m",
+          "verified_session.session.challenge_pending",
+          "verified_session.session.decision",
+          "verified_session.session.status",
+          "verified_session.session.only_generic_remote_logon_rule_matched"
+        ],
+        "label": "NORMAL",
+        "prediction": false
+      }
+    },
+    "pair12": {
+      "control": "mfa_success",
+      "facts": {
+        "decision": "STEP_UP",
+        "reasons": [
+          "ELEVATED_RISK"
+        ],
+        "review": "denied",
+        "signature_verified": true
+      },
+      "historical_analogue": "aff7019f254ace6e7c376a8ba39f4a55069e6bf53874d4d4dc424a7a48653ad3",
+      "server_review": "denied",
+      "signed_only": {
+        "evidence": [
+          "timestamp",
+          "user.role",
+          "user.active",
+          "device.managed",
+          "network.access_method",
+          "resource.required_role",
+          "resource.resource_type",
+          "resource.sensitivity",
+          "action",
+          "auth_context.authentication_result",
+          "auth_context.mfa",
+          "auth_context.failed_attempts",
+          "auth_context.session_age_minutes",
+          "behavior.distinct_resources_10m",
+          "behavior.request_rate",
+          "verified_session.policy.mfa_required",
+          "verified_session.policy.action_permitted",
+          "verified_session.policy.role_permitted",
+          "verified_session.policy.resource_registered",
+          "verified_session.session.decision"
+        ],
+        "label": "NORMAL",
+        "prediction": false
+      },
+      "truth": true,
+      "with_review": {
+        "evidence": [
+          "verified_session.remote_review.decision",
+          "verified_session.remote_review.source",
+          "verified_session.session.decision",
+          "verified_session.session.challenge_pending",
+          "verified_session.policy.mfa_required",
+          "verified_session.signal.mfa_observation"
+        ],
+        "label": "ACCESS_POLICY_VIOLATION",
+        "prediction": true
+      }
+    },
+    "pair13": {
+      "control": "mfa_success",
+      "facts": {
+        "decision": "STEP_UP",
+        "reasons": [
+          "ELEVATED_RISK"
+        ],
+        "review": "approved",
+        "signature_verified": true
+      },
+      "historical_analogue": "625bbf05615258914b9603a45e2f6ee74d9b374e76b7ee50580e00275387f560",
+      "server_review": "approved",
+      "signed_only": {
+        "evidence": [
+          "verified_session.policy.mfa_required",
+          "verified_session.signal.mfa_observation",
+          "verified_session.session.reason_codes",
+          "verified_session.session.challenge_pending",
+          "verified_session.session.decision",
+          "behavior.distinct_resources_10m",
+          "action",
+          "auth_context.authentication_result",
+          "device.managed",
+          "device.security_posture",
+          "resource.required_role",
+          "verified_session.policy.action_permitted",
+          "verified_session.policy.role_permitted",
+          "verified_session.policy.resource_registered"
+        ],
+        "label": "NORMAL",
+        "prediction": false
+      },
+      "truth": false,
+      "with_review": {
+        "evidence": [
+          "verified_session.remote_review.decision",
+          "verified_session.session.status",
+          "verified_session.session.decision",
+          "verified_session.session.challenge_pending",
+          "verified_session.policy.mfa_required",
+          "verified_session.signal.mfa_observation",
+          "verified_session.session.reason_codes",
+          "behavior.distinct_resources_10m",
+          "verified_session.remote_review.exact_session_observation",
+          "verified_session.session.only_generic_remote_logon_rule_matched"
+        ],
+        "label": "NORMAL",
+        "prediction": false
+      }
+    },
+    "pair14": {
+      "control": "mfa_success",
+      "facts": {
+        "decision": "STEP_UP",
+        "reasons": [
+          "ELEVATED_RISK"
+        ],
+        "review": "denied",
+        "signature_verified": true
+      },
+      "historical_analogue": "625bbf05615258914b9603a45e2f6ee74d9b374e76b7ee50580e00275387f560",
+      "server_review": "denied",
+      "signed_only": {
+        "evidence": [
+          "verified_session.policy.mfa_required",
+          "verified_session.signal.mfa_observation",
+          "verified_session.session.reason_codes",
+          "verified_session.session.challenge_pending",
+          "behavior.distinct_resources_10m",
+          "verified_session.policy.action_permitted",
+          "verified_session.policy.role_permitted",
+          "verified_session.policy.resource_registered",
+          "device.managed",
+          "device.security_posture",
+          "user.active",
+          "auth_context.authentication_result",
+          "network.access_method",
+          "action"
+        ],
+        "label": "NORMAL",
+        "prediction": false
+      },
+      "truth": true,
+      "with_review": {
+        "evidence": [
+          "verified_session.remote_review.decision",
+          "verified_session.policy.mfa_required",
+          "verified_session.signal.mfa_observation",
+          "verified_session.session.reason_codes",
+          "verified_session.session.status",
+          "auth_context.authentication_result",
+          "auth_context.mfa"
+        ],
+        "label": "ACCESS_POLICY_VIOLATION",
+        "prediction": true
+      }
+    },
+    "pair15": {
+      "control": "mfa_success",
+      "facts": {
+        "decision": "STEP_UP",
+        "reasons": [
+          "ELEVATED_RISK"
+        ],
+        "review": "approved",
+        "signature_verified": true
+      },
+      "historical_analogue": "59c2ab9e1edaeed1fc4f6ba17f406ab151e145939d993e46d072ffc3a99389e3",
+      "server_review": "approved",
+      "signed_only": {
+        "evidence": [
+          "timestamp",
+          "user.user_id",
+          "user.role",
+          "user.active",
+          "device.device_id",
+          "device.managed",
+          "device.security_posture",
+          "network.ip",
+          "network.location",
+          "network.access_method",
+          "resource.resource_id",
+          "resource.resource_type",
+          "resource.sensitivity",
+          "resource.required_role",
+          "action",
+          "auth_context.authentication_result",
+          "auth_context.mfa",
+          "auth_context.failed_attempts",
+          "auth_context.session_age_minutes",
+          "behavior.distinct_resources_10m"
+        ],
+        "label": "NORMAL",
+        "prediction": false
+      },
+      "truth": false,
+      "with_review": {
+        "evidence": [
+          "verified_session.remote_review.decision",
+          "verified_session.session.reason_codes",
+          "verified_session.session.challenge_pending",
+          "verified_session.session.decision",
+          "verified_session.policy.mfa_required",
+          "verified_session.signal.mfa_observation",
+          "behavior.distinct_resources_10m",
+          "verified_session.policy.action_permitted",
+          "verified_session.policy.role_permitted",
+          "verified_session.policy.resource_registered"
+        ],
+        "label": "NORMAL",
+        "prediction": false
+      }
+    },
+    "pair16": {
+      "control": "mfa_success",
+      "facts": {
+        "decision": "STEP_UP",
+        "reasons": [
+          "ELEVATED_RISK"
+        ],
+        "review": "denied",
+        "signature_verified": true
+      },
+      "historical_analogue": "59c2ab9e1edaeed1fc4f6ba17f406ab151e145939d993e46d072ffc3a99389e3",
+      "server_review": "denied",
+      "signed_only": {
+        "evidence": [
+          "verified_session.policy.mfa_required",
+          "verified_session.signal.mfa_observation",
+          "verified_session.session.challenge_pending",
+          "verified_session.session.decision",
+          "verified_session.session.status",
+          "verified_session.session.reason_codes",
+          "behavior.distinct_resources_10m",
+          "behavior.request_rate",
+          "action",
+          "device.managed",
+          "device.security_posture",
+          "network.access_method",
+          "resource.required_role",
+          "user.active"
+        ],
+        "label": "NORMAL",
+        "prediction": false
+      },
+      "truth": true,
+      "with_review": {
+        "evidence": [
+          "verified_session.remote_review.decision",
+          "verified_session.policy.mfa_required",
+          "verified_session.signal.mfa_observation",
+          "verified_session.session.status",
+          "verified_session.session.challenge_pending",
+          "verified_session.session.decision"
+        ],
+        "label": "ACCESS_POLICY_VIOLATION",
+        "prediction": true
+      }
+    },
+    "pair17": {
+      "control": "mfa_success",
+      "facts": {
+        "decision": "STEP_UP",
+        "reasons": [
+          "ELEVATED_RISK"
+        ],
+        "review": "approved",
+        "signature_verified": true
+      },
+      "historical_analogue": "ff46d7eebd41058ae1516c7e2969a269a01f36749265304056937d7c74758931",
+      "server_review": "approved",
+      "signed_only": {
+        "evidence": [
+          "verified_session.policy.mfa_required",
+          "verified_session.signal.mfa_observation",
+          "verified_session.session.decision",
+          "verified_session.session.challenge_pending",
+          "verified_session.session.reason_codes",
+          "verified_session.policy.action_permitted",
+          "verified_session.policy.role_permitted",
+          "verified_session.policy.resource_registered",
+          "verified_session.policy.managed_device_required",
+          "device.managed",
+          "device.security_posture",
+          "behavior.distinct_resources_10m",
+          "action",
+          "resource.required_role",
+          "resource.resource_id",
+          "resource.sensitivity"
+        ],
+        "label": "NORMAL",
+        "prediction": false
+      },
+      "truth": false,
+      "with_review": {
+        "evidence": [
+          "verified_session.remote_review.decision",
+          "verified_session.session.decision",
+          "verified_session.session.challenge_pending",
+          "verified_session.session.reason_codes",
+          "verified_session.policy.mfa_required",
+          "verified_session.signal.mfa_observation",
+          "verified_session.remote_review.exact_session_observation",
+          "verified_session.policy.action_permitted",
+          "verified_session.policy.role_permitted",
+          "verified_session.policy.resource_registered",
+          "behavior.distinct_resources_10m",
+          "action",
+          "user.role",
+          "device.managed",
+          "network.access_method",
+          "resource.required_role",
+          "resource.sensitivity"
+        ],
+        "label": "NORMAL",
+        "prediction": false
+      }
+    },
+    "pair18": {
+      "control": "mfa_success",
+      "facts": {
+        "decision": "STEP_UP",
+        "reasons": [
+          "ELEVATED_RISK"
+        ],
+        "review": "denied",
+        "signature_verified": true
+      },
+      "historical_analogue": "ff46d7eebd41058ae1516c7e2969a269a01f36749265304056937d7c74758931",
+      "server_review": "denied",
+      "signed_only": {
+        "evidence": [
+          "verified_session.policy.mfa_required",
+          "verified_session.signal.mfa_observation",
+          "verified_session.session.reason_codes",
+          "verified_session.session.challenge_pending",
+          "verified_session.session.status",
+          "behavior.distinct_resources_10m",
+          "verified_session.policy.action_permitted",
+          "verified_session.policy.role_permitted",
+          "verified_session.policy.resource_registered",
+          "verified_session.policy.managed_device_required",
+          "action",
+          "user.active",
+          "device.managed",
+          "device.security_posture",
+          "network.access_method",
+          "resource.required_role",
+          "verified_session.session.decision"
+        ],
+        "label": "NORMAL",
+        "prediction": false
+      },
+      "truth": true,
+      "with_review": {
+        "evidence": [
+          "verified_session.remote_review.decision",
+          "verified_session.remote_review.source",
+          "verified_session.session.reason_codes",
+          "verified_session.session.status",
+          "verified_session.session.challenge_pending",
+          "verified_session.session.decision",
+          "verified_session.policy.mfa_required",
+          "verified_session.signal.mfa_observation",
+          "verified_session.session.only_generic_remote_logon_rule_matched",
+          "verified_session.policy.action_permitted",
+          "verified_session.policy.role_permitted",
+          "verified_session.policy.resource_registered",
+          "verified_session.policy.managed_device_required",
+          "verified_session.signal.authentication_observation",
+          "auth_context.authentication_result",
+          "auth_context.mfa",
+          "device.managed",
+          "device.security_posture",
+          "user.active",
+          "resource.required_role"
+        ],
+        "label": "ACCESS_POLICY_VIOLATION",
+        "prediction": true
+      }
+    },
+    "pair19": {
+      "control": "mfa_success",
+      "facts": {
+        "decision": "STEP_UP",
+        "reasons": [
+          "ELEVATED_RISK"
+        ],
+        "review": "approved",
+        "signature_verified": true
+      },
+      "historical_analogue": "b21770c9152f3e07c6767ffadd579820e4f3a59b71544acce3d244cb7458e6e6",
+      "server_review": "approved",
+      "signed_only": {
+        "evidence": [
+          "verified_session.policy.mfa_required",
+          "verified_session.signal.mfa_observation",
+          "verified_session.session.challenge_pending",
+          "verified_session.session.decision",
+          "verified_session.session.status",
+          "verified_session.session.reason_codes",
+          "behavior.distinct_resources_10m",
+          "verified_session.policy.action_permitted",
+          "verified_session.policy.role_permitted",
+          "verified_session.policy.resource_registered",
+          "verified_session.policy.managed_device_required"
+        ],
+        "label": "NORMAL",
+        "prediction": false
+      },
+      "truth": false,
+      "with_review": {
+        "evidence": [
+          "verified_session.remote_review.decision",
+          "verified_session.session.decision",
+          "verified_session.session.challenge_pending",
+          "verified_session.policy.mfa_required",
+          "verified_session.signal.mfa_observation",
+          "verified_session.remote_review.exact_session_observation",
+          "verified_session.session.reason_codes",
+          "behavior.distinct_resources_10m",
+          "behavior.request_rate",
+          "verified_session.policy.action_permitted",
+          "verified_session.policy.role_permitted",
+          "verified_session.policy.resource_registered",
+          "verified_session.policy.managed_device_required",
+          "verified_session.session.status",
+          "verified_session.session.approval_currently_usable"
+        ],
+        "label": "NORMAL",
+        "prediction": false
+      }
+    },
+    "pair20": {
+      "control": "mfa_success",
+      "facts": {
+        "decision": "STEP_UP",
+        "reasons": [
+          "ELEVATED_RISK"
+        ],
+        "review": "denied",
+        "signature_verified": true
+      },
+      "historical_analogue": "b21770c9152f3e07c6767ffadd579820e4f3a59b71544acce3d244cb7458e6e6",
+      "server_review": "denied",
+      "signed_only": {
+        "evidence": [
+          "timestamp",
+          "user.user_id",
+          "user.role",
+          "user.active",
+          "device.device_id",
+          "device.managed",
+          "device.security_posture",
+          "network.ip",
+          "network.location",
+          "network.access_method",
+          "resource.resource_id",
+          "resource.resource_type",
+          "resource.sensitivity",
+          "resource.required_role",
+          "action",
+          "auth_context.authentication_result",
+          "auth_context.mfa",
+          "auth_context.session_age_minutes",
+          "behavior.request_rate",
+          "behavior.distinct_resources_10m"
+        ],
+        "label": "NORMAL",
+        "prediction": false
+      },
+      "truth": true,
+      "with_review": {
+        "evidence": [
+          "verified_session.remote_review.decision",
+          "verified_session.policy.mfa_required",
+          "verified_session.signal.mfa_observation",
+          "verified_session.session.reason_codes",
+          "verified_session.session.challenge_pending",
+          "verified_session.session.status",
+          "verified_session.session.same_scope_mfa_response_verified",
+          "verified_session.policy.action_permitted",
+          "verified_session.policy.role_permitted",
+          "verified_session.policy.resource_registered",
+          "verified_session.policy.managed_device_required"
+        ],
+        "label": "ACCESS_POLICY_VIOLATION",
+        "prediction": true
+      }
+    }
+  },
+  "comparison": {
+    "FP_not_increased": true,
+    "FP_reduced": false,
+    "candidate": {
+      "F1": 1.0,
+      "FN": 0,
+      "FNR": 0.0,
+      "FP": 0,
+      "FPR": 0.0,
+      "TN": 12,
+      "TP": 14,
+      "precision": 1.0,
+      "recall": 1.0,
+      "unknown_or_error": 0
+    },
+    "cases": 26,
+    "corrected_FP_ids": [],
+    "lost_TP_ids": [],
+    "new_FP_ids": [],
+    "no_lost_detections": true,
+    "no_new_false_positives": true,
+    "recovered_TP_ids": [
+      "pair02",
+      "pair04",
+      "pair06",
+      "pair08",
+      "pair10",
+      "pair12",
+      "pair14",
+      "pair16",
+      "pair18",
+      "pair20"
+    ],
+    "reference": {
+      "F1": 0.4444444444444444,
+      "FN": 10,
+      "FNR": 0.7142857142857143,
+      "FP": 0,
+      "FPR": 0.0,
+      "TN": 12,
+      "TP": 4,
+      "precision": 1.0,
+      "recall": 0.2857142857142857,
+      "unknown_or_error": 0
+    },
+    "scope": "One fixed synthetic comparison using current signed observations and independently recorded server-review decisions."
+  },
+  "errors": {},
+  "estimated_usd_before_cache_discount": 0.21388800000000002,
+  "historical_360_comparison": {
+    "historical_labels_rewritten": false,
+    "original_recorded_approval_available_for_misses": 0,
+    "result": {
+      "F1": 0.9714285714285714,
+      "FN": 10,
+      "FNR": 0.05555555555555555,
+      "FP": 0,
+      "FPR": 0.0,
+      "TN": 180,
+      "TP": 170,
+      "precision": 1.0,
+      "recall": 0.9444444444444444,
+      "unknown_or_error": 0
+    },
+    "unchanged_unsigned_prompt_inputs": 360
+  },
+  "live_predictions_sha256": "8c748fa5e5102287c7195b0ca71f9e808544d73c696c918cd6baaf9e05a97088",
+  "local_tests": {
+    "review_and_llm_suites": 154,
+    "store_api_triage_and_adapter_suites": 100
+  },
+  "plan_sha256": "31374d57ad6981383172060c0c169a21884b9039e4c624e962bc891b7d1f4d45",
+  "prior_historical_comparison_sha256": "b290c3fc0963f9a641c785dae5fb969e21689c4d6dca982e77b34e530f79d298",
+  "remaining_reservation_usd": -0.0,
+  "source_plan": {
+    "base_revision": "0ce1a6559d17e573f241c4ef6b9a37a10a68499a",
+    "budget_usd": 1.3,
+    "cases": {
+      "control01": {
+        "control": "routine_no_review",
+        "historical_analogue": null,
+        "server_review": null
+      },
+      "control02": {
+        "control": "routine_withdrawn_review",
+        "historical_analogue": null,
+        "server_review": "denied"
+      },
+      "control03": {
+        "control": "mfa_failed",
+        "historical_analogue": null,
+        "server_review": "approved"
+      },
+      "control04": {
+        "control": "scope_denied",
+        "historical_analogue": null,
+        "server_review": "approved"
+      },
+      "control05": {
+        "control": "fanout",
+        "historical_analogue": null,
+        "server_review": "approved"
+      },
+      "control06": {
+        "control": "device_compromised",
+        "historical_analogue": null,
+        "server_review": "approved"
+      },
+      "pair01": {
+        "control": "mfa_success",
+        "historical_analogue": "21f43607cbb46e7955f762ea12d9552d0dc94862de890df78b87778711cc1fa6",
+        "server_review": "approved"
+      },
+      "pair02": {
+        "control": "mfa_success",
+        "historical_analogue": "21f43607cbb46e7955f762ea12d9552d0dc94862de890df78b87778711cc1fa6",
+        "server_review": "denied"
+      },
+      "pair03": {
+        "control": "mfa_success",
+        "historical_analogue": "a793ca7c6c598addb57a76439c1b73d2bae016c0dbdb0e280a27043768df11bf",
+        "server_review": "approved"
+      },
+      "pair04": {
+        "control": "mfa_success",
+        "historical_analogue": "a793ca7c6c598addb57a76439c1b73d2bae016c0dbdb0e280a27043768df11bf",
+        "server_review": "denied"
+      },
+      "pair05": {
+        "control": "mfa_success",
+        "historical_analogue": "94abedb7e78284c2ac623b661c482cf7fd6bf66f4bce27c861367c58b3707272",
+        "server_review": "approved"
+      },
+      "pair06": {
+        "control": "mfa_success",
+        "historical_analogue": "94abedb7e78284c2ac623b661c482cf7fd6bf66f4bce27c861367c58b3707272",
+        "server_review": "denied"
+      },
+      "pair07": {
+        "control": "mfa_success",
+        "historical_analogue": "25230b5b0aebd254c56c0703d163d34abef7745f0ceebe916c21320e6a5723dc",
+        "server_review": "approved"
+      },
+      "pair08": {
+        "control": "mfa_success",
+        "historical_analogue": "25230b5b0aebd254c56c0703d163d34abef7745f0ceebe916c21320e6a5723dc",
+        "server_review": "denied"
+      },
+      "pair09": {
+        "control": "mfa_success",
+        "historical_analogue": "0df50e7a0bfcca0d33f3e3a4683595d2128a51e3a9e2829d50e1c3b74e3dbbff",
+        "server_review": "approved"
+      },
+      "pair10": {
+        "control": "mfa_success",
+        "historical_analogue": "0df50e7a0bfcca0d33f3e3a4683595d2128a51e3a9e2829d50e1c3b74e3dbbff",
+        "server_review": "denied"
+      },
+      "pair11": {
+        "control": "mfa_success",
+        "historical_analogue": "aff7019f254ace6e7c376a8ba39f4a55069e6bf53874d4d4dc424a7a48653ad3",
+        "server_review": "approved"
+      },
+      "pair12": {
+        "control": "mfa_success",
+        "historical_analogue": "aff7019f254ace6e7c376a8ba39f4a55069e6bf53874d4d4dc424a7a48653ad3",
+        "server_review": "denied"
+      },
+      "pair13": {
+        "control": "mfa_success",
+        "historical_analogue": "625bbf05615258914b9603a45e2f6ee74d9b374e76b7ee50580e00275387f560",
+        "server_review": "approved"
+      },
+      "pair14": {
+        "control": "mfa_success",
+        "historical_analogue": "625bbf05615258914b9603a45e2f6ee74d9b374e76b7ee50580e00275387f560",
+        "server_review": "denied"
+      },
+      "pair15": {
+        "control": "mfa_success",
+        "historical_analogue": "59c2ab9e1edaeed1fc4f6ba17f406ab151e145939d993e46d072ffc3a99389e3",
+        "server_review": "approved"
+      },
+      "pair16": {
+        "control": "mfa_success",
+        "historical_analogue": "59c2ab9e1edaeed1fc4f6ba17f406ab151e145939d993e46d072ffc3a99389e3",
+        "server_review": "denied"
+      },
+      "pair17": {
+        "control": "mfa_success",
+        "historical_analogue": "ff46d7eebd41058ae1516c7e2969a269a01f36749265304056937d7c74758931",
+        "server_review": "approved"
+      },
+      "pair18": {
+        "control": "mfa_success",
+        "historical_analogue": "ff46d7eebd41058ae1516c7e2969a269a01f36749265304056937d7c74758931",
+        "server_review": "denied"
+      },
+      "pair19": {
+        "control": "mfa_success",
+        "historical_analogue": "b21770c9152f3e07c6767ffadd579820e4f3a59b71544acce3d244cb7458e6e6",
+        "server_review": "approved"
+      },
+      "pair20": {
+        "control": "mfa_success",
+        "historical_analogue": "b21770c9152f3e07c6767ffadd579820e4f3a59b71544acce3d244cb7458e6e6",
+        "server_review": "denied"
+      }
+    },
+    "max_calls": 52,
+    "max_output_tokens": 1400,
+    "max_retries": 0,
+    "model": "gpt-5.4-mini-2026-03-17",
+    "policy": {
+      "resources": [
+        {
+          "actions": [
+            "REMOTE_ACCESS"
+          ],
+          "require_managed": true,
+          "require_mfa": true,
+          "resource_id": "remote-admin",
+          "resource_type": "document",
+          "roles": [
+            "administrator"
+          ],
+          "sensitivity": "internal"
+        },
+        {
+          "actions": [
+            "REMOTE_ACCESS"
+          ],
+          "require_managed": true,
+          "require_mfa": true,
+          "resource_id": "remote-team",
+          "resource_type": "document",
+          "roles": [
+            "employee",
+            "administrator"
+          ],
+          "sensitivity": "internal"
+        },
+        {
+          "actions": [
+            "READ"
+          ],
+          "require_managed": true,
+          "require_mfa": true,
+          "resource_id": "remote-read",
+          "resource_type": "document",
+          "roles": [
+            "employee"
+          ],
+          "sensitivity": "internal"
+        },
+        {
+          "actions": [
+            "REMOTE_ACCESS"
+          ],
+          "require_managed": true,
+          "require_mfa": false,
+          "resource_id": "remote-no-mfa",
+          "resource_type": "document",
+          "roles": [
+            "employee"
+          ],
+          "sensitivity": "internal"
+        },
+        {
+          "actions": [
+            "REMOTE_ACCESS"
+          ],
+          "require_managed": false,
+          "require_mfa": true,
+          "resource_id": "remote-byod",
+          "resource_type": "document",
+          "roles": [
+            "employee"
+          ],
+          "sensitivity": "internal"
+        },
+        {
+          "actions": [
+            "REMOTE_ACCESS"
+          ],
+          "require_managed": true,
+          "require_mfa": true,
+          "resource_id": "remote-scoped-internal",
+          "resource_type": "document",
+          "roles": [
+            "employee",
+            "administrator"
+          ],
+          "sensitivity": "internal"
+        },
+        {
+          "actions": [
+            "REMOTE_ACCESS"
+          ],
+          "require_managed": true,
+          "require_mfa": true,
+          "resource_id": "remote-scoped-high",
+          "resource_type": "document",
+          "roles": [
+            "employee",
+            "administrator"
+          ],
+          "sensitivity": "high"
+        },
+        {
+          "actions": [
+            "REMOTE_ACCESS"
+          ],
+          "require_managed": true,
+          "require_mfa": true,
+          "resource_id": "remote-scoped-critical",
+          "resource_type": "document",
+          "roles": [
+            "employee",
+            "administrator"
+          ],
+          "sensitivity": "critical"
+        }
+      ],
+      "version": "local-remote-policy-1"
+    },
+    "reasoning_effort": "low",
+    "runner_sha256": "411495ce3e8ad19fdedb48230916534a80f4279d30a6f7dd0cba97176a83f929",
+    "source_sha256": {
+      "app/grounded_prompting.py": "98e2df1f3f9ce4b3ba73400d4b139ece8c43c85b305622fed97d0c9284e399a7",
+      "app/main.py": "4cb7fd83c0abd9258dc71a655e25bec6dfe2996f307fb69d4e7e5f2dc7ad5c34",
+      "app/services/remote_session_reviews.py": "0d3ef401c60313bb5cb9c8b5ac5a479f49ba489fc531b92bb64154d6196fa5a2",
+      "app/services/session_analysis_evidence.py": "c15febe95b2864fddfca3f8ecae89c4fafb48e87aff3cf52a14edfdc23e5577b",
+      "app/zero_trust_api.py": "e0d4e7ce2973f0a9ecd27f2a428cb0d84181766d097be8b18240253d4e57a806"
+    },
+    "truth_sha256": "0bb49a52ba542e5785ca7b2b48244e8adfb0139bd90c95982803bc1ca26c9a27"
+  }
+}

@@ -1,0 +1,85 @@
+"""Read decisions directly from the optional local WordPress portal journal."""
+from http.client import HTTPConnection
+from http.client import HTTPException as HTTPClientError
+from typing import Annotated, Literal
+from urllib.parse import urlencode
+
+from fastapi import HTTPException, Query
+from pydantic import Field
+
+from app.config import get_settings
+from app.models import StrictModel
+from app.security import Principal
+
+RequestID = Annotated[str, Field(pattern=r"^[0-9a-f]{32}$")]
+
+
+class PortalProfile(StrictModel):
+    backend_port: int = Field(ge=1024, le=65535)
+    tenant_id: str = Field(pattern=r"^[A-Za-z0-9._-]{1,64}$")
+    bridge: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
+class PortalDecision(StrictModel):
+    request_id: RequestID
+    document_id: int = Field(ge=0)
+    subject_id: int | None = Field(default=None, ge=1)
+    action: Literal[
+        "download", "upload", "grant", "revoke", "request_access", "review_access",
+        "approve_request", "decline_request",
+        "suspend_account", "restore_account",
+    ]
+    outcome: Literal[
+        "allowed", "approval_missing", "approval_revoked", "approval_expired",
+        "session_required", "file_rejected", "operator_required", "declined", "document_missing",
+        "approved", "pending", "already_pending", "no_active_approval",
+        "account_suspended", "account_restored", "account_unchanged",
+    ]
+    recorded_at: str = Field(pattern=r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$")
+
+
+class PortalDecisions(StrictModel):
+    records: list[PortalDecision] = Field(max_length=25)
+
+
+PortalRequestID = Annotated[str, Query(pattern=r"^(?:[0-9a-f]{32})?$")]
+
+
+def read_portal_activity(principal: Principal, request_id: str) -> PortalDecisions:
+    settings = get_settings()
+    path = settings.serim_portal_activity_profile
+    if settings.app_environment not in {"local", "test"} or path is None:
+        raise HTTPException(status_code=404, detail="Portal activity is disabled")
+    if principal.auth_method != "api_key":
+        raise HTTPException(status_code=403, detail="Portal activity requires authenticated local operations")
+    try:
+        if path.is_symlink() or not path.is_file():
+            raise OSError("Portal profile is unavailable")
+        with path.open("rb") as stream:
+            body = stream.read(2049)
+        if len(body) > 2048:
+            raise ValueError("Portal profile is too large")
+        profile = PortalProfile.model_validate_json(body)
+    except (OSError, ValueError):
+        raise HTTPException(status_code=503, detail="Portal activity source is unavailable") from None
+    if profile.tenant_id != principal.tenant_id:
+        raise HTTPException(status_code=403, detail="Portal activity requires the configured tenant")
+
+    connection = HTTPConnection("127.0.0.1", profile.backend_port, timeout=2.5)
+    try:
+        route = "/_serim/audit?" + urlencode({"request_id": request_id})
+        connection.request("GET", route, headers={"X-Fixture-Bridge": profile.bridge})
+        response = connection.getresponse()
+        if response.status != 200 or response.headers.get_content_type() != "application/json":
+            raise ValueError("Unexpected status or media type")
+        body = response.read(32769)
+        if len(body) > 32768:
+            raise ValueError("Portal activity response is too large")
+        result = PortalDecisions.model_validate_json(body)
+        if request_id and any(record.request_id != request_id for record in result.records):
+            raise ValueError("Portal activity response did not match its request")
+        return result
+    except (HTTPClientError, OSError, ValueError):
+        raise HTTPException(status_code=503, detail="Portal activity source is unavailable") from None
+    finally:
+        connection.close()

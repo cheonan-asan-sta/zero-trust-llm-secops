@@ -23,6 +23,7 @@ from app.analyzers.evidence_agent import EvidenceReviewAgent
 from app.analyzers.hybrid import assess_verified_session_policy, capture_hybrid_routing
 from app.behavior_context_api import behavior_context_router
 from app.config import get_settings
+from app.dashboard_api import portal_router
 from app.dashboard_api import router as dashboard_router
 from app.dashboard_jobs_api import router as dashboard_jobs_router
 from app.login_queue_api import confirmed_delivery_reference
@@ -75,6 +76,7 @@ from app.models import (
     SigmaRuleSummary,
     SimulationRequest,
     VerifiedLoginDetection,
+    WordPressLoginReview,
 )
 from app.native_analysis_models import NativeServiceAnalysisRequest
 from app.oidc_logout_api import router as oidc_logout_router
@@ -101,7 +103,7 @@ from app.services.audit_review_preconditions import (
     review_identity,
 )
 from app.services.behavior_context import BehaviorContextService
-from app.services.behavior_context_store import BehaviorContextStore
+from app.services.behavior_context_store import BehaviorContextStore, ContextStoreUnavailable
 from app.services.cached_provider import single_cached_factory
 from app.services.cases import (
     ALLOWED_TRANSITIONS,
@@ -152,6 +154,14 @@ from app.services.policy import (
 )
 from app.services.public_detection import PublicSession, evaluate_public_session
 from app.services.public_replay import get_public_replay_service
+from app.services.remote_session_reviews import (
+    REMOTE_REVIEW_NOT_CURRENT,
+    RemoteReviewAvailability,
+    RemoteReviewFollowup,
+    RemoteSessionReviewService,
+    followup_analysis_id,
+    matches_followup_observation,
+)
 from app.services.response_actions import ResponseService
 from app.services.scenario_evaluator import evaluate_scenarios
 from app.services.session_analysis_evidence import (
@@ -169,6 +179,8 @@ from app.services.trusted_signals import (
     SignalVerifier,
     eligible_for_delayed_login_review,
 )
+from app.services.wordpress_login_evidence import evidence_review as wordpress_evidence_review
+from app.services.wordpress_login_evidence import local_authority as wordpress_local_authority
 from app.services.zero_trust import POLICY_PATH, ZeroTrustOperations
 from app.zero_trust_api import install_zero_trust_error_handlers, zero_trust_router
 from app.zero_trust_models import (
@@ -211,6 +223,7 @@ app.add_middleware(RequestBodyLimitMiddleware, max_bytes=settings.api_max_body_b
 app.add_middleware(RequestContextMiddleware)
 app.mount("/static", StaticFiles(directory=static_dir), name="static")
 app.include_router(dashboard_router)
+app.include_router(portal_router)
 app.include_router(dashboard_jobs_router)
 app.include_router(login_queue_router)
 app.include_router(oidc_logout_router)
@@ -268,11 +281,16 @@ behavior_context_service = (
     if zero_trust_operations
     else None
 )
+remote_session_reviews = (
+    RemoteSessionReviewService(behavior_context_service.store, zero_trust_operations)
+    if behavior_context_service else None
+)
 app.include_router(zero_trust_router(
     zero_trust_operations, continuous_signal_service,
     page_service=lambda: collection_pager, page_slot=lambda: _audit_query_slot(),
     fanout_approvals=FanoutApprovalService(behavior_context_service.store, zero_trust_operations)
     if behavior_context_service else None,
+    remote_session_reviews=remote_session_reviews,
 ))
 install_zero_trust_error_handlers(app)
 app.include_router(behavior_context_router(behavior_context_service))
@@ -949,17 +967,38 @@ async def deliver_login(body: LoginDeliveryRequest, request: Request, principal:
 
     def receipt(result, *, duplicate):
         assert_audit()
-        if result.verified_login_detection is not None:
+        if result.wordpress_login_review is not None:
+            state = result.wordpress_login_review.evidence_state
+        elif result.verified_login_detection is not None:
             state = "verified"
         else:
             state = "missing" if body.evidence is None else "expired"
         return LoginDeliveryReceipt(result=result, evidence_state=state, duplicate=duplicate)
 
     async def process_delivery():
+        authority = None
+        if body.wordpress:
+            authority = await settled_io(wordpress_local_authority, get_settings(), principal, datetime.now(UTC))
         existing = await recorded()
         if existing is not None:
             return receipt(existing, duplicate=True)
         try:
+            if authority is not None:
+                review = wordpress_evidence_review(body.wordpress_evidence, body.event, authority, datetime.now(UTC))
+
+                def check_wordpress():
+                    if caller_check is not None:
+                        caller_check()
+                    current = wordpress_local_authority(get_settings(), principal, datetime.now(UTC))
+                    if current[2] != authority[2]:
+                        raise SignalRejected("WordPress login collector authority changed")
+
+                result = await _analyze_event_in_slot(
+                    body.event, RuleBasedAnalyzer(), principal, request.state.request_id,
+                    caller_authority_check=check_wordpress, login_delivery=identity,
+                    before_persist=assert_audit, wordpress_login_review=review,
+                )
+                return receipt(result, duplicate=False)
             delayed_review = None
             authority_guard = caller_check
             if body.evidence is not None:
@@ -1060,12 +1099,15 @@ def _bound_verification_context(
 ):
     operations = zero_trust_operations
     captures = behavior_context_service
+    reviews = remote_session_reviews
     if operations is None:
         raise HTTPException(404, "Local verified-session analysis is disabled in production")
 
     def assert_serving_stores():
         if zero_trust_operations is not operations or (
             behavior_capture_id is not None and behavior_context_service is not captures
+        ) or (
+            signal.event.action == "REMOTE_ACCESS" and remote_session_reviews is not reviews
         ):
             raise SignalRejected("verified analysis serving stores changed")
 
@@ -1084,6 +1126,12 @@ def _bound_verification_context(
             )
         else:
             collected = collect_session_evidence(operations, signal, principal)
+        if behavior_capture_id is None and reviews is not None and reviews.operations is operations:
+            try:
+                collected = reviews.attach(collected, signal, principal)
+            except ContextStoreUnavailable:
+                # Keep the signed policy evidence without asserting an unavailable review.
+                pass
         assert_serving_stores()
         return collected
 
@@ -1101,6 +1149,31 @@ def _bound_verification_context(
     return context
 
 
+@app.post("/analysis/verified-session/review-status", response_model=RemoteReviewAvailability)
+def remote_session_review_status(
+    signal: SignedSessionSignal, request: Request, principal: AnalystPrincipal,
+) -> RemoteReviewAvailability:
+    operations = zero_trust_operations
+    reviews = remote_session_reviews
+    if operations is None or signal.event.action != "REMOTE_ACCESS":
+        raise HTTPException(404, "Remote session review status is unavailable")
+    check_caller = getattr(request.state, "authentication_revalidator", None)
+    if check_caller is None or principal.auth_method not in {"api_key", "oidc"}:
+        raise HTTPException(401, "Authenticated analyst required")
+    check_caller()
+    context = collect_session_evidence(operations, signal, principal)
+    status = "unavailable"
+    if reviews is not None and reviews.operations is operations:
+        try:
+            status = reviews.status(context, signal, principal)
+        except ContextStoreUnavailable:
+            pass
+    if zero_trust_operations is not operations or remote_session_reviews is not reviews:
+        raise SignalRejected("verified analysis serving stores changed")
+    check_caller()
+    return RemoteReviewAvailability(status=status)
+
+
 @app.post("/analysis/verified-session", response_model=AnalysisResult)
 async def analyze_verified_session(
     signal: SignedSessionSignal,
@@ -1109,29 +1182,88 @@ async def analyze_verified_session(
     behavior_capture_id: Annotated[
         str | None, Query(pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
     ] = None,
+    followup_of: Annotated[str | None, Query(pattern=r"^[a-f0-9]{32}$")] = None,
 ) -> AnalysisResult:
     try:
         async with _analysis_slot():
+            if followup_of is not None:
+                if behavior_capture_id is not None or signal.event.action != "REMOTE_ACCESS":
+                    raise HTTPException(422, "Follow-up requires a signed remote access without execution evidence")
+                return await _follow_up_verified_remote_session(signal, request, principal, followup_of)
             return await _analyze_verified_session_in_slot(
                 signal, request, principal, behavior_capture_id
             )
-    except AnalysisCapacityExceeded as exc:
+    except (AnalysisCapacityExceeded, LoginDeliveryBusy) as exc:
         raise HTTPException(
             429, "Analysis capacity is temporarily exhausted", headers={"Retry-After": "1"}
         ) from exc
 
 
+async def _follow_up_verified_remote_session(signal, request, principal, followup_of):
+    caller_check = getattr(request.state, "authentication_revalidator", None)
+    if caller_check is None or principal.auth_method not in {"api_key", "oidc"}:
+        raise HTTPException(401, "Authenticated analyst required")
+    store = audit_store
+    if not isinstance(store, (AuditStore, SQLiteAuditStore)):
+        raise HTTPException(503, "Remote review follow-up requires a local audit store")
+    context = await settled_io(_bound_verification_context, signal, principal, None, caller_check)
+    facts = context.for_event(signal.event)
+    if "remote_review" not in facts:
+        raise HTTPException(409, REMOTE_REVIEW_NOT_CURRENT)
+    analysis_id = followup_analysis_id(signal, principal, facts)
+
+    def assert_audit_store():
+        if audit_store is not store:
+            raise AuditQueryUnavailable("remote review audit authority changed")
+
+    try:
+        with lock_login_delivery(store.path, analysis_id):
+            await _analysis_audit_boundary(store)
+            rows = await settled_io(store.recorded_analyses, {followup_of, analysis_id})
+            original = rows.get(followup_of)
+            if (
+                not matches_followup_observation(original, signal, principal, facts)
+                or "remote_review" in original.verification_context
+            ):
+                raise HTTPException(404, "Initial analysis for this remote observation is unavailable")
+            cached = rows.get(analysis_id)
+            if cached is not None:
+                if (
+                    not matches_followup_observation(cached, signal, principal, facts)
+                    or cached.remote_review_followup_of is None
+                    or cached.verification_context["session"] != facts["session"]
+                    or cached.verification_context.get("remote_review") != facts["remote_review"]
+                ):
+                    raise HTTPException(409, REMOTE_REVIEW_NOT_CURRENT)
+                await _analysis_audit_boundary(store, cached)
+            await context.revalidate(signal.event)
+            await _analysis_caller_boundary(principal, caller_check)
+            assert_audit_store()
+            if cached is not None:
+                return cached
+            return await _analyze_verified_session_in_slot(
+                signal, request, principal, None, context=context,
+                remote_followup=RemoteReviewFollowup(analysis_id, followup_of),
+                before_persist=assert_audit_store,
+            )
+    except OSError as exc:
+        raise AuditQueryUnavailable("remote review follow-up unavailable") from exc
+
+
 async def _analyze_verified_session_in_slot(
     signal: SignedSessionSignal, request: Request, principal: Principal, behavior_capture_id: str | None,
+    *, context: VerifiedSessionContext | None = None, remote_followup: RemoteReviewFollowup | None = None,
+    before_persist: Callable[[], None] | None = None,
 ) -> AnalysisResult:
     operations = zero_trust_operations
-    context = await settled_io(
-        _bound_verification_context,
-        signal,
-        principal,
-        behavior_capture_id,
-        getattr(request.state, "authentication_revalidator", None),
-    )
+    if context is None:
+        context = await settled_io(
+            _bound_verification_context,
+            signal,
+            principal,
+            behavior_capture_id,
+            getattr(request.state, "authentication_revalidator", None),
+        )
     if zero_trust_operations is not operations:
         raise SignalRejected("verified analysis serving stores changed")
     analyzer = await _load_analysis_provider_in_slot(
@@ -1168,6 +1300,8 @@ async def _analyze_verified_session_in_slot(
             principal,
             request.state.request_id,
             verification_context=context,
+            remote_followup=remote_followup,
+            before_persist=before_persist,
         )
     except AnalysisCapacityExceeded as exc:
         raise HTTPException(
@@ -1433,8 +1567,10 @@ async def _analyze_event_in_slot(
     caller_authority_check: Callable[[], None] | None = None,
     verified_login_detection: VerifiedLoginDetection | None = None,
     delayed_login_review: DelayedLoginReview | None = None,
+    wordpress_login_review: WordPressLoginReview | None = None,
     before_persist: Callable[[], None] | None = None,
     login_delivery: LoginDeliveryIdentity | None = None,
+    remote_followup: RemoteReviewFollowup | None = None,
 ) -> AnalysisResult:
     """Internal pipeline; its caller must hold an analysis slot throughout."""
     # Live integrity scans must not block the event loop or release capacity
@@ -1487,7 +1623,11 @@ async def _analyze_event_in_slot(
     verified_priority = (
         verified_login_detection is not None and verified_login_detection.disposition == Takeover.PRIORITY_REVIEW
     )
-    if verified_priority or delayed_login_review is not None:
+    wordpress_requires_review = (
+        wordpress_login_review is not None
+        and wordpress_login_review.disposition in {"review", "policy_denied", "repeated_invalid"}
+    )
+    if verified_priority or delayed_login_review is not None or wordpress_requires_review:
         updates = {"requires_human_review": True}
         if safe_assessment.recommended_action == RecommendedAction.ALLOW:
             updates["recommended_action"] = RecommendedAction.HOLD_FOR_REVIEW
@@ -1498,8 +1638,14 @@ async def _analyze_event_in_slot(
             "reason": "로그인 당시 회수된 기기와 접속 환경 변화가 관측됐습니다. "
             "인증 근거가 만료되어 운영자 검토가 필요합니다.",
         })
+    analysis_identity = {}
+    if login_delivery is not None:
+        analysis_identity["analysis_id"] = login_delivery.analysis_id
+    elif remote_followup is not None:
+        analysis_identity["analysis_id"] = remote_followup.analysis_id
+        analysis_identity["remote_review_followup_of"] = remote_followup.initial_analysis_id
     result = AnalysisResult(
-        **({"analysis_id": login_delivery.analysis_id} if login_delivery is not None else {}),
+        **analysis_identity,
         event_id=event.event_id,
         analyzer=analyzer.name,
         assessment=safe_assessment,
@@ -1508,6 +1654,7 @@ async def _analyze_event_in_slot(
         detection=detection,
         verified_login_detection=verified_login_detection,
         delayed_login_review=delayed_login_review,
+        wordpress_login_review=wordpress_login_review,
         login_delivery_sha256=login_delivery.payload_sha256 if login_delivery is not None else None,
         verification_context=snapshot,
         llm_trace=llm_trace_supplier() if llm_trace_supplier else None,

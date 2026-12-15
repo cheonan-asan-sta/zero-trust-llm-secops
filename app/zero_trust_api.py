@@ -19,6 +19,7 @@ from app.services.collection_paging import CollectionPage, read_collection
 from app.services.continuous_signals import ContinuousSignalService
 from app.services.federated_audit import AuditQueryUnavailable
 from app.services.policy_comparison import PolicyBaselineChanged, compare_policy
+from app.services.remote_session_reviews import RemoteSessionReview
 from app.services.settled_io import settled_io
 from app.services.signal_inbox import (
     InboxConflict,
@@ -82,7 +83,8 @@ def _compare(
 
 def zero_trust_router(service: ZeroTrustOperations | None,
                       inbox_service: ContinuousSignalService | None = None,
-                      *, page_service=None, page_slot=None, fanout_approvals=None) -> APIRouter:
+                      *, page_service=None, page_slot=None, fanout_approvals=None,
+                      remote_session_reviews=None) -> APIRouter:
     def available() -> ZeroTrustOperations:
         if service is None:
             raise HTTPException(404, "Local Zero Trust simulation is disabled in production")
@@ -227,6 +229,34 @@ def zero_trust_router(service: ZeroTrustOperations | None,
                             request: Request, principal: Responder):
         return approval_operation("revoke", approval_id, body.reason, principal,
                                   request.state.authentication_revalidator)
+
+    def remote_review_operation(method, request, *arguments):
+        available()
+        if remote_session_reviews is None:
+            raise HTTPException(404, "Remote session review is not configured")
+        check_caller = getattr(request.state, "authentication_revalidator", None)
+        if check_caller is None:
+            raise HTTPException(401, "Authenticated responder required")
+        try:
+            return getattr(remote_session_reviews, method)(*arguments, check_caller)
+        except ContextInvalid as exc:
+            raise HTTPException(422, str(exc)) from exc
+        except ContextNotFound as exc:
+            raise HTTPException(404, "Remote session review not found") from exc
+        except ContextRecordConflict as exc:
+            raise HTTPException(409, "A review already exists for this session version") from exc
+        except ContextStoreUnavailable as exc:
+            raise HTTPException(503, "Remote session review storage unavailable") from exc
+
+    @router.put("/sessions/{session_id}/remote-review")
+    def record_remote_review(session_id: ApprovalID, body: RemoteSessionReview,
+                             request: Request, principal: Responder):
+        return remote_review_operation("record", request, session_id, body, principal)
+
+    @router.post("/sessions/{session_id}/remote-review/{version}/withdraw")
+    def withdraw_remote_review(session_id: ApprovalID, version: Annotated[int, Path(ge=1)],
+                               body: ContextRevocation, request: Request, principal: Responder):
+        return remote_review_operation("withdraw", request, session_id, version, body.reason, principal)
 
     @router.get("/signals/status")
     def signals_status(principal: Viewer, operations: Service):

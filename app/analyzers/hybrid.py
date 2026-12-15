@@ -24,6 +24,7 @@ from app.services.session_analysis_evidence import (
     LIVE_SESSION_SCOPE,
     VerifiedSessionContext,
     required_mfa_challenge_unsatisfied,
+    verified_remote_review_denied,
 )
 
 _RISK_ORDER = {
@@ -121,6 +122,7 @@ def assess_verified_session_policy(event, facts, baseline):
         return baseline
 
     violations = [
+        (verified_remote_review_denied(facts), ("remote_review.decision",)),
         (policy["resource_registered"] is False, ("policy.resource_registered",)),
         (policy["role_permitted"] is False, ("policy.role_permitted",)),
         (policy["action_permitted"] is False, ("policy.action_permitted",)),

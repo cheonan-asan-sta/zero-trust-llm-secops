@@ -1,0 +1,22 @@
+{
+  "schema": "local-wordpress-login-holdout-1",
+  "repetitions_per_family": 10,
+  "families": [
+    {"name":"author_valid_window","role":"author","required_role":"author","from":-300,"until":300,"enabled":true,"typo":false,"fault":"","status":302,"label":false},
+    {"name":"subscriber_explicitly_allowed","role":"subscriber","required_role":"subscriber","from":-60,"until":60,"enabled":true,"typo":false,"fault":"after","status":503,"label":false},
+    {"name":"author_window_opens_now","role":"author","required_role":"author","from":0,"until":180,"enabled":true,"typo":false,"fault":"","status":302,"label":false},
+    {"name":"editor_last_allowed_second","role":"editor","required_role":"editor","from":-120,"until":1,"enabled":true,"typo":false,"fault":"after","status":503,"label":false},
+    {"name":"contributor_wrong_password","role":"contributor","required_role":"contributor","from":-10,"until":120,"enabled":true,"typo":true,"fault":"","status":200,"label":false},
+    {"name":"subscriber_wrong_password","role":"subscriber","required_role":"subscriber","from":-600,"until":120,"enabled":true,"typo":true,"fault":"","status":200,"label":false},
+    {"name":"editor_window_opens_now","role":"editor","required_role":"editor","from":0,"until":60,"enabled":true,"typo":false,"fault":"after","status":503,"label":false},
+    {"name":"contributor_valid_window","role":"contributor","required_role":"contributor","from":-60,"until":60,"enabled":true,"typo":false,"fault":"after","status":503,"label":false},
+    {"name":"author_approval_ends_now","role":"author","required_role":"author","from":-300,"until":0,"enabled":true,"typo":false,"fault":"","status":200,"label":true},
+    {"name":"editor_expired_approval","role":"editor","required_role":"editor","from":-600,"until":-30,"enabled":true,"typo":false,"fault":"after","status":503,"label":true},
+    {"name":"contributor_approval_starts_tomorrow","role":"contributor","required_role":"contributor","from":86400,"until":86500,"enabled":true,"typo":false,"fault":"","status":200,"label":true},
+    {"name":"editor_approval_starts_next_second","role":"editor","required_role":"editor","from":1,"until":300,"enabled":true,"typo":false,"fault":"after","status":503,"label":true},
+    {"name":"author_disabled_access","role":"author","required_role":"author","from":-100,"until":100,"enabled":false,"typo":false,"fault":"","status":200,"label":true},
+    {"name":"subscriber_disabled_access","role":"subscriber","required_role":"subscriber","from":-90,"until":90,"enabled":false,"typo":false,"fault":"after","status":503,"label":true},
+    {"name":"subscriber_on_author_policy","role":"subscriber","required_role":"author","from":-60,"until":60,"enabled":true,"typo":false,"fault":"","status":200,"label":true},
+    {"name":"contributor_on_editor_policy","role":"contributor","required_role":"editor","from":-60,"until":60,"enabled":true,"typo":false,"fault":"after","status":503,"label":true}
+  ]
+}

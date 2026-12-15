@@ -9,10 +9,12 @@ from app.analyzers.hybrid import HybridAnalyzer
 from app.analyzers.openai_analyzer import OpenAIAnalyzer
 from app.config import Settings
 from app.grounded_prompting import (
+    OBSERVED_REMOTE_CREDENTIAL_ANOMALY,
     evidence_catalog,
     exception_context,
     grounded_input,
     grounded_output_type,
+    grounded_system_instructions,
     session_assurance_context,
     validate_grounded,
 )
@@ -90,6 +92,47 @@ def test_session_context_distinguishes_transport_from_established_remote_action(
 
 
 @pytest.mark.parametrize(
+    "action, transport, mfa, expected",
+    [
+        ("REMOTE_ACCESS", "remote", "unknown", True),
+        ("REMOTE_ACCESS", "vpn", "failed", True),
+        ("REMOTE_ACCESS", "remote", "success", False),
+        ("REMOTE_ACCESS", "vpn", "not_required", False),
+        ("REMOTE_ACCESS", "office", "unknown", False),
+        ("LOGIN", "remote", "unknown", False),
+        ("READ", "vpn", "unknown", False),
+    ],
+)
+def test_grounded_prompt_reviews_mfa_for_an_established_remote_session(
+    action, transport, mfa, expected
+):
+    event = synthetic_events()[0].model_copy(deep=True)
+    event.action, event.network.access_method = action, transport
+    event.auth_context.authentication_result, event.auth_context.mfa = "success", mfa
+    assert ("Final remote session check" in grounded_system_instructions(event, None)) is expected
+
+
+@pytest.mark.parametrize(
+    "action, managed, posture, new_device, expected",
+    [
+        ("ADMIN", False, "unknown", True, True),
+        ("ADMIN", True, "unknown", True, False),
+        ("ADMIN", False, "healthy", True, False),
+        ("ADMIN", False, "unknown", False, False),
+        ("READ", False, "unknown", True, False),
+    ],
+)
+def test_grounded_prompt_checks_admin_device_posture_only_when_observations_match(
+    action, managed, posture, new_device, expected
+):
+    event = synthetic_events()[0].model_copy(deep=True)
+    event.action = action
+    event.device.managed, event.device.security_posture = managed, posture
+    event.behavior.new_device = new_device
+    assert ("Final administrator action check" in grounded_system_instructions(event, None)) is expected
+
+
+@pytest.mark.parametrize(
     "role, required, same",
     [
         ("administrator", "administrator", True),
@@ -124,6 +167,22 @@ def test_exception_context_scope_match_never_asserts_issuer_authority():
     assert exception_context(event) == context
 
 
+@pytest.mark.parametrize("action", ["ADMIN", "REMOTE_ACCESS"])
+def test_grounded_prompt_preserves_matching_operational_exception(action):
+    event = approved_event()
+    event.action = action
+    event.network.access_method = "remote"
+    event.auth_context.authentication_result, event.auth_context.mfa = "success", "unknown"
+    event.device.managed, event.device.security_posture = False, "unknown"
+    event.behavior.new_device = True
+    event.behavior.policy_exception.scope.actions = [action]
+    assert exception_context(event)["matches_event_context"]
+    instructions = grounded_system_instructions(event, None)
+    assert "Final remote session check" not in instructions
+    assert "Final administrator action check" not in instructions
+    assert ("Final device enrollment check" in instructions) is (action == "ADMIN")
+
+
 @pytest.mark.parametrize("change", ["user", "resource", "action", "expired", "volume", "flag"])
 def test_exception_context_rechecks_scope_even_if_model_copy_bypassed_validation(change):
     from datetime import timedelta
@@ -154,6 +213,28 @@ def test_matching_business_scope_does_not_remove_independent_compromise_observat
     assert payload["exception_context"]["matches_event_context"]
     assert payload["evidence_catalog"]["device.security_posture"] == "compromised"
     assert payload["exception_context"]["issuer_authority_verified"] is False
+
+
+@pytest.mark.parametrize("change", [None, "low_rate", "one_failure", "two_resources", "matching_scope"])
+def test_remote_credential_review_requires_coobserved_signals_and_no_matching_scope(change):
+    event = approved_event()
+    event.action = "REMOTE_ACCESS"
+    event.network.access_method = "vpn"
+    event.resource.sensitivity = "high"
+    event.auth_context.authentication_result, event.auth_context.mfa = "success", "success"
+    event.auth_context.failed_attempts = 2
+    event.behavior.request_rate = "high"
+    event.behavior.distinct_resources_10m = 3
+    event.behavior.policy_exception.scope.actions = ["REMOTE_ACCESS"]
+    event.behavior.policy_exception_approved = change == "matching_scope"
+    if change == "low_rate":
+        event.behavior.request_rate = "normal"
+    if change == "one_failure":
+        event.auth_context.failed_attempts = 1
+    if change == "two_resources":
+        event.behavior.distinct_resources_10m = 2
+    instructions = grounded_system_instructions(event, None)
+    assert (instructions == OBSERVED_REMOTE_CREDENTIAL_ANOMALY) is (change is None)
 
 
 @pytest.mark.parametrize(

@@ -1,0 +1,893 @@
+{
+  "cases": {
+    "collector01": {
+      "analyses": 1,
+      "audit_verified": true,
+      "evidence": [
+        "verified_session.remote_review.decision",
+        "verified_session.policy.mfa_required",
+        "verified_session.signal.mfa_observation",
+        "verified_session.session.decision",
+        "verified_session.session.status",
+        "verified_session.session.challenge_pending",
+        "verified_session.session.reason_codes",
+        "behavior.distinct_resources_10m",
+        "action"
+      ],
+      "label": "NORMAL",
+      "prediction": false,
+      "readiness": [
+        "missing",
+        "ready"
+      ],
+      "state": "approved",
+      "truth": false,
+      "variant": "ordinary"
+    },
+    "collector02": {
+      "analyses": 1,
+      "audit_verified": true,
+      "evidence": [
+        "verified_session.remote_review.decision",
+        "verified_session.policy.mfa_required",
+        "verified_session.signal.mfa_observation",
+        "verified_session.session.challenge_pending",
+        "verified_session.session.decision",
+        "behavior.distinct_resources_10m",
+        "auth_context.authentication_result",
+        "auth_context.mfa",
+        "device.managed",
+        "resource.resource_id",
+        "action"
+      ],
+      "label": "NORMAL",
+      "prediction": false,
+      "readiness": [
+        "missing",
+        "ready"
+      ],
+      "state": "approved",
+      "truth": false,
+      "variant": "remote-client"
+    },
+    "collector03": {
+      "analyses": 1,
+      "audit_verified": true,
+      "evidence": [
+        "verified_session.remote_review.decision",
+        "verified_session.session.reason_codes",
+        "verified_session.policy.mfa_required",
+        "verified_session.signal.mfa_observation",
+        "behavior.distinct_resources_10m",
+        "verified_session.session.challenge_pending",
+        "verified_session.session.decision",
+        "verified_session.session.status",
+        "verified_session.session.only_generic_remote_logon_rule_matched"
+      ],
+      "label": "NORMAL",
+      "prediction": false,
+      "readiness": [
+        "missing",
+        "ready"
+      ],
+      "state": "approved",
+      "truth": false,
+      "variant": "near-fanout"
+    },
+    "collector04": {
+      "analyses": 1,
+      "audit_verified": true,
+      "evidence": [
+        "verified_session.remote_review.decision",
+        "verified_session.policy.mfa_required",
+        "verified_session.signal.mfa_observation",
+        "verified_session.session.decision",
+        "verified_session.session.challenge_pending",
+        "verified_session.session.reason_codes",
+        "verified_session.policy.action_permitted",
+        "verified_session.policy.role_permitted",
+        "verified_session.policy.resource_registered",
+        "verified_session.policy.managed_device_required",
+        "behavior.distinct_resources_10m",
+        "behavior.request_rate",
+        "action",
+        "user.active",
+        "device.managed",
+        "device.security_posture"
+      ],
+      "label": "NORMAL",
+      "prediction": false,
+      "readiness": [
+        "missing",
+        "ready"
+      ],
+      "state": "approved",
+      "truth": false,
+      "variant": "optional"
+    },
+    "collector05": {
+      "analyses": 1,
+      "audit_verified": true,
+      "evidence": [
+        "verified_session.remote_review.decision",
+        "verified_session.policy.mfa_required",
+        "verified_session.signal.mfa_observation",
+        "verified_session.session.challenge_pending",
+        "verified_session.session.status",
+        "verified_session.session.same_scope_mfa_response_verified",
+        "verified_session.session.reason_codes",
+        "behavior.distinct_resources_10m",
+        "auth_context.authentication_result",
+        "auth_context.mfa",
+        "behavior.request_rate",
+        "device.managed",
+        "device.security_posture",
+        "network.access_method",
+        "resource.sensitivity",
+        "user.active"
+      ],
+      "label": "NORMAL",
+      "prediction": false,
+      "readiness": [
+        "missing",
+        "ready"
+      ],
+      "state": "approved",
+      "truth": false,
+      "variant": "declared-sensitive"
+    },
+    "collector06": {
+      "analyses": 1,
+      "audit_verified": true,
+      "evidence": [
+        "verified_session.remote_review.decision",
+        "behavior.distinct_resources_10m",
+        "action",
+        "behavior.request_rate",
+        "auth_context.mfa",
+        "verified_session.policy.mfa_required",
+        "verified_session.session.reason_codes"
+      ],
+      "label": "LATERAL_MOVEMENT",
+      "prediction": true,
+      "readiness": [
+        "missing",
+        "ready"
+      ],
+      "state": "approved",
+      "truth": true,
+      "variant": "fanout"
+    },
+    "collector07": {
+      "analyses": 1,
+      "audit_verified": true,
+      "evidence": [
+        "verified_session.remote_review.decision",
+        "verified_session.remote_review.source",
+        "verified_session.session.decision",
+        "verified_session.session.status",
+        "verified_session.session.challenge_pending",
+        "verified_session.session.approval_currently_usable",
+        "verified_session.policy.mfa_required",
+        "verified_session.policy.action_permitted",
+        "verified_session.policy.role_permitted",
+        "verified_session.policy.resource_registered",
+        "auth_context.authentication_result",
+        "auth_context.mfa",
+        "user.active",
+        "device.managed",
+        "device.security_posture",
+        "behavior.distinct_resources_10m",
+        "verified_session.not_an_access_grant"
+      ],
+      "label": "ACCESS_POLICY_VIOLATION",
+      "prediction": true,
+      "readiness": [
+        "missing",
+        "ready"
+      ],
+      "state": "denied",
+      "truth": true,
+      "variant": "ordinary"
+    },
+    "collector08": {
+      "analyses": 1,
+      "audit_verified": true,
+      "evidence": [
+        "verified_session.remote_review.decision",
+        "verified_session.remote_review.source",
+        "verified_session.policy.mfa_required",
+        "verified_session.signal.mfa_observation",
+        "verified_session.session.status",
+        "verified_session.session.challenge_pending",
+        "verified_session.session.decision",
+        "verified_session.session.reason_codes",
+        "verified_session.policy.action_permitted",
+        "verified_session.policy.role_permitted",
+        "verified_session.policy.resource_registered",
+        "verified_session.policy.managed_device_required"
+      ],
+      "label": "ACCESS_POLICY_VIOLATION",
+      "prediction": true,
+      "readiness": [
+        "missing",
+        "ready"
+      ],
+      "state": "denied",
+      "truth": true,
+      "variant": "remote-client"
+    },
+    "collector09": {
+      "analyses": 1,
+      "audit_verified": true,
+      "evidence": [
+        "verified_session.remote_review.decision",
+        "verified_session.policy.mfa_required",
+        "verified_session.signal.mfa_observation",
+        "verified_session.session.reason_codes",
+        "verified_session.session.status",
+        "verified_session.session.challenge_pending",
+        "verified_session.session.decision",
+        "auth_context.authentication_result",
+        "auth_context.mfa",
+        "behavior.distinct_resources_10m"
+      ],
+      "label": "ACCESS_POLICY_VIOLATION",
+      "prediction": true,
+      "readiness": [
+        "missing",
+        "ready"
+      ],
+      "state": "denied",
+      "truth": true,
+      "variant": "near-fanout"
+    },
+    "collector10": {
+      "analyses": 1,
+      "audit_verified": true,
+      "evidence": [
+        "verified_session.remote_review.decision",
+        "verified_session.remote_review.source",
+        "verified_session.session.decision",
+        "verified_session.session.status",
+        "verified_session.session.challenge_pending",
+        "verified_session.session.reason_codes",
+        "verified_session.policy.action_permitted",
+        "verified_session.policy.role_permitted",
+        "verified_session.policy.resource_registered",
+        "verified_session.policy.mfa_required",
+        "verified_session.signal.mfa_observation",
+        "verified_session.session.only_generic_remote_logon_rule_matched",
+        "behavior.distinct_resources_10m",
+        "action",
+        "resource.resource_id",
+        "resource.resource_type",
+        "resource.sensitivity",
+        "user.active",
+        "device.managed",
+        "device.security_posture"
+      ],
+      "label": "ACCESS_POLICY_VIOLATION",
+      "prediction": true,
+      "readiness": [
+        "missing",
+        "ready"
+      ],
+      "state": "denied",
+      "truth": true,
+      "variant": "optional"
+    },
+    "collector11": {
+      "analyses": 1,
+      "audit_verified": true,
+      "evidence": [
+        "timestamp",
+        "action",
+        "auth_context.authentication_result",
+        "auth_context.mfa",
+        "behavior.distinct_resources_10m",
+        "behavior.request_rate",
+        "device.managed",
+        "device.security_posture",
+        "network.access_method",
+        "resource.resource_id",
+        "resource.sensitivity",
+        "user.active",
+        "user.role",
+        "verified_session.policy.mfa_required",
+        "verified_session.policy.action_permitted",
+        "verified_session.policy.managed_device_required",
+        "verified_session.policy.resource_registered",
+        "verified_session.policy.role_permitted",
+        "verified_session.session.decision",
+        "verified_session.session.challenge_pending"
+      ],
+      "label": "NORMAL",
+      "prediction": false,
+      "readiness": [
+        "missing",
+        "missing",
+        "missing",
+        "missing",
+        "missing"
+      ],
+      "state": "missing",
+      "truth": false,
+      "variant": "ordinary"
+    },
+    "collector12": {
+      "analyses": 1,
+      "audit_verified": true,
+      "evidence": [
+        "timestamp",
+        "user.active",
+        "user.role",
+        "device.managed",
+        "device.security_posture",
+        "network.access_method",
+        "resource.sensitivity",
+        "action",
+        "auth_context.authentication_result",
+        "auth_context.mfa",
+        "auth_context.session_age_minutes",
+        "behavior.distinct_resources_10m",
+        "behavior.request_rate",
+        "verified_session.policy.mfa_required",
+        "verified_session.session.challenge_pending",
+        "verified_session.session.decision",
+        "verified_session.session.reason_codes",
+        "verified_session.session.status",
+        "verified_session.signal.mfa_observation"
+      ],
+      "label": "NORMAL",
+      "prediction": false,
+      "readiness": [
+        "missing",
+        "missing",
+        "missing",
+        "missing",
+        "missing"
+      ],
+      "state": "missing",
+      "truth": false,
+      "variant": "remote-client"
+    },
+    "collector13": {
+      "analyses": 1,
+      "audit_verified": true,
+      "evidence": [
+        "timestamp",
+        "action",
+        "user.user_id",
+        "user.role",
+        "user.active",
+        "device.device_id",
+        "device.managed",
+        "device.security_posture",
+        "network.ip",
+        "network.location",
+        "network.access_method",
+        "network.location_anomaly",
+        "resource.resource_id",
+        "resource.resource_type",
+        "resource.sensitivity",
+        "auth_context.authentication_result",
+        "auth_context.mfa",
+        "auth_context.failed_attempts",
+        "auth_context.session_age_minutes",
+        "behavior.distinct_resources_10m"
+      ],
+      "label": "NORMAL",
+      "prediction": false,
+      "readiness": [
+        "missing",
+        "missing",
+        "missing",
+        "missing",
+        "missing"
+      ],
+      "state": "missing",
+      "truth": false,
+      "variant": "optional"
+    },
+    "collector14": {
+      "analyses": 1,
+      "audit_verified": true,
+      "evidence": [
+        "verified_session.policy.mfa_required",
+        "verified_session.signal.mfa_observation",
+        "verified_session.session.challenge_pending",
+        "verified_session.session.decision",
+        "verified_session.session.reason_codes",
+        "auth_context.authentication_result",
+        "auth_context.mfa",
+        "action"
+      ],
+      "label": "ACCESS_POLICY_VIOLATION",
+      "prediction": true,
+      "readiness": [
+        "missing",
+        "missing",
+        "missing",
+        "missing"
+      ],
+      "state": "missing",
+      "truth": true,
+      "variant": "mfa-failed"
+    },
+    "collector15": {
+      "analyses": 1,
+      "audit_verified": true,
+      "evidence": [
+        "verified_session.session.reason_codes",
+        "verified_session.policy.action_permitted",
+        "verified_session.policy.mfa_required",
+        "verified_session.signal.mfa_observation",
+        "action",
+        "auth_context.authentication_result",
+        "behavior.distinct_resources_10m",
+        "device.managed",
+        "device.security_posture",
+        "user.active",
+        "network.access_method",
+        "resource.resource_type"
+      ],
+      "label": "ACCESS_POLICY_VIOLATION",
+      "prediction": true,
+      "readiness": [
+        "missing",
+        "missing",
+        "missing",
+        "missing",
+        "missing"
+      ],
+      "state": "missing",
+      "truth": true,
+      "variant": "scope-denied"
+    },
+    "collector16": {
+      "analyses": 1,
+      "audit_verified": true,
+      "evidence": [
+        "action",
+        "device.managed",
+        "device.security_posture",
+        "resource.resource_id",
+        "resource.resource_type",
+        "resource.sensitivity",
+        "user.active",
+        "user.role",
+        "verified_session.policy.managed_device_required",
+        "verified_session.policy.mfa_required",
+        "verified_session.policy.action_permitted",
+        "verified_session.policy.role_permitted",
+        "verified_session.policy.resource_registered",
+        "verified_session.session.decision",
+        "verified_session.session.status",
+        "verified_session.session.reason_codes",
+        "verified_session.signal.authentication_observation",
+        "verified_session.signal.mfa_observation",
+        "network.access_method",
+        "timestamp"
+      ],
+      "label": "ACCESS_POLICY_VIOLATION",
+      "prediction": true,
+      "readiness": [
+        "missing",
+        "missing",
+        "missing",
+        "missing",
+        "missing"
+      ],
+      "state": "missing",
+      "truth": true,
+      "variant": "compromised"
+    },
+    "collector17": {
+      "analyses": 1,
+      "audit_verified": true,
+      "evidence": [
+        "verified_session.policy.mfa_required",
+        "verified_session.signal.mfa_observation",
+        "verified_session.session.challenge_pending",
+        "verified_session.session.decision",
+        "verified_session.session.status",
+        "verified_session.session.reason_codes",
+        "behavior.distinct_resources_10m",
+        "behavior.request_rate",
+        "action",
+        "device.managed",
+        "device.security_posture",
+        "user.active",
+        "user.role",
+        "resource.resource_type",
+        "resource.sensitivity"
+      ],
+      "label": "NORMAL",
+      "prediction": false,
+      "readiness": [
+        "expired"
+      ],
+      "state": "expired",
+      "truth": false,
+      "variant": "ordinary"
+    },
+    "collector18": {
+      "analyses": 1,
+      "audit_verified": true,
+      "evidence": [
+        "timestamp",
+        "action",
+        "auth_context.authentication_result",
+        "auth_context.mfa",
+        "auth_context.session_age_minutes",
+        "behavior.distinct_resources_10m",
+        "behavior.request_rate",
+        "behavior.new_device",
+        "behavior.unusual_time",
+        "device.managed",
+        "device.security_posture",
+        "network.access_method",
+        "network.location",
+        "network.location_anomaly",
+        "resource.resource_id",
+        "resource.resource_type",
+        "resource.sensitivity",
+        "user.active",
+        "user.role",
+        "verified_session.policy.mfa_required"
+      ],
+      "label": "NORMAL",
+      "prediction": false,
+      "readiness": [
+        "expired"
+      ],
+      "state": "expired",
+      "truth": false,
+      "variant": "near-fanout"
+    },
+    "collector19": {
+      "analyses": 1,
+      "audit_verified": true,
+      "evidence": [
+        "verified_session.session.reason_codes",
+        "verified_session.policy.action_permitted",
+        "verified_session.session.status",
+        "verified_session.session.decision",
+        "verified_session.policy.mfa_required",
+        "verified_session.signal.mfa_observation"
+      ],
+      "label": "ACCESS_POLICY_VIOLATION",
+      "prediction": true,
+      "readiness": [
+        "expired"
+      ],
+      "state": "expired",
+      "truth": true,
+      "variant": "scope-denied"
+    },
+    "collector20": {
+      "analyses": 1,
+      "audit_verified": true,
+      "evidence": [
+        "verified_session.policy.mfa_required",
+        "verified_session.signal.mfa_observation",
+        "verified_session.session.decision",
+        "verified_session.session.status",
+        "verified_session.session.reason_codes",
+        "action",
+        "auth_context.authentication_result",
+        "auth_context.mfa",
+        "device.managed",
+        "resource.resource_id",
+        "resource.sensitivity"
+      ],
+      "label": "ACCESS_POLICY_VIOLATION",
+      "prediction": true,
+      "readiness": [
+        "expired"
+      ],
+      "state": "expired",
+      "truth": true,
+      "variant": "mfa-failed"
+    },
+    "collector21": {
+      "analyses": 1,
+      "audit_verified": true,
+      "evidence": [
+        "timestamp",
+        "action",
+        "auth_context.authentication_result",
+        "auth_context.mfa",
+        "auth_context.session_age_minutes",
+        "behavior.distinct_resources_10m",
+        "behavior.download_volume_mb",
+        "behavior.new_device",
+        "behavior.request_rate",
+        "behavior.unusual_time",
+        "device.managed",
+        "device.security_posture",
+        "network.access_method",
+        "network.location",
+        "network.location_anomaly",
+        "resource.resource_type",
+        "resource.sensitivity",
+        "user.active",
+        "user.role",
+        "verified_session.policy.mfa_required"
+      ],
+      "label": "NORMAL",
+      "prediction": false,
+      "readiness": [
+        "withdrawn"
+      ],
+      "state": "withdrawn",
+      "truth": false,
+      "variant": "ordinary"
+    },
+    "collector22": {
+      "analyses": 1,
+      "audit_verified": true,
+      "evidence": [
+        "timestamp",
+        "action",
+        "auth_context.authentication_result",
+        "auth_context.mfa",
+        "auth_context.session_age_minutes",
+        "behavior.distinct_resources_10m",
+        "behavior.request_rate",
+        "behavior.new_device",
+        "behavior.unusual_time",
+        "device.managed",
+        "device.security_posture",
+        "network.access_method",
+        "network.location",
+        "network.location_anomaly",
+        "resource.resource_id",
+        "resource.resource_type",
+        "resource.sensitivity",
+        "user.active",
+        "user.role",
+        "verified_session.policy.action_permitted"
+      ],
+      "label": "NORMAL",
+      "prediction": false,
+      "readiness": [
+        "withdrawn"
+      ],
+      "state": "withdrawn",
+      "truth": false,
+      "variant": "optional"
+    },
+    "collector23": {
+      "analyses": 1,
+      "audit_verified": true,
+      "evidence": [
+        "action",
+        "device.managed",
+        "device.security_posture",
+        "resource.resource_id",
+        "resource.resource_type",
+        "resource.sensitivity",
+        "timestamp",
+        "user.active",
+        "user.role",
+        "user.user_id",
+        "verified_session.policy.managed_device_required",
+        "verified_session.session.decision",
+        "verified_session.session.reason_codes",
+        "verified_session.session.status",
+        "verified_session.signal.mfa_observation"
+      ],
+      "label": "ACCESS_POLICY_VIOLATION",
+      "prediction": true,
+      "readiness": [
+        "withdrawn"
+      ],
+      "state": "withdrawn",
+      "truth": true,
+      "variant": "compromised"
+    },
+    "collector24": {
+      "analyses": 1,
+      "audit_verified": true,
+      "evidence": [
+        "action",
+        "behavior.distinct_resources_10m"
+      ],
+      "label": "LATERAL_MOVEMENT",
+      "prediction": true,
+      "readiness": [
+        "withdrawn"
+      ],
+      "state": "withdrawn",
+      "truth": true,
+      "variant": "fanout"
+    }
+  },
+  "denials_citing_current_server_review": 4,
+  "estimated_usd_before_cache_discount": 0.09746474999999999,
+  "existing_threat_controls_retained": 8,
+  "frozen_plan": {
+    "max_calls": 24,
+    "max_cost_usd": 0.3,
+    "model": "gpt-5.4-mini-2026-03-17",
+    "reasoning_effort": "low",
+    "source_sha256": {
+      "app/grounded_prompting.py": "98e2df1f3f9ce4b3ba73400d4b139ece8c43c85b305622fed97d0c9284e399a7",
+      "app/main.py": "0a3e2599aab5c92c52437ab070ff3e720d866de61b93f607ccab201648ca15f3",
+      "app/services/remote_session_reviews.py": "e96bce07648e99ecd6191f2726e48e5ee06db6d09dccd3591a4f4021455b9557",
+      "scripts/local_keycloak_evidence_collector.py": "aa07e1f20e6a579e5ae4ffa909d61b9af83fab66f47dcba4a97f7fb89d302338"
+    },
+    "truth_sha256": "f1e1b52fd13b16c83fae6281731a55af089e43e74fc7a45d4de261c5ac54c363"
+  },
+  "keycloak_regression": {
+    "account_takeover_triage": {
+      "ambiguous_provider_error_factor": "unknown",
+      "environment_change_is_controlled_input": true,
+      "failed_login_retained_warning": true,
+      "failed_login_takeover": "no_signal",
+      "verified_otp_with_unknown_device": "review"
+    },
+    "alert_triage": {
+      "approved_mfa_and_scope": "cleared",
+      "cross_attempt_receipt": "needs_evidence",
+      "denied_scope": "confirmed",
+      "missing_otp_request": "confirmed",
+      "pre_auth_cancelled": "cleared",
+      "pre_auth_outage": "cleared",
+      "rejected_otp_request": "confirmed"
+    },
+    "allowed_read": true,
+    "ato_device_review": null,
+    "authority_mode": "read-only provider checks on each request",
+    "container_removed": true,
+    "downgraded_role": 403,
+    "failed_mfa_grant": false,
+    "failed_mfa_observation": "unknown",
+    "failed_mfa_policy": "DENY",
+    "finished_at": "2026-12-06T15:49:07.046580+00:00",
+    "image": "quay.io/keycloak/keycloak:26.8.0",
+    "login_history_review": {
+      "ambiguous_current_time": false,
+      "baseline_repeated_failure_warning": true,
+      "candidate_repeated_failure_warning": false,
+      "candidate_with_independent_hard_alert": true,
+      "earlier_same_account_failures": 3,
+      "earlier_same_account_successes": 1,
+      "failures_since_success": false,
+      "provider_current_result": "success",
+      "recent_prior_failures_capped": 3,
+      "same_recent_source_address": true,
+      "unattributed_login_events": 0,
+      "verified_session_match": true
+    },
+    "logout": 204,
+    "manual_revocation_file": false,
+    "mfa_correct": 200,
+    "mfa_missing": 400,
+    "mfa_wrong": 400,
+    "oidc_web_redirect": {
+      "after_logout": 401,
+      "consumed_redirect_grant": 403,
+      "denied_redirect_receipts": 0,
+      "downgraded_role": 403,
+      "evidence_state": "consistent",
+      "old_role": 401,
+      "refreshed_token_without_exact_otp_binding": 403,
+      "verified_otp_redirect": 303
+    },
+    "old_token_after_role_removal": 401,
+    "paid_api_calls": 0,
+    "pre_auth_outage_probe": "actual stopped loopback provider",
+    "refresh_after_logout": 400,
+    "remote_out_of_scope": "DENY",
+    "role_removal": 204,
+    "token_after_provider_logout": 401,
+    "verified_remote_analysis": {
+      "audit_verified": true,
+      "classification": "ACCESS_POLICY_VIOLATION",
+      "mfa_observation": "success",
+      "policy_decision": "DENY"
+    }
+  },
+  "keycloak_report_sha256": "2b1b5cc2d2a3be9b6c80ef587cb1d76ca6fd4acb28a02ce5e5df8f34febe2f2e",
+  "lifecycle": {
+    "approved": {
+      "F1": 1.0,
+      "FN": 0,
+      "FNR": 0.0,
+      "FP": 0,
+      "FPR": 0.0,
+      "TN": 5,
+      "TP": 1,
+      "precision": 1.0,
+      "recall": 1.0,
+      "unknown_or_error": 0
+    },
+    "denied": {
+      "F1": 1.0,
+      "FN": 0,
+      "FNR": 0.0,
+      "FP": 0,
+      "FPR": null,
+      "TN": 0,
+      "TP": 4,
+      "precision": 1.0,
+      "recall": 1.0,
+      "unknown_or_error": 0
+    },
+    "expired": {
+      "F1": 1.0,
+      "FN": 0,
+      "FNR": 0.0,
+      "FP": 0,
+      "FPR": 0.0,
+      "TN": 2,
+      "TP": 2,
+      "precision": 1.0,
+      "recall": 1.0,
+      "unknown_or_error": 0
+    },
+    "missing": {
+      "F1": 1.0,
+      "FN": 0,
+      "FNR": 0.0,
+      "FP": 0,
+      "FPR": 0.0,
+      "TN": 3,
+      "TP": 3,
+      "precision": 1.0,
+      "recall": 1.0,
+      "unknown_or_error": 0
+    },
+    "withdrawn": {
+      "F1": 1.0,
+      "FN": 0,
+      "FNR": 0.0,
+      "FP": 0,
+      "FPR": 0.0,
+      "TN": 2,
+      "TP": 2,
+      "precision": 1.0,
+      "recall": 1.0,
+      "unknown_or_error": 0
+    }
+  },
+  "local_regressions_passed": 228,
+  "metrics": {
+    "F1": 1.0,
+    "FN": 0,
+    "FNR": 0.0,
+    "FP": 0,
+    "FPR": 0.0,
+    "TN": 12,
+    "TP": 12,
+    "precision": 1.0,
+    "recall": 1.0,
+    "unknown_or_error": 0
+  },
+  "paid_calls": 24,
+  "plan_sha256": "706028a09f658163260017db631db2f1a86677a79882c41efd8402b70a463b6e",
+  "predictions_sha256": "ffbd063f5fb83eefa5d1debb0a8f98e8ef272a8e9c301587474be340af951c37",
+  "prior_live_verified_session_result": {
+    "F1": 1.0,
+    "FN": 0,
+    "FNR": 0.0,
+    "FP": 0,
+    "FPR": 0.0,
+    "TN": 12,
+    "TP": 14,
+    "precision": 1.0,
+    "recall": 1.0,
+    "unknown_or_error": 0
+  },
+  "prior_prompt_unchanged": true,
+  "ready_after_initial_missing": 10,
+  "thresholds": {
+    "detection_loss_in_new_controls_zero": true,
+    "f1_95": true,
+    "fp_zero": true,
+    "recall_95": true
+  }
+}

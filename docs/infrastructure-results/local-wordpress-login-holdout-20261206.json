@@ -1,0 +1,289 @@
+{
+  "audit_entries": 160,
+  "fixture_pins": {
+    "C:\\Users\\chaeh\\Desktop\\파란학기\\tmp\\extra-development-20261118\\scripts\\evaluate_wordpress_login_holdout.py": "11977757e7b40a7d0ce1075509ad413ed38a1551cf30fa4742beabe0d208bc9b",
+    "app\\services\\wordpress_login_evidence.py": "7e062c9972f989c4a851305816849842eb9abb4b329cd3ddd5d69f2a9e27ba54",
+    "scripts\\evaluate_public_apache_transfer.py": "59b3e13a0ab7b216b419003088807ee81672379aaca93214d9605af41b5204fb",
+    "scripts\\fixtures\\wordpress_login_holdout_policy.php": "d3c3e1191bb541926e1fb95eb4b1e5188bfad840bc802c0337e4e8f02a320a82",
+    "scripts\\fixtures\\wordpress_login_telemetry.php": "f029d6d949a92430569f96852ca220bbdb4fcffda30c92c0d7e2745232c951e6",
+    "scripts\\run_wordpress_login_delivery_acceptance.py": "0d42ab6177595f7f8cdf8fdd7f52262041b690447e91bfb3fa871d1c370dc9e9",
+    "scripts\\run_wordpress_login_evidence.py": "b344ffeb797b08acd63357075e075d4f185668bd57b30bc14c8e97d2686432d6",
+    "scripts\\wordpress_login_collector.py": "de3c6cd488b484999719c6878cc782cd90914e12576d918064d98e39a953edd9",
+    "tests\\fixtures\\wordpress-login-holdout.json": "a06fb287de4128df0ba4bde021280f2dfad80b9b5bb3bc6000952adabfae59b2"
+  },
+  "full_local_report_sha256": "4d375d301b2caf6799d36f76112c8df11d84349610083a6dc04432ff74d74352",
+  "historical_requests_replayed": 0,
+  "lost_existing_detections_for_live_api_vs_frozen": 0,
+  "lost_existing_frozen_detections": 0,
+  "metrics": {
+    "frozen_detector": {
+      "accuracy": 0.51875,
+      "f1": 0.6751054852320675,
+      "false_positive_rate": 0.9625,
+      "fn": 0,
+      "fp": 77,
+      "inference_errors": 0,
+      "population": 160,
+      "precision": 0.5095541401273885,
+      "recall": 1.0,
+      "tn": 3,
+      "tp": 80
+    },
+    "frozen_with_evidence": {
+      "accuracy": 0.7625,
+      "f1": 0.8080808080808081,
+      "false_positive_rate": 0.475,
+      "fn": 0,
+      "fp": 38,
+      "inference_errors": 0,
+      "population": 160,
+      "precision": 0.6779661016949152,
+      "recall": 1.0,
+      "tn": 42,
+      "tp": 80
+    },
+    "live_api_review": {
+      "accuracy": 1.0,
+      "f1": 1.0,
+      "false_positive_rate": 0.0,
+      "fn": 0,
+      "fp": 0,
+      "inference_errors": 0,
+      "population": 160,
+      "precision": 1.0,
+      "recall": 1.0,
+      "tn": 80,
+      "tp": 80
+    },
+    "status_only": {
+      "accuracy": 0.5,
+      "f1": 0.5,
+      "false_positive_rate": 0.5,
+      "fn": 40,
+      "fp": 40,
+      "inference_errors": 0,
+      "population": 160,
+      "precision": 0.5,
+      "recall": 0.5,
+      "tn": 40,
+      "tp": 40
+    }
+  },
+  "new_false_positives_for_live_api_vs_frozen": 0,
+  "new_false_positives_vs_frozen": 0,
+  "original_six_case_regression": {
+    "comparisons_and_delivery_equal": true,
+    "sha256": "63873b894d01eb1b71ac517c531cae920e0aab065f56af144346cc0bcead8b76"
+  },
+  "paid_api_calls": 0,
+  "per_family": {
+    "author_approval_ends_now": {
+      "frozen_detector_tp": 10,
+      "frozen_with_evidence_tp": 10,
+      "live_api_review_tp": 10,
+      "status_only_fn": 10
+    },
+    "author_disabled_access": {
+      "frozen_detector_tp": 10,
+      "frozen_with_evidence_tp": 10,
+      "live_api_review_tp": 10,
+      "status_only_fn": 10
+    },
+    "author_valid_window": {
+      "frozen_detector_fp": 9,
+      "frozen_detector_tn": 1,
+      "frozen_with_evidence_fp": 9,
+      "frozen_with_evidence_tn": 1,
+      "live_api_review_tn": 10,
+      "status_only_tn": 10
+    },
+    "author_window_opens_now": {
+      "frozen_detector_fp": 9,
+      "frozen_detector_tn": 1,
+      "frozen_with_evidence_fp": 9,
+      "frozen_with_evidence_tn": 1,
+      "live_api_review_tn": 10,
+      "status_only_tn": 10
+    },
+    "contributor_approval_starts_tomorrow": {
+      "frozen_detector_tp": 10,
+      "frozen_with_evidence_tp": 10,
+      "live_api_review_tp": 10,
+      "status_only_fn": 10
+    },
+    "contributor_on_editor_policy": {
+      "frozen_detector_tp": 10,
+      "frozen_with_evidence_tp": 10,
+      "live_api_review_tp": 10,
+      "status_only_tp": 10
+    },
+    "contributor_valid_window": {
+      "frozen_detector_fp": 10,
+      "frozen_with_evidence_tn": 10,
+      "live_api_review_tn": 10,
+      "status_only_fp": 10
+    },
+    "contributor_wrong_password": {
+      "frozen_detector_fp": 10,
+      "frozen_with_evidence_fp": 10,
+      "live_api_review_tn": 10,
+      "status_only_tn": 10
+    },
+    "editor_approval_starts_next_second": {
+      "frozen_detector_tp": 10,
+      "frozen_with_evidence_tp": 10,
+      "live_api_review_tp": 10,
+      "status_only_tp": 10
+    },
+    "editor_expired_approval": {
+      "frozen_detector_tp": 10,
+      "frozen_with_evidence_tp": 10,
+      "live_api_review_tp": 10,
+      "status_only_tp": 10
+    },
+    "editor_last_allowed_second": {
+      "frozen_detector_fp": 10,
+      "frozen_with_evidence_tn": 10,
+      "live_api_review_tn": 10,
+      "status_only_fp": 10
+    },
+    "editor_window_opens_now": {
+      "frozen_detector_fp": 10,
+      "frozen_with_evidence_tn": 10,
+      "live_api_review_tn": 10,
+      "status_only_fp": 10
+    },
+    "subscriber_disabled_access": {
+      "frozen_detector_tp": 10,
+      "frozen_with_evidence_tp": 10,
+      "live_api_review_tp": 10,
+      "status_only_tp": 10
+    },
+    "subscriber_explicitly_allowed": {
+      "frozen_detector_fp": 9,
+      "frozen_detector_tn": 1,
+      "frozen_with_evidence_tn": 10,
+      "live_api_review_tn": 10,
+      "status_only_fp": 10
+    },
+    "subscriber_on_author_policy": {
+      "frozen_detector_tp": 10,
+      "frozen_with_evidence_tp": 10,
+      "live_api_review_tp": 10,
+      "status_only_fn": 10
+    },
+    "subscriber_wrong_password": {
+      "frozen_detector_fp": 10,
+      "frozen_with_evidence_fp": 10,
+      "live_api_review_tn": 10,
+      "status_only_tn": 10
+    }
+  },
+  "plan_sha256": "43b0a48d1e322b82c81e5f1ed712653bf9db15d0249596a6115a7a0efd73170f",
+  "prior_six_case_fixture": {
+    "frozen_detector": {
+      "after": {
+        "accuracy": 1.0,
+        "f1": 1.0,
+        "false_positive_rate": 0.0,
+        "fn": 0,
+        "fp": 0,
+        "inference_errors": 0,
+        "population": 5,
+        "precision": 1.0,
+        "recall": 1.0,
+        "tn": 3,
+        "tp": 2
+      },
+      "before": {
+        "accuracy": 0.8,
+        "f1": 0.6666666666666666,
+        "false_positive_rate": 0.0,
+        "fn": 1,
+        "fp": 0,
+        "inference_errors": 0,
+        "population": 5,
+        "precision": 1.0,
+        "recall": 0.5,
+        "tn": 3,
+        "tp": 1
+      },
+      "lost_existing_detections": 0,
+      "new_false_positives": 0
+    },
+    "status_only": {
+      "after": {
+        "accuracy": 1.0,
+        "f1": 1.0,
+        "false_positive_rate": 0.0,
+        "fn": 0,
+        "fp": 0,
+        "inference_errors": 0,
+        "population": 5,
+        "precision": 1.0,
+        "recall": 1.0,
+        "tn": 3,
+        "tp": 2
+      },
+      "before": {
+        "accuracy": 0.6,
+        "f1": 0.5,
+        "false_positive_rate": 0.3333333333333333,
+        "fn": 1,
+        "fp": 1,
+        "inference_errors": 0,
+        "population": 5,
+        "precision": 0.5,
+        "recall": 0.5,
+        "tn": 2,
+        "tp": 1
+      },
+      "lost_existing_detections": 0,
+      "new_false_positives": 0
+    }
+  },
+  "public_wordpress_transfer_retested": false,
+  "regression": {
+    "linux": {
+      "passed": 22,
+      "report_sha256": "f00f650db66e4562b8fafaaf2524ec20b867be977a7e7828de3f9cedb6b5d36c"
+    },
+    "win": {
+      "passed": 22,
+      "report_sha256": "aedb47163810ab9e8543784494c76f9c603aa5a3c50053c5d6b734a3b55aecdb"
+    }
+  },
+  "scenario_plan_sha256": "a06fb287de4128df0ba4bde021280f2dfad80b9b5bb3bc6000952adabfae59b2",
+  "scope": "controlled local WordPress policy enforcement; not public site transfer",
+  "server_error_counts": {
+    "none": 80,
+    "post_auth_service_failure": 80
+  },
+  "targets": {
+    "frozen_detector": {
+      "f1": false,
+      "false_positive_rate": false,
+      "precision": false,
+      "recall": true
+    },
+    "frozen_with_evidence": {
+      "f1": false,
+      "false_positive_rate": false,
+      "precision": false,
+      "recall": true
+    },
+    "live_api_review": {
+      "f1": true,
+      "false_positive_rate": true,
+      "precision": true,
+      "recall": true
+    },
+    "status_only": {
+      "f1": false,
+      "false_positive_rate": false,
+      "precision": false,
+      "recall": false
+    }
+  },
+  "verified_request_ids": 160
+}

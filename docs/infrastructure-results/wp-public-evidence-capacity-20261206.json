@@ -1,0 +1,496 @@
+{
+  "aws_runtime_used": false,
+  "clearance_trial": "read-only ordinary successful request, same-origin referrer, no intrinsic alert, at least fifty unmatched rows across two development hosts and no publisher positives",
+  "cross_platform_replay_sha256": "1ae6cd34d5bf0d3dff72b74d8a3a00648c90564a3f3c5d78149fe1cd78727fe0",
+  "flag_seal_sha256": "88dcff9dcd01060d9430ae11b59ac4f73e999d29a6da2dae79d4e0cfe950bf0d",
+  "focused_tests": {
+    "win": {
+      "passed": 33,
+      "sha256": "ec190cfec3fe91c7df1ae5ffddf233563eec857828b9610b9b3e201cc7be55ea"
+    },
+    "wsl": {
+      "passed": 33,
+      "sha256": "9331855797c933f688420a12dcd8991211a0493f180fbb0498a0a00f484bf714"
+    }
+  },
+  "http_requests_replayed": 0,
+  "paid_api_calls": 0,
+  "projections": {
+    "extended_request_shape": {
+      "development": {
+        "alternative": {
+          "accuracy": 0.7548139730834937,
+          "f1": 0.006577298922575796,
+          "false_positive_rate": 0.2453384912959381,
+          "fn": 24,
+          "fp": 95130,
+          "inference_errors": 0,
+          "population": 388089,
+          "precision": 0.0033003300330033004,
+          "recall": 0.9292035398230089,
+          "tn": 292620,
+          "tp": 315
+        },
+        "alternative_targets": {
+          "f1": false,
+          "false_positive_rate": false,
+          "precision": false,
+          "recall": false
+        },
+        "backoff_trials": {
+          "browser_kind": {
+            "additional_detections_vs_extended": 0,
+            "additional_unmatched_alerts_vs_extended": 0,
+            "lost_existing_detections": 0,
+            "metrics": {
+              "accuracy": 0.7548139730834937,
+              "f1": 0.006577298922575796,
+              "false_positive_rate": 0.2453384912959381,
+              "fn": 24,
+              "fp": 95130,
+              "inference_errors": 0,
+              "population": 388089,
+              "precision": 0.0033003300330033004,
+              "recall": 0.9292035398230089,
+              "tn": 292620,
+              "tp": 315
+            },
+            "targets": {
+              "f1": false,
+              "false_positive_rate": false,
+              "precision": false,
+              "recall": false
+            }
+          },
+          "response_size": {
+            "additional_detections_vs_extended": 0,
+            "additional_unmatched_alerts_vs_extended": 0,
+            "lost_existing_detections": 0,
+            "metrics": {
+              "accuracy": 0.7548139730834937,
+              "f1": 0.006577298922575796,
+              "false_positive_rate": 0.2453384912959381,
+              "fn": 24,
+              "fp": 95130,
+              "inference_errors": 0,
+              "population": 388089,
+              "precision": 0.0033003300330033004,
+              "recall": 0.9292035398230089,
+              "tn": 292620,
+              "tp": 315
+            },
+            "targets": {
+              "f1": false,
+              "false_positive_rate": false,
+              "precision": false,
+              "recall": false
+            }
+          },
+          "response_size_and_browser_kind": {
+            "additional_detections_vs_extended": 0,
+            "additional_unmatched_alerts_vs_extended": 0,
+            "lost_existing_detections": 0,
+            "metrics": {
+              "accuracy": 0.7548139730834937,
+              "f1": 0.006577298922575796,
+              "false_positive_rate": 0.2453384912959381,
+              "fn": 24,
+              "fp": 95130,
+              "inference_errors": 0,
+              "population": 388089,
+              "precision": 0.0033003300330033004,
+              "recall": 0.9292035398230089,
+              "tn": 292620,
+              "tp": 315
+            },
+            "targets": {
+              "f1": false,
+              "false_positive_rate": false,
+              "precision": false,
+              "recall": false
+            }
+          }
+        },
+        "baseline": {
+          "accuracy": 0.7544841518311521,
+          "f1": 0.00390984360625575,
+          "false_positive_rate": 0.2453384912959381,
+          "fn": 152,
+          "fp": 95130,
+          "inference_errors": 0,
+          "population": 388089,
+          "precision": 0.0019618745869047494,
+          "recall": 0.551622418879056,
+          "tn": 292620,
+          "tp": 187
+        },
+        "changes": {
+          "applicable_development_groups": 6,
+          "extra_threats_found": 128,
+          "lost_detections": 0,
+          "new_false_positives": 0
+        },
+        "clearance_changes": {
+          "lost_detections": 0,
+          "removed_unmatched_alerts": 0
+        },
+        "groups": 1872,
+        "max_fp_budget_even_with_perfect_recall": 17,
+        "minimum_fp_if_all_existing_detections_retained_by_group": 2,
+        "minimum_tp_for_95_percent": 323,
+        "mixed_groups": 4,
+        "optimistic_bound_recall": 0.976401179941003,
+        "optimistic_bound_tp": 331,
+        "positive_rows_in_mixed_groups": 20,
+        "review_priority": {
+          "existing_detected_threats_outside_priority": 12,
+          "metrics": {
+            "accuracy": 0.9999072377727789,
+            "f1": 0.9439252336448598,
+            "false_positive_rate": 0.0,
+            "fn": 36,
+            "fp": 0,
+            "inference_errors": 0,
+            "population": 388089,
+            "precision": 1.0,
+            "recall": 0.8938053097345132,
+            "tn": 387750,
+            "tp": 303
+          },
+          "targets": {
+            "f1": false,
+            "false_positive_rate": true,
+            "precision": true,
+            "recall": false
+          }
+        },
+        "with_clearance": {
+          "accuracy": 0.7548139730834937,
+          "f1": 0.006577298922575796,
+          "false_positive_rate": 0.2453384912959381,
+          "fn": 24,
+          "fp": 95130,
+          "inference_errors": 0,
+          "population": 388089,
+          "precision": 0.0033003300330033004,
+          "recall": 0.9292035398230089,
+          "tn": 292620,
+          "tp": 315
+        }
+      },
+      "development_clearance_groups": 0,
+      "development_groups_selected": 6,
+      "holdout": {
+        "alternative": {
+          "accuracy": 0.5292559468401525,
+          "f1": 0.0039392426108183385,
+          "false_positive_rate": 0.47108875234255876,
+          "fn": 121,
+          "fp": 321006,
+          "inference_errors": 1,
+          "population": 682169,
+          "precision": 0.0019742507951411668,
+          "recall": 0.83994708994709,
+          "tn": 360407,
+          "tp": 635
+        },
+        "alternative_targets": {
+          "f1": false,
+          "false_positive_rate": false,
+          "precision": false,
+          "recall": false
+        },
+        "backoff_trials": {
+          "browser_kind": {
+            "additional_detections_vs_extended": 0,
+            "additional_unmatched_alerts_vs_extended": 0,
+            "lost_existing_detections": 0,
+            "metrics": {
+              "accuracy": 0.5292559468401525,
+              "f1": 0.0039392426108183385,
+              "false_positive_rate": 0.47108875234255876,
+              "fn": 121,
+              "fp": 321006,
+              "inference_errors": 1,
+              "population": 682169,
+              "precision": 0.0019742507951411668,
+              "recall": 0.83994708994709,
+              "tn": 360407,
+              "tp": 635
+            },
+            "targets": {
+              "f1": false,
+              "false_positive_rate": false,
+              "precision": false,
+              "recall": false
+            }
+          },
+          "response_size": {
+            "additional_detections_vs_extended": 86,
+            "additional_unmatched_alerts_vs_extended": 0,
+            "lost_existing_detections": 0,
+            "metrics": {
+              "accuracy": 0.5293820153070573,
+              "f1": 0.004471553539256333,
+              "false_positive_rate": 0.47108875234255876,
+              "fn": 35,
+              "fp": 321006,
+              "inference_errors": 1,
+              "population": 682169,
+              "precision": 0.0022410304388503295,
+              "recall": 0.9537037037037037,
+              "tn": 360407,
+              "tp": 721
+            },
+            "targets": {
+              "f1": false,
+              "false_positive_rate": false,
+              "precision": false,
+              "recall": true
+            }
+          },
+          "response_size_and_browser_kind": {
+            "additional_detections_vs_extended": 86,
+            "additional_unmatched_alerts_vs_extended": 0,
+            "lost_existing_detections": 0,
+            "metrics": {
+              "accuracy": 0.5293820153070573,
+              "f1": 0.004471553539256333,
+              "false_positive_rate": 0.47108875234255876,
+              "fn": 35,
+              "fp": 321006,
+              "inference_errors": 1,
+              "population": 682169,
+              "precision": 0.0022410304388503295,
+              "recall": 0.9537037037037037,
+              "tn": 360407,
+              "tp": 721
+            },
+            "targets": {
+              "f1": false,
+              "false_positive_rate": false,
+              "precision": false,
+              "recall": true
+            }
+          }
+        },
+        "baseline": {
+          "accuracy": 0.5289422415852963,
+          "f1": 0.002613421564762883,
+          "false_positive_rate": 0.47108875234255876,
+          "fn": 335,
+          "fp": 321006,
+          "inference_errors": 1,
+          "population": 682169,
+          "precision": 0.0013097841811671078,
+          "recall": 0.5568783068783069,
+          "tn": 360407,
+          "tp": 421
+        },
+        "changes": {
+          "applicable_development_groups": 3,
+          "extra_threats_found": 214,
+          "lost_detections": 0,
+          "new_false_positives": 0
+        },
+        "clearance_changes": {
+          "lost_detections": 0,
+          "removed_unmatched_alerts": 0
+        },
+        "groups": 2223,
+        "max_fp_budget_even_with_perfect_recall": 39,
+        "minimum_fp_if_all_existing_detections_retained_by_group": 12,
+        "minimum_tp_for_95_percent": 719,
+        "mixed_groups": 2,
+        "optimistic_bound_recall": 1.0,
+        "optimistic_bound_tp": 756,
+        "positive_rows_in_mixed_groups": 268,
+        "review_priority": {
+          "existing_detected_threats_outside_priority": 267,
+          "metrics": {
+            "accuracy": 0.9995572944534272,
+            "f1": 0.7504132231404959,
+            "false_positive_rate": 0.0,
+            "fn": 302,
+            "fp": 0,
+            "inference_errors": 0,
+            "population": 682169,
+            "precision": 1.0,
+            "recall": 0.6005291005291006,
+            "tn": 681413,
+            "tp": 454
+          },
+          "targets": {
+            "f1": false,
+            "false_positive_rate": true,
+            "precision": true,
+            "recall": false
+          }
+        },
+        "with_clearance": {
+          "accuracy": 0.5292559468401525,
+          "f1": 0.0039392426108183385,
+          "false_positive_rate": 0.47108875234255876,
+          "fn": 121,
+          "fp": 321006,
+          "inference_errors": 1,
+          "population": 682169,
+          "precision": 0.0019742507951411668,
+          "recall": 0.83994708994709,
+          "tn": 360407,
+          "tp": 635
+        }
+      }
+    },
+    "request_and_history": {
+      "development": {
+        "alternative": {
+          "accuracy": 0.754520226030627,
+          "f1": 0.004201944183129508,
+          "false_positive_rate": 0.2453384912959381,
+          "fn": 138,
+          "fp": 95130,
+          "inference_errors": 0,
+          "population": 388089,
+          "precision": 0.0021084432136450892,
+          "recall": 0.5929203539823009,
+          "tn": 292620,
+          "tp": 201
+        },
+        "alternative_targets": {
+          "f1": false,
+          "false_positive_rate": false,
+          "precision": false,
+          "recall": false
+        },
+        "baseline": {
+          "accuracy": 0.7544841518311521,
+          "f1": 0.00390984360625575,
+          "false_positive_rate": 0.2453384912959381,
+          "fn": 152,
+          "fp": 95130,
+          "inference_errors": 0,
+          "population": 388089,
+          "precision": 0.0019618745869047494,
+          "recall": 0.551622418879056,
+          "tn": 292620,
+          "tp": 187
+        },
+        "changes": {
+          "applicable_development_groups": 1,
+          "extra_threats_found": 14,
+          "lost_detections": 0,
+          "new_false_positives": 0
+        },
+        "clearance_changes": {
+          "lost_detections": 0,
+          "removed_unmatched_alerts": 0
+        },
+        "groups": 499,
+        "max_fp_budget_even_with_perfect_recall": 17,
+        "minimum_fp_if_all_existing_detections_retained_by_group": 1270,
+        "minimum_tp_for_95_percent": 323,
+        "mixed_groups": 14,
+        "optimistic_bound_recall": 0.08849557522123894,
+        "optimistic_bound_tp": 30,
+        "positive_rows_in_mixed_groups": 324,
+        "with_clearance": {
+          "accuracy": 0.754520226030627,
+          "f1": 0.004201944183129508,
+          "false_positive_rate": 0.2453384912959381,
+          "fn": 138,
+          "fp": 95130,
+          "inference_errors": 0,
+          "population": 388089,
+          "precision": 0.0021084432136450892,
+          "recall": 0.5929203539823009,
+          "tn": 292620,
+          "tp": 201
+        }
+      },
+      "development_clearance_groups": 0,
+      "development_groups_selected": 1,
+      "holdout": {
+        "alternative": {
+          "accuracy": 0.5289422415852963,
+          "f1": 0.002613421564762883,
+          "false_positive_rate": 0.47108875234255876,
+          "fn": 335,
+          "fp": 321006,
+          "inference_errors": 1,
+          "population": 682169,
+          "precision": 0.0013097841811671078,
+          "recall": 0.5568783068783069,
+          "tn": 360407,
+          "tp": 421
+        },
+        "alternative_targets": {
+          "f1": false,
+          "false_positive_rate": false,
+          "precision": false,
+          "recall": false
+        },
+        "baseline": {
+          "accuracy": 0.5289422415852963,
+          "f1": 0.002613421564762883,
+          "false_positive_rate": 0.47108875234255876,
+          "fn": 335,
+          "fp": 321006,
+          "inference_errors": 1,
+          "population": 682169,
+          "precision": 0.0013097841811671078,
+          "recall": 0.5568783068783069,
+          "tn": 360407,
+          "tp": 421
+        },
+        "changes": {
+          "applicable_development_groups": 0,
+          "extra_threats_found": 0,
+          "lost_detections": 0,
+          "new_false_positives": 0
+        },
+        "clearance_changes": {
+          "lost_detections": 0,
+          "removed_unmatched_alerts": 0
+        },
+        "groups": 653,
+        "max_fp_budget_even_with_perfect_recall": 39,
+        "minimum_fp_if_all_existing_detections_retained_by_group": 368,
+        "minimum_tp_for_95_percent": 719,
+        "mixed_groups": 15,
+        "optimistic_bound_recall": 0.35978835978835977,
+        "optimistic_bound_tp": 272,
+        "positive_rows_in_mixed_groups": 750,
+        "with_clearance": {
+          "accuracy": 0.5289422415852963,
+          "f1": 0.002613421564762883,
+          "false_positive_rate": 0.47108875234255876,
+          "fn": 335,
+          "fp": 321006,
+          "inference_errors": 1,
+          "population": 682169,
+          "precision": 0.0013097841811671078,
+          "recall": 0.5568783068783069,
+          "tn": 360407,
+          "tp": 421
+        }
+      }
+    }
+  },
+  "rule": "promote prior negative only with five publisher positives and zero unmatched development rows",
+  "runner_sha256": "b8040fad0cd99b643ebbf1e15c8953f970a70ad81eededb59e5877708ed5b014",
+  "source_observation_tests": {
+    "win": {
+      "passed": 38,
+      "sha256": "3a343638dd3ef8a917e3b26c3c37bbd9554c87599dd04b60e114968a080ff7d4"
+    },
+    "wsl": {
+      "passed": 38,
+      "sha256": "9e23c3e06a7582cc3f5893e825345369545af6d92f5afae299c6c670d4267287"
+    }
+  },
+  "source_sha256": "4e0aa82b126ef687a967b1086f449dd4b0aaf78774197bbc4b2082a944878dcf",
+  "split_sha256": "df902a6c79210452b27b03762dc4bde25a0fc31a12a22c4eec7f9cf3117b933e",
+  "validation_scope": "same four held-out public hosts as wp-login-residual-20261206",
+  "was_deployed": false
+}

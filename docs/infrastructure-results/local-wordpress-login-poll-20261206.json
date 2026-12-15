@@ -1,0 +1,137 @@
+{
+  "after": {
+    "api_calls": 0,
+    "initial_seconds": 8.34565880000082,
+    "new": 500,
+    "repeat_seconds": [
+      0.020221599999786122,
+      0.021576099999947473,
+      0.024767399998381734
+    ],
+    "scope": "synthetic sanitized log re-scan on local SQLite"
+  },
+  "atomic_batch_intake": {
+    "after_seconds": 1.2134366830000545,
+    "api_calls": 0,
+    "before_seconds": 64.99901231699994,
+    "conflict_rolled_back_entire_batch": true,
+    "environment": "WSL Linux local SQLite",
+    "max_records_per_commit": 100,
+    "new_synthetic_logins": 2000,
+    "scoped_tests": {
+      "windows_passed": 49,
+      "windows_skipped": 8,
+      "wsl_passed": 57
+    },
+    "synthetic_repeat_seconds": [
+      0.032362331000058475,
+      0.030525985999929617,
+      0.027639259000125094
+    ]
+  },
+  "before": {
+    "api_calls": 0,
+    "initial_seconds": 9.555489300000772,
+    "new": 500,
+    "repeat_seconds": [
+      0.7228123999993841,
+      0.7328379999999015,
+      0.8492894999981218
+    ],
+    "scope": "synthetic sanitized log re-scan on local SQLite"
+  },
+  "frozen_full_regression": {
+    "commits": {
+      "2ac1cb6": {
+        "errors": 0,
+        "failed": 0,
+        "local_junit_sha256": "aa60ecdc8cce675654e1f03f5fe93036210770b87f1e437cf30dc2928fa08c27",
+        "local_log_sha256": "8e6ba8790cf6215c2be7b550135bd9eb0deac37662741c2cb13e39c9a8b9f45a",
+        "passed": 9476,
+        "pytest_summary": "9476 passed, 7 skipped, 5 warnings in 2244.38s (0:37:24)",
+        "seconds": 2242.5,
+        "skipped": 7,
+        "tests": 9483
+      },
+      "9842ed8": {
+        "errors": 0,
+        "failed": 0,
+        "local_junit_sha256": "dbb91969a5c82bb69dbd4485819840fc219fda49e188c015503d7403d5bd3b4f",
+        "local_log_sha256": "a28c679e89ff94f8e9448e84adc6711d52618df998d5d8922f15c1dd8e3fc30a",
+        "passed": 9477,
+        "pytest_summary": "9477 passed, 7 skipped, 5 warnings in 2005.84s (0:33:25)",
+        "seconds": 2005.296,
+        "skipped": 7,
+        "tests": 9484
+      },
+      "d2745b7": {
+        "errors": 0,
+        "failed": 0,
+        "local_junit_sha256": "ec6b702f57370c61d87cb1c05c5366a1958708437650413e458838dbac32ab2a",
+        "local_log_sha256": "1e51e9c2d7b1405b841a7914ea6da16a8a3e3df4bc943e640119720f21fae3ea",
+        "passed": 9475,
+        "pytest_summary": "9475 passed, 7 skipped, 5 warnings in 1943.85s (0:32:23)",
+        "seconds": 1941.416,
+        "skipped": 7,
+        "tests": 9482
+      }
+    },
+    "environment": "WSL Linux native filesystem, Python 3.12",
+    "prior_early_failure_reproduced": false
+  },
+  "live_wordpress": {
+    "api_offline_before_delivery": true,
+    "audit_entries": 6,
+    "cases": {
+      "normal_login": {
+        "classification": "accepted",
+        "evidence_state": "verified",
+        "human_review": false
+      },
+      "normal_login_post_auth_fault": {
+        "classification": "service_fault_after_authentication",
+        "evidence_state": "verified",
+        "human_review": false
+      },
+      "normal_typo": {
+        "classification": "invalid",
+        "evidence_state": "verified",
+        "human_review": false
+      },
+      "restricted_login": {
+        "classification": "policy_denied",
+        "evidence_state": "verified",
+        "human_review": true
+      },
+      "restricted_login_post_auth_fault": {
+        "classification": "policy_denied",
+        "evidence_state": "verified",
+        "human_review": true
+      },
+      "service_fault_before_auth": {
+        "classification": "review",
+        "evidence_state": "missing",
+        "human_review": true
+      }
+    },
+    "duplicate_acknowledged": true,
+    "historical_requests_replayed": 0,
+    "provider_calls": 0,
+    "sender_reopened_existing_queue": true
+  },
+  "median_repeat_seconds": {
+    "after": 0.021576099999947473,
+    "before": 0.7328379999999015
+  },
+  "median_speedup": 33.965267124349886,
+  "scoped_regressions": {
+    "windows": {
+      "passed": 48,
+      "skipped": 8
+    },
+    "wsl": {
+      "passed": 56,
+      "skipped": 0
+    }
+  }
+}

@@ -1,0 +1,232 @@
+{
+  "acceptance_sha256": "63873b894d01eb1b71ac517c531cae920e0aab065f56af144346cc0bcead8b76",
+  "analysis_delivery": {
+    "api_offline_before_delivery": true,
+    "audit_entries": 6,
+    "cases": {
+      "normal_login": {
+        "classification": "accepted",
+        "evidence_state": "verified",
+        "human_review": false
+      },
+      "normal_login_post_auth_fault": {
+        "classification": "service_fault_after_authentication",
+        "evidence_state": "verified",
+        "human_review": false
+      },
+      "normal_typo": {
+        "classification": "invalid",
+        "evidence_state": "verified",
+        "human_review": false
+      },
+      "restricted_login": {
+        "classification": "policy_denied",
+        "evidence_state": "verified",
+        "human_review": true
+      },
+      "restricted_login_post_auth_fault": {
+        "classification": "policy_denied",
+        "evidence_state": "verified",
+        "human_review": true
+      },
+      "service_fault_before_auth": {
+        "classification": "review",
+        "evidence_state": "missing",
+        "human_review": true
+      }
+    },
+    "duplicate_acknowledged": true,
+    "historical_requests_replayed": 0,
+    "provider_calls": 0,
+    "sender_reopened_existing_queue": true
+  },
+  "api_security_audit_regression": {
+    "linux_passed": 209,
+    "windows_passed": 209
+  },
+  "application_recovery": {
+    "linux_frozen_source_passed": 51,
+    "windows_passed": 51
+  },
+  "cases": {
+    "normal_login": {
+      "auth": "accepted",
+      "decision_reason": "baseline",
+      "frozen_detector": {
+        "after": false,
+        "before": false
+      },
+      "server_error": null,
+      "status": 302,
+      "status_only": {
+        "after": false,
+        "before": false
+      },
+      "threat_label": false
+    },
+    "normal_login_post_auth_fault": {
+      "auth": "accepted",
+      "decision_reason": "service_fault_after_authentication",
+      "frozen_detector": {
+        "after": false,
+        "before": false
+      },
+      "server_error": "post_auth_service_failure",
+      "status": 503,
+      "status_only": {
+        "after": false,
+        "before": true
+      },
+      "threat_label": false
+    },
+    "normal_typo": {
+      "auth": "invalid",
+      "decision_reason": "baseline",
+      "frozen_detector": {
+        "after": false,
+        "before": false
+      },
+      "server_error": null,
+      "status": 200,
+      "status_only": {
+        "after": false,
+        "before": false
+      },
+      "threat_label": false
+    },
+    "restricted_login": {
+      "auth": "policy_denied",
+      "decision_reason": "policy_denied",
+      "frozen_detector": {
+        "after": true,
+        "before": false
+      },
+      "server_error": null,
+      "status": 200,
+      "status_only": {
+        "after": true,
+        "before": false
+      },
+      "threat_label": true
+    },
+    "restricted_login_post_auth_fault": {
+      "auth": "policy_denied",
+      "decision_reason": "policy_denied",
+      "frozen_detector": {
+        "after": true,
+        "before": true
+      },
+      "server_error": "post_auth_service_failure",
+      "status": 503,
+      "status_only": {
+        "after": true,
+        "before": true
+      },
+      "threat_label": true
+    },
+    "service_fault_before_auth": {
+      "auth": null,
+      "decision_reason": "review",
+      "frozen_detector": {
+        "after": true,
+        "before": true
+      },
+      "server_error": "pre_auth_service_failure",
+      "status": 503,
+      "status_only": {
+        "after": true,
+        "before": true
+      },
+      "threat_label": null
+    }
+  },
+  "comparisons": {
+    "frozen_detector": {
+      "after": {
+        "accuracy": 1.0,
+        "f1": 1.0,
+        "false_positive_rate": 0.0,
+        "fn": 0,
+        "fp": 0,
+        "inference_errors": 0,
+        "population": 5,
+        "precision": 1.0,
+        "recall": 1.0,
+        "tn": 3,
+        "tp": 2
+      },
+      "before": {
+        "accuracy": 0.8,
+        "f1": 0.6666666666666666,
+        "false_positive_rate": 0.0,
+        "fn": 1,
+        "fp": 0,
+        "inference_errors": 0,
+        "population": 5,
+        "precision": 1.0,
+        "recall": 0.5,
+        "tn": 3,
+        "tp": 1
+      },
+      "lost_existing_detections": 0,
+      "new_false_positives": 0
+    },
+    "status_only": {
+      "after": {
+        "accuracy": 1.0,
+        "f1": 1.0,
+        "false_positive_rate": 0.0,
+        "fn": 0,
+        "fp": 0,
+        "inference_errors": 0,
+        "population": 5,
+        "precision": 1.0,
+        "recall": 1.0,
+        "tn": 3,
+        "tp": 2
+      },
+      "before": {
+        "accuracy": 0.6,
+        "f1": 0.5,
+        "false_positive_rate": 0.3333333333333333,
+        "fn": 1,
+        "fp": 1,
+        "inference_errors": 0,
+        "population": 5,
+        "precision": 0.5,
+        "recall": 0.5,
+        "tn": 2,
+        "tp": 1
+      },
+      "lost_existing_detections": 0,
+      "new_false_positives": 0
+    }
+  },
+  "equal_local_acceptance_runs": 2,
+  "full_repository_suite": {
+    "completed": false,
+    "early_failures_observed": true,
+    "focused_recovery_rerun_passed": true
+  },
+  "scope": "local WordPress, loopback FastAPI, SQLite delivery and audit; public dataset not rescored",
+  "targeted_linux_tests": {
+    "passed": 63,
+    "skipped": 0
+  },
+  "targeted_windows_tests": {
+    "passed": 55,
+    "skipped": 8
+  },
+  "tested_faults": [
+    "api_offline",
+    "collector_restarted",
+    "response_lost_after_commit",
+    "late_auth_log",
+    "missing_auth_log",
+    "duplicate_auth_log",
+    "expired_proof",
+    "tampered_signature",
+    "production_enrollment_rejected"
+  ],
+  "trusted_request_ids": 6
+}
