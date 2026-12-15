@@ -20,7 +20,7 @@ function serim_audit_view(): array {
         $where[] = $wpdb->prepare('a.request_id=%s', $id);
     }
     if ($bucket === 'deny') {
-        $where[] = "a.outcome IN ('approval_missing','approval_revoked','approval_expired',
+        $where[] = "a.outcome IN ('approval_missing','device_revoked','approval_revoked','approval_expired',
             'session_required','file_rejected','operator_required','declined','document_missing','account_suspended')";
     } elseif ($bucket === 'approved') {
         $where[] = "a.outcome IN ('allowed','approved','account_restored')";

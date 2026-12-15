@@ -579,3 +579,47 @@ td.mono, .event-time, .event-id, .event-date, td .event-id.mono { font-size: 12p
     #portalActivityRows .access-refusal { display: block; margin: 4px 0 0; text-align: center; }
     .decision-heading h3 { font-size: 18px; }
 }
+
+/* Optional Serim recording view. Only confirmed audit references advance a step. */
+.studio { margin-bottom: 18px; padding: 24px 28px 16px; color: #172e46; overflow-wrap: anywhere; }
+.studio > header, .studio-case, .studio-actions { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.studio-kicker { color: #20649b; font-weight: 650; margin-bottom: 4px; }
+.studio h2 { font-size: 19px; letter-spacing: -.04em; }
+#studioSync { font-size: 13px; color: #116254; font-variant-numeric: tabular-nums; }
+#studioSync::before { content: ""; display: inline-block; background: #138674; border-radius: 50%; width: 8px; height: 8px; margin-right: 7px; }
+.studio-case { margin-top: 20px; border-left: 4px solid var(--accent); padding: 17px 20px; background: #edf4fb; }
+.studio-case > div { flex: 1 1 340px; }
+.studio[data-phase="2"] .studio-case { background: #eaf7f3; color: #0a574d; border-color: #118272; }
+.studio:is([data-phase="3"], [data-phase="4"]) .studio-case { background: #fff2ed; color: #9e3327; border-color: #bc493d; }
+#studioVerdict { font-size: clamp(21px, 2vw, 29px); letter-spacing: -.045em; }
+#studioHint { font-size: 15px; margin-top: 4px; color: #34485b; word-break: keep-all; }
+.studio .button { padding: 11px 17px; font-size: 14px; white-space: normal; background: #193b5b; color: white; border-color: #193b5b; }
+.studio .button:not(:disabled):hover { background: #245d9f; }
+#studioSteps, #studioPolicy { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); list-style: none; margin: 0; }
+#studioSteps { padding: 23px 0; }
+#studioSteps li { display: flex; align-items: center; position: relative; gap: 10px; color: #607183; padding-right: 5px; }
+#studioSteps b { display: grid; place-items: center; border: 1px solid #a9b6c3; width: 30px; height: 30px; flex: none; border-radius: 50%; font-variant-numeric: tabular-nums; }
+#studioSteps .done b { background: #0d7467; border-color: #0d7467; color: white; }
+#studioSteps .blocked b { background: #b43e36; border-color: #b43e36; color: white; }
+#studioSteps :is(.done,.blocked) strong { color: var(--text); }
+#studioSteps strong, #studioPolicy strong { display: block; font-size: 15px; }
+#studioSteps span { font: 12px/1.6 Consolas,monospace; }
+#studioPolicy { padding: 15px 0; border-block: 1px solid var(--line); gap: 8px; }
+#studioPolicy span, .studio-actions, .studio details, #studioSteps span { color: #526477; }
+.studio-actions { margin: 13px 0 10px; }
+#studioMessage:not(:empty) { margin: 10px 0; color: #903728; font-weight: 650; }
+#studioReview { background: #f3f1fa; padding: 16px; font-size: 15px; margin: 12px 0; }
+.studio summary { cursor: pointer; font-weight: 600; color: var(--accent); width: fit-content; }
+.studio-proof { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 14px; line-height: 1.7; }
+.studio-proof h3 { color: var(--text); font-size: 15px; }
+.studio-proof small { font-size: 12px; }
+@media (max-width: 1150px) {
+    #studioSteps, #studioPolicy { grid-template-columns: 1fr 1fr; gap: 16px; }
+}
+@media (max-width: 640px) {
+    .studio { padding: 16px; }
+    .studio h2 { font-size: 16px; }
+    .studio-case { padding: 14px; }
+    #studioSteps, #studioPolicy, .studio-proof { grid-template-columns: 1fr; }
+    .studio .button { width: 100%; }
+}

@@ -1,0 +1,131 @@
+(() => {
+  "use strict";
+  const context = window.dashboardContext;
+  const el = name => document.getElementById("studio" + name);
+  const panel = el("");
+  const trigger = el("Trigger");
+  const ask = el("Ask");
+  const words = (tag, text) => context.node(tag, text);
+  let refresh, selection, busy, reviewed, previous, armed;
+
+  function reset() {
+    panel.hidden = true;
+    selection = busy = reviewed = previous = armed = null;
+    for (const id of ["Steps", "Title", "Hint", "Message", "Review", "Policy", "Verdict", "Sync"]) {
+      el(id).replaceChildren();
+    }
+    trigger.hidden = ask.hidden = true;
+  }
+
+  function show(data) {
+    if (!data) return reset();
+    const item = data.current;
+    panel.hidden = false;
+    el("Sync").textContent = "최근 확인 " + new Date().toLocaleTimeString("ko-KR", {hour12: false});
+    const snapshot = JSON.stringify(data);
+    if (snapshot === previous) return;
+    previous = snapshot;
+    if (selection !== item?.grant_ref) {
+      selection = item?.grant_ref;
+      busy = reviewed = armed = null;
+      el("Message").textContent = el("Review").textContent = "";
+      el("Review").hidden = true;
+    }
+    const policy = item?.policy;
+    const phase = !item ? 0 : item.denied_ref ? 4 : item.risk_ref ? 3 : item.allowed_ref ? 2 : 1;
+    const ended = item && !item.active && !item.risk_ref;
+    const titles = ["승인 대기", "문서 열람 승인", "첫 다운로드 허용", "열람 권한 자동 회수", "재요청 거부 · 파일 미전송"];
+    const hints = [
+      "업무 포털에서 직원이 제한 문서 열람을 신청하고 운영자가 승인하면 추적을 시작합니다.",
+      "승인받은 직원이 포털에서 이 문서를 다운로드하세요.",
+      "기기 위험 신호를 보내면 정책 엔진이 이 문서의 열람 권한을 다시 판단합니다.",
+      "기존 로그인을 유지한 채 같은 문서를 다시 다운로드하세요.",
+      "포털이 다음 요청에서 회수된 권한을 확인했습니다. 다시 열람하려면 새 승인이 필요합니다."
+    ];
+    panel.dataset.phase = ended ? "ended" : String(phase);
+    el("Title").textContent = item ? item.title + "  ·  " + item.employee + "  /  문서 #" + item.document_id : "문서 접근 추적";
+    el("Verdict").textContent = ended ? "승인 종료" : titles[phase];
+    el("Hint").textContent = ended ? "새 승인을 받아 시연을 다시 시작하세요." : hints[phase];
+    trigger.hidden = phase !== 2 || ended;
+    if (trigger.hidden) armed = null;
+    trigger.disabled = Boolean(busy);
+    trigger.textContent = armed ? "확인 · 이 문서 권한 회수 시험" : "기기 위험 신호 보내기";
+    const steps = [
+      ["운영자 승인", item?.approved_at, item?.grant_ref],
+      ["다운로드 허용", item?.allowed_at, item?.allowed_ref],
+      ["위험 감지 · 회수", item?.risk_at, item?.risk_ref],
+      ["재요청 거부", item?.denied_at, item?.denied_ref]
+    ];
+    el("Steps").replaceChildren(...steps.map(([label, time, ref], index) => {
+      const row = document.createElement("li");
+      if (ref) row.className = index < 2 ? "done" : "blocked";
+      const copy = document.createElement("div");
+      copy.append(words("strong", label), words("span", ref ? time.slice(11) + "  ·  " + ref.slice(0, 8) : "—"));
+      row.append(words("b", String(index + 1)), copy);
+      if (ref) row.title = ref;
+      return row;
+    }));
+    el("Policy").hidden = !policy;
+    if (policy) {
+      el("Policy").replaceChildren(...[
+        ["인증 조건", "승인 계정 · 추가 인증 가정"],
+        ["기기 상태", policy.reasons.includes("DEVICE_COMPROMISED") ? "정상 → 침해 신호" : policy.reasons.join(", ")],
+        ["정책 판단", policy.before + " → " + policy.after],
+        ["기존 허가", policy.previous_grant_denied ? "사용 불가" : "확인 필요"]
+      ].map(([name, value]) => {
+        const line = document.createElement("div");
+        line.append(words("span", name), words("strong", value));
+        return line;
+      }));
+      el("Policy").title = policy.version + " · " + policy.reasons.join(" / ");
+    }
+    ask.hidden = !policy || !data.advisory || reviewed === selection;
+    ask.disabled = Boolean(busy);
+  }
+
+  async function submit(mode) {
+    if (busy || !selection || context.state.page !== "portal-activity") return;
+    const operation = {};
+    busy = operation;
+    const ref = selection;
+    const active = () => busy === operation && selection === ref;
+    const ai = mode === "advisory";
+    if (ai) reviewed = ref;
+    ask.disabled = trigger.disabled = true;
+    el("Message").textContent = ai ? "OpenAI가 모의 기기 신호를 분석하고 있습니다." : "정책과 기존 허가를 다시 확인하고 있습니다.";
+    try {
+      const result = await context.request("/dashboard/portal-activity/" + mode, {
+        body: {grant_ref: ref}, operation: true, timeoutMs: ai ? 26000 : 9000
+      });
+      if (!active()) return;
+      el("Message").textContent = "";
+      if (ai) {
+        const review = result.assessment;
+        el("Review").hidden = false;
+        el("Review").replaceChildren(
+          words("h3", result.model + " · 분석 의견 (" + review.risk_level + ")"),
+          words("p", review.rationale),
+          words("p", "권고 조치  " + review.recommended_action + " · 권한 회수는 정책 엔진이 처리했습니다.")
+        );
+      }
+    } catch (error) {
+      if (active()) el("Message").textContent = ai ? "분석 결과를 받지 못했습니다. 권한 상태는 유지됩니다."
+        : error.status === 409 ? "승인 상태가 바뀌었습니다. 최신 기록을 확인하세요."
+        : "처리 결과를 확인할 수 없습니다. 포털 기록을 다시 확인하세요.";
+    } finally {
+      if (active()) {
+        armed = busy = previous = null;
+        await refresh();
+      }
+    }
+  }
+
+  trigger.addEventListener("click", () => {
+    if (armed === selection) return submit("device-risk");
+    armed = selection;
+    trigger.textContent = "확인 · 이 문서 권한 회수 시험";
+    el("Message").textContent = "모의 신호를 보내면 표시된 직원의 실제 시연 문서 권한이 회수될 수 있습니다.";
+  });
+  ask.addEventListener("click", () => submit("advisory"));
+  window.serimStudio = {connect: fn => { refresh = fn; }, reset, show, visible: () => !panel.hidden};
+})();

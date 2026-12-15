@@ -13,6 +13,7 @@
   <script defer="" src="/static/dashboard.js">
   </script>
   <script defer="" src="/static/dashboard-login-queue.js"></script>
+  <script defer="" src="/static/dashboard-serim-studio.js"></script>
   <script defer="" src="/static/dashboard-portal-activity.js"></script>
   <script defer="" src="/static/dashboard-operations.js"></script>
  </head>
@@ -565,6 +566,35 @@
      </div>
     </section>
     <section aria-label="업무 포털 기록" data-view="portal-activity" hidden>
+     <article class="card studio" id="studio" hidden aria-labelledby="studioTitle">
+      <header>
+       <div><p class="studio-kicker">로컬 시연 · 최근 문서 승인</p><h2 id="studioTitle">문서 접근 추적</h2></div>
+       <span id="studioSync"></span>
+      </header>
+      <div class="studio-case">
+       <div aria-live="polite"><strong id="studioVerdict"></strong><p id="studioHint"></p></div>
+       <button class="button" id="studioTrigger" type="button" hidden>기기 위험 신호 보내기</button>
+      </div>
+      <ol id="studioSteps" aria-label="문서 처리 순서"></ol>
+      <div id="studioPolicy" hidden></div>
+      <div class="studio-actions">
+       <span id="studioNote">기기 상태와 추가 인증은 모의 조건입니다. 승인과 다운로드 결과는 포털 기록에서 가져옵니다.</span>
+       <button class="button" id="studioAsk" type="button" hidden>OpenAI 설명 요청 · 유료</button>
+      </div>
+      <p id="studioMessage" role="status"></p>
+      <div id="studioReview" hidden></div>
+      <details><summary>별도 시험 기록 보기 · LLM 분석과 서비스 간 통신</summary>
+       <div class="studio-proof">
+        <div><h3>OpenAI 기기 판단 · 기존 개발 평가</h3>
+        <p>기기 관련 60건에서 위협 30건 중 28건을 찾았고, 정상 30건은 모두 정상으로 분류했습니다.</p>
+        <small>GPT-5.4-mini · 360건 평가 중 기기 영역 · 2026.12.06</small></div>
+        <div><h3>상호 인증(mTLS) · 별도 로컬 환경</h3>
+        <p>클라이언트 → NGINX → 인증 브리지 → 게이트웨이 → 핵심 API</p>
+        <p>게이트웨이 장애 시험 3회 모두 파일 전달이 없었습니다. 복구 후 새 허가로 각 1회 전달했습니다.</p>
+        <small>현재 포털 시연은 이 PC 내부의 HTTP 연결을 사용합니다.</small></div>
+       </div>
+      </details>
+     </article>
      <article class="card portal-journal">
       <div class="card-heading"><h2>문서 접근과 승인 기록</h2></div>
       <form class="filter-bar" id="portalActivityForm">

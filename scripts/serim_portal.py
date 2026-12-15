@@ -141,7 +141,9 @@ def start_wordpress(stack, args, state, accounts, bridge, origin):
         SERIM_ORIGIN=origin,
         SERIM_RUN_DIR=str(state / "login-telemetry"),
         SERIM_WP_ROOT=str(wordpress),
+        SERIM_STUDIO="1" if args.studio else "0",
     )
+    env.pop("OPENAI_API_KEY", None)
     output = stack.enter_context((state / "wordpress-service.log").open("wb"))
     opts = {
         "env": env, "stdout": output, "stderr": output,
@@ -392,7 +394,13 @@ def main():
     parser.add_argument("--port", type=int, default=51956)
     parser.add_argument("--ready", type=Path)
     parser.add_argument("--stop", type=Path)
+    parser.add_argument("--studio", action="store_true", help="Enable local device-risk rehearsal")
+    parser.add_argument("--studio-openai", action="store_true", help="Allow a manual paid advisory per rehearsal")
     args = parser.parse_args()
+    if args.studio_openai and not (args.studio and os.environ.get("OPENAI_API_KEY")):
+        parser.error("--studio-openai requires --studio and OPENAI_API_KEY")
+    if args.studio and args.state.resolve() == Path("runtime/serim-portal").resolve():
+        parser.error("Use a separate --state directory for studio rehearsals")
     args.package, args.xampp = args.package.resolve(), args.xampp.resolve()
     state = args.state.resolve()
     state.mkdir(parents=True, exist_ok=True)
@@ -411,9 +419,23 @@ def main():
         bridge = token_hex(32)
         port, key, api_key, dashboard, env, sources, queue = portal_delivery(state, temp)
         upstream = start_wordpress(stack, args, state, accounts, bridge, origin)
+        if args.studio:
+            # First WordPress bootstrap may exceed the dashboard's normal read
+            # timeout. Do not publish readiness until the journal is usable.
+            warmup = httpx.get(
+                upstream + "/_serim/audit", headers={"X-Fixture-Bridge": bridge},
+                timeout=20, trust_env=False,
+            )
+            if warmup.status_code != 200 or "studio" not in warmup.json():
+                raise RuntimeError("Studio journal failed its startup check")
         profile = temp / "portal-activity.json"
-        write_json(profile, {"backend_port": urlsplit(upstream).port, "tenant_id": TENANT, "bridge": bridge})
+        write_json(profile, {
+            "backend_port": urlsplit(upstream).port, "tenant_id": TENANT, "bridge": bridge,
+            "studio": args.studio, "advisory": args.studio_openai,
+        })
         env["SERIM_PORTAL_ACTIVITY_PROFILE"] = str(profile)
+        if not args.studio_openai:
+            env.pop("OPENAI_API_KEY", None)
         stop_analysis, analysis_worker = supervise_analysis(temp, port, env)
 
         def stop_supervisor():

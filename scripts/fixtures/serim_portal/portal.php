@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/studio.php';
+
 const SERIM_LIMIT = 2097152;
 
 function serim_table(string $name): string {
@@ -71,6 +73,9 @@ function serim_install(): void {
         if ($wpdb->query($statement) === false) {
             throw new RuntimeException('Portal schema migration failed');
         }
+    }
+    if (serim_studio_enabled()) {
+        serim_studio_install();
     }
     serim_ensure_text_capacity($documents, ['title' => 120]);
     serim_ensure_text_capacity($requests, ['purpose' => 250, 'decision_note' => 250]);
@@ -147,6 +152,9 @@ function serim_audit(string $operation, int $document_id, string $outcome,
     ]) !== 1) {
         throw new RuntimeException('Portal audit write failed');
     }
+    if (serim_studio_enabled()) {
+        serim_studio_track($operation, $document_id, $outcome, $subject, $request_id);
+    }
 }
 
 function serim_workspace_documents(int $actor): array {
@@ -214,14 +222,14 @@ function serim_access(object $document, int $actor): string {
     }
     $grants = serim_table('grants');
     $grant = $wpdb->get_row($wpdb->prepare(
-        "SELECT revoked_at, expires_at > UTC_TIMESTAMP() AS valid_now FROM $grants WHERE user_id=%d AND document_id=%d",
+        "SELECT *, expires_at > UTC_TIMESTAMP() AS valid_now FROM $grants WHERE user_id=%d AND document_id=%d",
         $actor, $document->id
     ));
     if ($grant === null) {
         return 'approval_missing';
     }
     if ($grant->revoked_at !== null) {
-        return 'approval_revoked';
+        return !empty($grant->risk_ref) ? 'device_revoked' : 'approval_revoked';
     }
     return (int) $grant->valid_now === 1 ? 'allowed' : 'approval_expired';
 }
@@ -410,6 +418,7 @@ function serim_dispatch(): void {
         }
         if ($outcome !== 'allowed') {
             $reason = match ($outcome) {
+                'device_revoked' => '시연 기기에서 위험 신호가 확인되어 이 문서의 열람 권한을 회수했습니다.',
                 'approval_revoked' => '보안 운영자가 이 문서의 승인을 회수했습니다.',
                 'approval_expired' => '이 문서의 승인 시간이 만료됐습니다.',
                 'approval_missing' => '이 문서를 열려면 보안 운영자의 승인이 필요합니다.',

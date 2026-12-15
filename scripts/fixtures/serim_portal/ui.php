@@ -38,7 +38,7 @@ function serim_render(string $view, array $values = []): void {
         default => 'success',
     };
     $labels = [
-        'allowed' => '완료', 'approval_missing' => '승인 없음', 'approval_revoked' => '승인 회수',
+        'allowed' => '완료', 'approval_missing' => '승인 없음', 'approval_revoked' => '승인 회수', 'device_revoked' => '기기 위험 · 권한 회수',
         'approval_expired' => '승인 만료', 'session_required' => '로그인 필요',
         'file_rejected' => '파일 거부', 'operator_required' => '운영자 권한 필요',
         'no_active_approval' => '유효 승인 없음',
@@ -253,12 +253,12 @@ $active = $grant->revoked_at === null && (int) $grant->valid_now === 1;
 </form>
 <?php if (!$values['rows']): ?><p class="empty">아직 기록된 문서 요청이 없습니다.</p><?php endif; ?>
 <ul class="documents audit">
-<?php $operations = ['upload' => '문서 등록', 'download' => '다운로드', 'grant' => '승인', 'revoke' => '회수',
+<?php $operations = ['device_risk' => '기기 위험 감지', 'upload' => '문서 등록', 'download' => '다운로드', 'grant' => '승인', 'revoke' => '회수',
     'request_access' => '승인 요청', 'review_access' => '승인 검토', 'suspend_account' => '계정 정지',
     'restore_account' => '계정 복구'];
 foreach ($values['rows'] as $row): ?>
 <li><div class="doc-copy"><strong><?= esc_html(($operations[$row->operation] ?? $row->operation) . ' · ' . ($row->title ?? $row->subject_name ?? '문서 미확인')) ?></strong>
-<small><?= esc_html(($row->actor_name ?? '미인증') . ' · ' . $row->created_at) ?><?php if ($row->subject_name): ?> · 대상 <?= esc_html($row->subject_name) ?><?php endif; ?><?php if ($row->workflow_id): ?> · 신청 #<?= (int) $row->workflow_id ?><?php endif; ?></small><code><?= esc_html($row->request_id) ?></code></div>
+<small><?= esc_html(($row->operation === 'device_risk' ? '시연 정책 엔진' : ($row->actor_name ?? '미인증')) . ' · ' . $row->created_at) ?><?php if ($row->subject_name): ?> · 대상 <?= esc_html($row->subject_name) ?><?php endif; ?><?php if ($row->workflow_id): ?> · 신청 #<?= (int) $row->workflow_id ?><?php endif; ?></small><code><?= esc_html($row->request_id) ?></code></div>
 <?php $outcome_tone = match ($row->outcome) {
     'allowed', 'approved', 'account_restored' => '',
     'pending', 'already_pending' => 'pending',
