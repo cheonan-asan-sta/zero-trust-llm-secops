@@ -64,16 +64,6 @@ def matches_followup_observation(record, signal, principal, facts):
     )
 
 
-def verified_remote_review_denied(facts):
-    review = facts.get("remote_review")
-    return (
-        isinstance(review, dict)
-        and review.get("decision") == "denied"
-        and review.get("source") == "authenticated_server_responder"
-        and review.get("exact_session_observation") is True
-    )
-
-
 def _record_id(session_id, version):
     return digest([REVIEW_KIND, session_id, version])
 

@@ -1,5 +1,7 @@
 import asyncio
 import json
+import subprocess
+import sys
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -17,6 +19,15 @@ from app.services.trusted_signals import SignalRejected
 from app.services.zero_trust import SessionConflict, SessionMissing
 from app.zero_trust_api import zero_trust_router
 from scripts.local_session_analysis_lab import SCENARIOS, LocalSessionAnalysisLab
+
+
+def test_recovery_can_import_zero_trust_before_api_startup():
+    # An already initialized app in the pytest process would hide import cycles.
+    subprocess.run(
+        [sys.executable, "-c", "from app.services.zero_trust import JournalUnavailable, ZeroTrustOperations"],
+        check=True,
+        timeout=30,
+    )
 
 
 @pytest.fixture

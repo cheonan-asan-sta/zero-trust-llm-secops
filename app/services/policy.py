@@ -8,7 +8,7 @@ from app.models import (
     SecurityEvent,
     VerifiedReviewControls,
 )
-from app.services.remote_session_reviews import verified_remote_review_denied
+from app.services.session_analysis_evidence import verified_remote_review_denied
 
 ALLOWED_ACTIONS = set(RecommendedAction)
 MEDIUM_RISK_SCORE = 25

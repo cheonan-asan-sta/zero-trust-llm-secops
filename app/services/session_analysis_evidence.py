@@ -27,6 +27,16 @@ _TIMESTAMP_TYPE = datetime
 _REMOTE_LOGON_RULE_ID = "d1e2f3a4-b5c6-4d7e-8f90-a1b2c3d4e5f6"
 
 
+def verified_remote_review_denied(facts):
+    review = facts.get("remote_review")
+    return (
+        isinstance(review, dict)
+        and review.get("decision") == "denied"
+        and review.get("source") == "authenticated_server_responder"
+        and review.get("exact_session_observation") is True
+    )
+
+
 def required_mfa_challenge_unsatisfied(policy: dict, session: dict) -> bool:
     return (
         policy["mfa_required"] is True

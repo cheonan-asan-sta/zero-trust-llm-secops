@@ -20,11 +20,11 @@ from app.models import (
     SecurityEvent,
     ViolationType,
 )
-from app.services.remote_session_reviews import verified_remote_review_denied
 from app.services.session_analysis_evidence import (
     LIVE_SESSION_SCOPE,
     VerifiedSessionContext,
     required_mfa_challenge_unsatisfied,
+    verified_remote_review_denied,
 )
 
 _RISK_ORDER = {
