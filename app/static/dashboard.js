@@ -5,6 +5,7 @@
   const pages = {
     overview: ["관제 개요", "관제 개요", "분석 현황 및 접근 통제"],
     logs: ["로그 탐색", "로그 탐색", "이벤트 검색 및 분석 상세"],
+    "portal-activity": ["업무 포털 기록", "업무 포털 기록", "실제 문서 접근·승인 작업의 처리 내역"],
     sessions: ["세션과 접근", "세션 상태", "접근 판단과 버전별 변경 이력"],
     evidence: ["증거와 승인", "이력 및 승인", "행위 문맥과 대응 요청의 처리 기록"],
     demo: ["시연 시나리오", "접근 테스트", "정상 접근 / 허용 재사용 / 세션 회수"],
@@ -1184,6 +1185,7 @@
     updateDemoButtons();
     window.dashboardOperations?.sync();
     window.dashboardLoginQueue?.sync();
+    window.dashboardPortalActivity?.sync();
   }
   async function refresh(options = {}) {
     if (state.busy) return;
@@ -1287,6 +1289,7 @@
     document.title = `${name} | 천안아산역`;
     window.dashboardOperations?.navigate(state.page);
     window.dashboardLoginQueue?.sync();
+    window.dashboardPortalActivity?.sync();
     if (state.page === "logs" && state.data.identity) loadAuditPage();
     if (state.page === "sessions" && state.data.identity) sessionView.load();
     if (state.page === "cases" && state.data.identity) caseView.load();
@@ -1308,6 +1311,7 @@
     state.demo = {};
     window.dashboardOperations?.reset();
     window.dashboardLoginQueue?.reset();
+    window.dashboardPortalActivity?.reset();
     state.detailSequence++;
     $("detailDialog").close();
     $("auditShareDialog").close();

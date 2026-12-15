@@ -57,7 +57,7 @@ def analysis_api(root, port, env):
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         try:
-            yield
+            yield process
         finally:
             process.terminate()
             try:

@@ -96,6 +96,7 @@ class Settings(BaseSettings):
     # Host-only control plane. Disabled unless an operator selects a private root.
     dashboard_operations_directory: Path | None = None
     dashboard_login_queue_profile: Path | None = None
+    serim_portal_activity_profile: Path | None = None
     dashboard_operations_tenant: str = "local"
     dashboard_m7_paired_directory: Path | None = None
     dashboard_live_max_usd: float = Field(default=0, ge=0, le=50, allow_inf_nan=False)

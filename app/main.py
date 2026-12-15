@@ -23,6 +23,7 @@ from app.analyzers.evidence_agent import EvidenceReviewAgent
 from app.analyzers.hybrid import assess_verified_session_policy, capture_hybrid_routing
 from app.behavior_context_api import behavior_context_router
 from app.config import get_settings
+from app.dashboard_api import portal_router
 from app.dashboard_api import router as dashboard_router
 from app.dashboard_jobs_api import router as dashboard_jobs_router
 from app.login_queue_api import confirmed_delivery_reference
@@ -222,6 +223,7 @@ app.add_middleware(RequestBodyLimitMiddleware, max_bytes=settings.api_max_body_b
 app.add_middleware(RequestContextMiddleware)
 app.mount("/static", StaticFiles(directory=static_dir), name="static")
 app.include_router(dashboard_router)
+app.include_router(portal_router)
 app.include_router(dashboard_jobs_router)
 app.include_router(login_queue_router)
 app.include_router(oidc_logout_router)
