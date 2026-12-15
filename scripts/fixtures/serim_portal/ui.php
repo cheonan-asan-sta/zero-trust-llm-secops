@@ -98,7 +98,7 @@ function serim_render(string $view, array $values = []): void {
 <?php else: ?>
 <div class="frame workspace">
 <aside class="sidebar">
-<p class="label">업무 공간</p>
+<p class="label"><?= $operator ? '보안 운영' : '직원 업무' ?></p>
 <nav aria-label="업무 메뉴">
 <a href="/?view=workspace" <?= $view === 'workspace' ? 'aria-current="page"' : '' ?>><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5h7l2 3h9v12H3zM3 11h18"/></svg>운영 문서함</a>
 <?php if ($operator): ?>
@@ -107,14 +107,21 @@ function serim_render(string $view, array $values = []): void {
 <a href="/?view=audit" <?= $view === 'audit' ? 'aria-current="page"' : '' ?>><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 2-6L3 8m0-5v5h5m4-1v5l4 2"/></svg>문서 활동 기록</a>
 <a href="/monitor" target="_blank" rel="noopener"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v13H3zM8 21h8m-4 0v-4M6 11h3l2-4 2 7 2-4h3"/></svg>보안 관제 열기 ↗</a>
 <?php endif; ?>
+<?php if ($view === 'workspace'): ?>
+<?php if (!empty($values['requests'])): ?>
+<a href="#my-requests"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>신청 내역</a>
+<?php endif; ?>
+<a href="#upload"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none"><path d="M4 15v5h16v-5M12 16V3m-5 5 5-5 5 5"/></svg>파일 올리기</a>
+<?php endif; ?>
 </nav>
 <form method="post" action="/" class="sign-out">
 <?php wp_nonce_field('serim_logout', '_wpnonce', false); ?>
 <button name="operation" value="logout" class="button secondary"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5"/></svg>로그아웃</button>
 </form>
+<div class="rail-art" aria-hidden="true"><?php require __DIR__ . '/freight.svg'; ?></div>
 </aside>
 <main id="top" class="content" data-enter>
-<header class="page-heading"><div><p class="label">세림로지스 / 업무 포털</p><h1><?php if ($view === 'error'): ?><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg><?php endif; ?><?= esc_html($title) ?></h1></div>
+<header class="page-heading"><div><p class="label">세림로지스 <span aria-hidden="true">/</span> 업무 포털</p><h1><?php if ($view === 'error'): ?><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg><?php endif; ?><?= esc_html($title) ?></h1></div>
 <?php if ($view === 'workspace'): ?><a class="button" href="#upload"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>문서 등록</a><?php endif; ?>
 </header>
 <?php if ($notice): ?>
@@ -131,7 +138,7 @@ function serim_render(string $view, array $values = []): void {
 <?php if ($view === 'workspace'): ?>
 <section class="panel" aria-labelledby="docs-title"><div class="panel-header"><h2 id="docs-title">운영 자료</h2><span class="sub"><?= count($values['docs']) ?>개 표시</span></div>
 <form class="audit-query" action="/" method="get">
-<div><label for="docs-query">문서 검색</label><input type="search" id="docs-query" name="q" maxlength="90" value="<?= esc_attr($values['query']) ?>" placeholder="문서 제목 또는 파일명"></div>
+<div class="doc-search"><label for="docs-query">문서 검색</label><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input type="search" id="docs-query" name="q" maxlength="90" value="<?= esc_attr($values['query']) ?>" placeholder="문서 제목 또는 파일명"></div>
 <div><label for="docs-scope">문서 종류</label><select id="docs-scope" name="scope">
 <?php foreach (['' => '전체 문서', 'team' => '직원 공용', 'restricted' => '제한 문서'] as $key => $option): ?>
 <option value="<?= esc_attr($key) ?>" <?= $values['scope'] === $key ? 'selected' : '' ?>><?= esc_html($option) ?></option>
@@ -141,10 +148,10 @@ function serim_render(string $view, array $values = []): void {
 <?php if (!$values['docs']): ?><p class="empty">검색 조건에 맞는 문서가 없습니다.</p><?php endif; ?>
 <ul class="documents">
 <?php foreach ($values['docs'] as $doc): ?>
-<li><span class="file-symbol" aria-hidden="true"><?= esc_html(strtoupper(pathinfo($doc->filename, PATHINFO_EXTENSION))) ?></span>
-<div class="doc-copy"><strong><?= esc_html($doc->title) ?></strong><small><?= esc_html($doc->filename) ?><?php if (!$operator && (int) $doc->current_approval === 1): ?> · 승인 만료 <?= esc_html(serim_approval_time($doc->expires_at)) ?> (KST)<?php endif; ?></small></div>
+<li class="doc-line" data-scope="<?= esc_attr($doc->compartment) ?>"><span class="file-symbol" aria-hidden="true"><?= esc_html(strtoupper(pathinfo($doc->filename, PATHINFO_EXTENSION))) ?></span>
+<div class="doc-copy"><strong><?= esc_html($doc->title) ?></strong><small><?= esc_html($doc->filename) ?><?php if (!$operator && (int) $doc->current_approval === 1): ?> <span class="valid-until">승인 만료 <?= esc_html(serim_approval_time($doc->expires_at)) ?> (KST)</span><?php endif; ?></small></div>
 <?php $approval_required = $doc->compartment === 'restricted' && !$operator && !(int) $doc->current_approval; ?>
-<span class="tag <?= $approval_required ? 'restricted' : '' ?>"><?php if ($doc->compartment === 'restricted'): ?><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg><?php endif; ?><?= $approval_required ? '승인 필요' : ($doc->compartment === 'restricted' ? '제한 문서' : '직원 공용') ?></span>
+<span class="tag <?= $approval_required ? 'restricted' : '' ?>"><?php if ($doc->compartment === 'restricted'): ?><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg><?php endif; ?><?= $approval_required ? '승인 필요' : ($doc->compartment === 'restricted' ? ($operator ? '제한 문서' : '열람 승인') : '직원 공용') ?></span>
 <?php if ($approval_required): ?>
 <a href="/?view=request&amp;id=<?= (int) $doc->id ?>" class="button request-button" aria-label="<?= esc_attr($doc->title . ' 승인 요청') ?>">승인 요청</a>
 <?php endif; ?>
@@ -174,7 +181,7 @@ function serim_render(string $view, array $values = []): void {
 </form></section>
 <?php elseif ($view === 'request'): ?>
 <section class="panel request-form" aria-labelledby="request-document">
-<div class="panel-header"><h2 id="request-document"><?= esc_html($values['document']->title) ?></h2><span class="tag restricted">제한 문서</span></div>
+<div class="panel-header"><h2 id="request-document"><svg class="glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M5 2h10l5 5v15H5ZM14 2v6h6M8 12h9m-9 4h7"/></svg><?= esc_html($values['document']->title) ?></h2><span class="tag restricted">제한 문서</span></div>
 <form action="/" method="post">
 <?php wp_nonce_field('serim_request_access', '_wpnonce', false); ?>
 <input type="hidden" name="document_id" value="<?= (int) $values['document']->id ?>">
@@ -188,13 +195,14 @@ function serim_render(string $view, array $values = []): void {
 <article class="review-row request-form">
 <h3><?= esc_html($request->title) ?></h3>
 <p class="sub">요청 #<?= (int) $request->id ?> · <?= esc_html($employee->display_name ?? '계정 없음') ?></p>
+<p class="purpose-title">신청 사유</p>
 <p class="request-purpose"><?= esc_html($request->purpose) ?></p>
 <form action="/" method="post">
 <?php wp_nonce_field('serim_review_access', '_wpnonce', false); ?>
 <input type="hidden" name="workflow_id" value="<?= (int) $request->id ?>">
 <label for="review-<?= (int) $request->id ?>">검토 의견 <span class="sub">반려 시 필수</span></label>
 <textarea id="review-<?= (int) $request->id ?>" name="decision_note" rows="2" maxlength="250"></textarea>
-<div class="actions"><button class="button" name="operation" value="approve_request">요청 승인</button><button class="button secondary" name="operation" value="decline_request">요청 반려</button></div>
+<div class="actions"><span class="approval-window">승인 시 이 문서만 30분간 열람할 수 있습니다.</span><button class="button" name="operation" value="approve_request">요청 승인</button><button class="button secondary" name="operation" value="decline_request">요청 반려</button></div>
 </form></article>
 <?php endforeach; ?>
 </section>

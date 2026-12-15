@@ -7,6 +7,23 @@
   const ask = el("Ask");
   const words = (tag, text) => context.node(tag, text);
   let refresh, selection, busy, reviewed, previous, armed, denied;
+  // Only the four confirmed journal entries drive the event rail.
+  const symbols = [
+    "M6 4H4v17h16V4h-2M8 3h8v4H8zM8 14l3 3 5-6",
+    "M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5",
+    "M3 18 11 4q1-2 2 0l8 14q1 2-1 2H4q-2 0-1-2zM12 10v4m0 2.7v.3",
+    "M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3m-4 4v3"
+  ];
+  function stepIcon(index) {
+    const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    icon.setAttribute("viewBox", "0 0 24 24");
+    icon.setAttribute("aria-hidden", "true");
+    const path = document.createElementNS(icon.namespaceURI, "path");
+    path.setAttribute("d", symbols[index]);
+    icon.append(path);
+    return icon;
+  }
+
   const compare = el("Compare");
   const match = el("Match");
   const focus = el("Focus");
@@ -54,6 +71,7 @@
     clearComparison();
     for (const details of panel.querySelectorAll("details")) details.open = false;
     panel.hidden = true;
+    delete panel.dataset.phase;
     selection = busy = reviewed = previous = armed = null;
     for (const id of ["Steps", "Title", "Hint", "Message", "Review", "Policy", "Verdict", "Sync"]) {
       el(id).replaceChildren();
@@ -93,8 +111,17 @@
       "기기 침해 신호가 들어와 기존 허가를 무효화했습니다. 다음 문서 요청을 기다립니다.",
       "포털이 다음 요청에서 회수된 권한을 확인했습니다. 다시 열람하려면 새 승인이 필요합니다."
     ];
-    panel.dataset.phase = ended ? "ended" : String(phase);
-    el("Title").textContent = item ? item.title + "  ·  " + item.employee + "  /  문서 #" + item.document_id : "문서 접근 추적";
+    const next = ended ? "ended" : String(phase);
+    const changed = panel.dataset.phase !== next;
+    panel.dataset.phase = next;
+    if (changed && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      panel.querySelector(".studio-case").animate(
+        [{opacity: 0.65, transform: "translateY(4px)"}, {opacity: 1, transform: "none"}],
+        {duration: 250, easing: "ease-out"}
+      );
+    }
+    el("Title").replaceChildren(words("span", item ? item.title : "최근 승인 기록"));
+    if (item) el("Title").append(words("small", item.employee + "  ·  문서 #" + item.document_id));
     el("Verdict").textContent = ended ? "승인 종료" : titles[phase];
     el("Hint").textContent = ended ? "새 승인을 받아 시연을 다시 시작하세요." : hints[phase];
     trigger.hidden = phase !== 2 || ended;
@@ -111,15 +138,19 @@
       const row = document.createElement("li");
       if (ref) row.className = index < 2 ? "done" : "blocked";
       const copy = document.createElement("div");
-      copy.append(words("strong", label), words("span", ref ? time.slice(11) + "  ·  " + ref.slice(0, 8) : "—"));
-      row.append(words("b", String(index + 1)), copy);
+      const marker = document.createElement("b");
+      marker.append(stepIcon(index));
+      copy.append(words("strong", label), words("span", ref ? time.slice(11) + "  ·  " + ref.slice(0, 8)
+        : ended ? "종료" : "기록 대기"));
+      if (ref && index === phase - 1) row.setAttribute("aria-current", "step");
+      row.append(marker, copy);
       if (ref) row.title = ref;
       return row;
     }));
     el("Policy").hidden = !policy;
     if (policy) {
       el("Policy").replaceChildren(...[
-        ["열람 대상", item.employee + " · 문서 #" + item.document_id],
+        ["접근 범위", "승인 문서 한 건"],
         ["기기 상태", policy.reasons.includes("DEVICE_COMPROMISED") ? "정상 → 침해 신호" : policy.reasons.join(", ")],
         ["정책 판단", policy.before === "ALLOW" && policy.after === "DENY" ? "허용 → 거부" : policy.after],
         ["기존 허가", policy.previous_grant_denied ? "회수 · 사용 불가" : "확인 필요"]
@@ -154,7 +185,8 @@
         const review = result.assessment;
         el("Review").hidden = false;
         el("Review").replaceChildren(
-          words("h3", result.model + " · 분석 의견 (" + review.risk_level + ")"),
+          words("h3", result.model + " · 분석 의견"),
+          words("strong", "위험도 " + review.risk_score + " / 100  ·  " + review.risk_level),
           words("p", review.rationale),
           words("p", "권고 조치  " + review.recommended_action + " · 권한 회수는 정책 엔진이 처리했습니다.")
         );

@@ -132,9 +132,14 @@ def verify(state: Path, output: Path, browser_name: str):
         expect(monitor.locator("#studioMatch")).to_be_empty()
         submit.click()
         expect(monitor.locator("#studioMatch")).to_contain_text("32자리 일치")
+        steps = monitor.locator("#studioSteps li")
+        expect(steps).to_have_count(4)
+        expect(steps.last).to_have_attribute("aria-current", "step")
+        expect(monitor.locator("#studioSteps [aria-current]")).to_have_count(1)
         monitor.screenshot(path=output / "04-confirmed.png")
         monitor.locator("#studioExamples summary").click()
         expect(monitor.locator(".studio-samples")).to_contain_text("보류 후 검토")
+        expect(monitor.locator(".studio-samples meter")).to_have_count(2)
         monitor.locator("#studioExamples").screenshot(path=output / "06-llm.png")
         monitor.locator("#studioExamples summary").click()
         monitor.keyboard.press("Escape")
@@ -146,6 +151,15 @@ def verify(state: Path, output: Path, browser_name: str):
         monitor.locator("#studioFocus").click()
         assert monitor.evaluate("document.documentElement.scrollWidth <= innerWidth")
         monitor.screenshot(path=output / "05-mobile.png", full_page=True)
+        for width in (320, 390, 768, 820, 1024, 1440):
+            monitor.set_viewport_size({"width": width, "height": 844})
+            assert monitor.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+            positions = steps.evaluate_all(
+                "steps => steps.map(el => { const r = el.getBoundingClientRect(); return [r.x, r.y]; })"
+            )
+            assert len(positions) == 4
+            axis = 1 if width <= 740 else 0
+            assert all(a[axis] < b[axis] for a, b in zip(positions, positions[1:])), (width, positions)
         # This second tab was opened while the grant was valid but never
         # downloaded the file. The stale interface must not supply any bytes.
         downloads = []

@@ -568,13 +568,22 @@
     <section aria-label="업무 포털 기록" data-view="portal-activity" hidden>
      <article class="card studio" id="studio" hidden aria-labelledby="studioTitle">
       <header>
-       <div><p class="studio-kicker">로컬 시연 · 최근 문서 승인</p><h2 id="studioTitle">문서 접근 추적</h2></div>
+       <div class="studio-heading">
+        <p class="studio-kicker"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 3 6v5c0 6 4 9 9 11 5-2 9-5 9-11V6L12 2ZM8 12l3 3 5-6"/></svg>문서 접근 추적<span>로컬 시연</span></p>
+        <h2 id="studioTitle">최근 승인 기록</h2>
+       </div>
        <div class="studio-tools">
         <span id="studioSync"></span>
         <button id="studioFocus" class="button secondary" aria-pressed="false" type="button">집중 보기</button>
        </div>
       </header>
       <div class="studio-case">
+       <svg class="studio-emblem" aria-hidden="true" viewBox="0 0 48 48">
+        <path d="M24 4 8 10v10q0 16 16 24 16-8 16-24V10Z"/>
+        <path class="pending-mark" d="M24 15v9l6 3"/>
+        <path class="accept-mark" d="m16 23 6 6 11-13"/>
+        <path class="block-mark" d="M18 17l12 12m-12 0 12-12"/>
+       </svg>
        <div aria-live="polite"><strong id="studioVerdict"></strong><p id="studioHint"></p></div>
        <button class="button" id="studioTrigger" type="button" hidden>기기 위험 신호 보내기</button>
       </div>
@@ -587,7 +596,7 @@
        <output id="studioMatch" role="status"></output>
       </form>
       <div class="studio-actions">
-       <span id="studioNote">기기 상태와 추가 인증은 모의 조건입니다. 승인과 다운로드 결과는 포털 기록에서 가져옵니다.</span>
+       <span id="studioNote">승인·다운로드는 포털의 실제 기록입니다. 기기 상태와 추가 인증은 시연용 조건입니다.</span>
        <button class="button" id="studioAsk" type="button" hidden>OpenAI 설명 요청 · 유료</button>
       </div>
       <p id="studioMessage" role="status"></p>
@@ -599,20 +608,22 @@
        <div class="studio-samples">
         <div><span>관리 기기 · 정상 상태</span><strong>열람 허용 권고</strong>
          <p>직무에 맞는 내부 문서 한 건을 읽었습니다. 대량 다운로드나 비정상 요청은 없었습니다.</p>
-         <small>위험도 5 / 100 · ALLOW · f60223d4ef</small></div>
+         <div class="studio-meter"><span>위험도 <b>5</b> / 100</span><meter aria-label="관리 기기 위험도" min="0" max="100" value="5">5</meter></div>
+         <small>ALLOW · f60223d4ef</small></div>
         <div><span>미등록 기기 · 상태 미확인</span><strong>보류 후 검토 권고</strong>
          <p>새 기기가 관리 대상에 등록되지 않았으며 보안 상태를 확인할 수 없었습니다.</p>
-         <small>위험도 55 / 100 · HOLD_FOR_REVIEW · 9c94e03453</small></div>
+         <div class="studio-meter"><span>위험도 <b>55</b> / 100</span><meter aria-label="미등록 기기 위험도" min="0" max="100" value="55">55</meter></div>
+         <small>HOLD_FOR_REVIEW · 9c94e03453</small></div>
        </div>
        <p class="studio-separation">LLM은 위험 근거와 조치를 제안합니다. 현재 시연에서는 정책 엔진이 기기 침해 신호에 따라 권한을 회수합니다.</p>
       </details>
       <details><summary>별도 시험 기록 보기 · LLM 분석과 서비스 간 통신</summary>
        <div class="studio-proof">
         <div><h3>OpenAI 기기 판단 · 기존 개발 평가</h3>
-        <p>기기 관련 60건에서 위협 30건 중 28건을 찾았고, 정상 30건은 모두 정상으로 분류했습니다.</p>
+        <dl class="studio-counts"><div><dt>위협 탐지</dt><dd><strong>28</strong> / 30건</dd></div><div><dt>정상 판정</dt><dd><strong>30</strong> / 30건</dd></div></dl>
         <small>GPT-5.4-mini · 360건 평가 중 기기 영역 · 2026.12.06</small></div>
         <div><h3>상호 인증(mTLS) · 별도 로컬 환경</h3>
-        <p>클라이언트 → NGINX → 인증 브리지 → 게이트웨이 → 핵심 API</p>
+        <ol class="studio-hops" aria-label="상호 인증 통신 구간"><li>클라이언트</li><li>NGINX</li><li>인증 브리지</li><li>게이트웨이</li><li>핵심 API</li></ol>
         <p>게이트웨이 장애 시험 3회 모두 파일 전달이 없었습니다. 복구 후 새 허가로 각 1회 전달했습니다.</p>
         <small>현재 포털 시연은 이 PC 내부의 HTTP 연결을 사용합니다.</small></div>
        </div>
